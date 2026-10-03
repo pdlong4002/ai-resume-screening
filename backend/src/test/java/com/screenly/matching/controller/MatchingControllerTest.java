@@ -24,6 +24,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import com.screenly.matching.dto.request.MatchRequest;
+import com.screenly.matching.dto.response.MatchResponse;
+import com.screenly.matching.service.MatchingService;
 
 import java.util.List;
 import java.util.Map;
@@ -58,6 +61,9 @@ public class MatchingControllerTest {
 
     @MockitoBean
     private VectorStoreService vectorStoreService;
+
+    @MockitoBean
+    private MatchingService matchingService;
 
     private User candidate;
     private Resume testResume;
@@ -146,6 +152,87 @@ public class MatchingControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
+    }
+
+
+    @Test
+    void matchResumeWithJd_Success() throws Exception {
+        MatchRequest request = MatchRequest.builder()
+                .resumeId(testResume.getId())
+                .jdId(testJd.getId())
+                .build();
+
+        MatchResponse response = MatchResponse.builder()
+                .id(100L)
+                .resumeId(testResume.getId())
+                .resumeFilename(testResume.getOriginalFilename())
+                .jdId(testJd.getId())
+                .jdTitle(testJd.getTitle())
+                .score(85)
+                .matchedSkills(List.of("Java", "Spring Boot"))
+                .formulaVersion("v1")
+                .build();
+
+        when(matchingService.matchResumeWithJd(any(MatchRequest.class))).thenReturn(response);
+
+        mockMvc.perform(post("/api/matches")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value(1000))
+                .andExpect(jsonPath("$.result.id").value(100))
+                .andExpect(jsonPath("$.result.score").value(85))
+                .andExpect(jsonPath("$.result.resumeId").value(testResume.getId()))
+                .andExpect(jsonPath("$.result.jdId").value(testJd.getId()));
+    }
+
+    @Test
+    void matchResumeWithJd_NullFields_BadRequest() throws Exception {
+        MatchRequest request = MatchRequest.builder()
+                .resumeId(null)
+                .jdId(null)
+                .build();
+
+        mockMvc.perform(post("/api/matches")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getMatchById_Success() throws Exception {
+        MatchResponse response = MatchResponse.builder()
+                .id(100L)
+                .resumeId(testResume.getId())
+                .jdId(testJd.getId())
+                .score(90)
+                .build();
+
+        when(matchingService.getMatchById(100L)).thenReturn(response);
+
+        mockMvc.perform(get("/api/matches/100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(1000))
+                .andExpect(jsonPath("$.result.id").value(100))
+                .andExpect(jsonPath("$.result.score").value(90));
+    }
+
+    @Test
+    void getMyMatches_Success() throws Exception {
+        MatchResponse response = MatchResponse.builder()
+                .id(100L)
+                .resumeId(testResume.getId())
+                .jdId(testJd.getId())
+                .score(88)
+                .build();
+
+        when(matchingService.getMyMatches()).thenReturn(List.of(response));
+
+        mockMvc.perform(get("/api/matches/me"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(1000))
+                .andExpect(jsonPath("$.result[0].id").value(100))
+                .andExpect(jsonPath("$.result[0].score").value(88));
     }
 
     @Test

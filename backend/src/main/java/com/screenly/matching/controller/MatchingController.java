@@ -11,11 +11,15 @@ import com.screenly.matching.dto.response.SemanticSearchResultDto;
 import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.matching.dto.request.MatchRequest;
+import com.screenly.matching.dto.response.MatchResponse;
+import com.screenly.matching.service.MatchingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,12 +29,38 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/matches")
 @RequiredArgsConstructor
-@Tag(name = "Matching & Semantic Search", description = "Semantic vector search and CV-JD similarity APIs")
+@Tag(name = "Matching & Semantic Search", description = "Deterministic scoring, AI explanation, and semantic vector search APIs")
 public class MatchingController {
 
+    private final MatchingService matchingService;
     private final VectorStoreService vectorStoreService;
     private final JobDescriptionRepository jdRepository;
     private final ResumeRepository resumeRepository;
+
+    @PostMapping
+    @Operation(summary = "Match candidate resume against a job description with deterministic scoring & AI explanation")
+    public ResponseEntity<ApiResponse<MatchResponse>> matchResumeWithJd(
+            @Valid @RequestBody MatchRequest request) {
+        log.info("REST request to match resumeId={} with jdId={}", request.getResumeId(), request.getJdId());
+        MatchResponse response = matchingService.matchResumeWithJd(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Match calculated successfully", response));
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get match result by ID")
+    public ResponseEntity<ApiResponse<MatchResponse>> getMatchById(@PathVariable("id") Long id) {
+        log.info("REST request to get match result id={}", id);
+        MatchResponse response = matchingService.getMatchById(id);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Get all match results belonging to the currently authenticated candidate")
+    public ResponseEntity<ApiResponse<List<MatchResponse>>> getMyMatches() {
+        log.info("REST request to get all match results for current candidate");
+        List<MatchResponse> responses = matchingService.getMyMatches();
+        return ResponseEntity.ok(ApiResponse.success(responses));
+    }
 
     @PostMapping("/semantic-search")
     @Operation(summary = "Search similar resumes using Spring AI VectorStore semantic similarity")

@@ -366,7 +366,11 @@ public class ScoringEngine {
         ResumeStructuredData data = null;
         if (resume != null && StringUtils.hasText(resume.getParsedJson())) {
             try {
-                data = objectMapper.readValue(resume.getParsedJson(), ResumeStructuredData.class);
+                String jsonStr = resume.getParsedJson().trim();
+                if (jsonStr.startsWith("\"") && jsonStr.endsWith("\"")) {
+                    jsonStr = objectMapper.readValue(jsonStr, String.class);
+                }
+                data = objectMapper.readValue(jsonStr, ResumeStructuredData.class);
             } catch (Exception e) {
                 log.warn("Failed to parse resume JSON data for resume id: {}", resume.getId(), e);
             }

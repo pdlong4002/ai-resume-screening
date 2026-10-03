@@ -144,10 +144,10 @@
   - [x] Code Java xuất danh sách chính xác: `matched`, `partial` (kèm skill tương ứng), `missing`.
   - [x] Gửi danh sách kỹ năng đã tính toán này cho LLM viết đoạn văn `summary` và `suggestions`.
   - [x] Lớp bảo vệ (Guardrail): Kiểm tra nếu LLM sinh ra kỹ năng không nằm trong danh sách đầu vào thì tự động loại bỏ hoặc dùng mẫu fallback định sẵn.
-- [ ] **4.4. Lưu trữ & API Matching cho Candidate:**
-  - [ ] Entity `MatchResult`: Lưu `score`, `breakdown` (JSON), `explanation` (JSON), `formula_version`.
-  - [ ] Ràng buộc duy nhất: `unique(resume_id, jd_id, formula_version)`.
-  - [ ] API: `POST /api/matches` (nhận `resumeId`, `jdId`), `GET /api/matches/{id}`, `GET /api/matches/me`.
+- [x] **4.4. Lưu trữ & API Matching cho Candidate:**
+  - [x] Entity `MatchResult`: Lưu `score`, `breakdown` (JSON), `explanation` (JSON), `formula_version`.
+  - [x] Ràng buộc duy nhất: `unique(resume_id, jd_id, formula_version)`.
+  - [x] API: `POST /api/matches` (nhận `resumeId`, `jdId`), `GET /api/matches/{id}`, `GET /api/matches/me`.
 
 ---
 

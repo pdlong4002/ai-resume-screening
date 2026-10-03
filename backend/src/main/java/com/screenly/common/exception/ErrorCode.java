@@ -25,7 +25,8 @@ public enum ErrorCode {
     SCREENING_ITEM_NOT_FOUND(1016, "Screening item not found", HttpStatus.NOT_FOUND),
     RATE_LIMIT_EXCEEDED(1017, "Rate limit exceeded. Please try again later", HttpStatus.TOO_MANY_REQUESTS),
     AI_PROCESSING_ERROR(1018, "Failed to extract or analyze content with AI", HttpStatus.INTERNAL_SERVER_ERROR),
-    INVALID_INPUT(1019, "Invalid request input", HttpStatus.BAD_REQUEST);
+    INVALID_INPUT(1019, "Invalid request input", HttpStatus.BAD_REQUEST),
+    MATCH_NOT_FOUND(1020, "Match result not found", HttpStatus.NOT_FOUND);
 
     private final int code;
     private final String message;
