@@ -51,7 +51,7 @@ spring:
       api-key: ${GEMINI_API_KEY:${LLM_API_KEY:dummy-key}}
       chat:
         options:
-          model: ${LLM_MODEL:gemini-1.5-flash}
+          model: ${LLM_MODEL:gemini-2.5-flash}
       embedding:
         options:
           model: ${EMBEDDING_MODEL:text-embedding-004}

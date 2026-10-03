@@ -72,12 +72,17 @@ public class StructuredDataValidator {
      * Xác thực và chuẩn hóa dữ liệu JD bóc tách từ LLM theo Schema 5.5.
      */
     public JdStructuredData validateAndSanitize(JdStructuredData data) {
+        return validateAndSanitize(data, "Job Position");
+    }
+
+    public JdStructuredData validateAndSanitize(JdStructuredData data, String fallbackTitle) {
         if (data == null) {
             throw new AppException(ErrorCode.AI_PROCESSING_ERROR, "Parsed JD structured data is null");
         }
 
-        if (!StringUtils.hasText(data.title())) {
-            throw new AppException(ErrorCode.AI_PROCESSING_ERROR, "Job title must not be blank");
+        String title = StringUtils.hasText(data.title()) ? data.title().trim() : fallbackTitle;
+        if (!StringUtils.hasText(title)) {
+            title = "Job Position";
         }
 
         List<String> reqSkills = data.requiredSkills() != null
@@ -105,7 +110,7 @@ public class StructuredDataValidator {
         }
 
         return new JdStructuredData(
-                data.title().trim(),
+                title,
                 reqSkills,
                 prefSkills,
                 minYears,

@@ -1,4 +1,4 @@
-# Screenly — AI Resume Screening & Matching Platform
+# Screenly - AI Resume Screening & Matching Platform
 
 > Spec v1 (bản rút gọn). Đặt file này ở `docs/SPEC.md` trong repo. Mỗi lần giao việc cho agent, yêu cầu nó **đọc file này trước**.
 
@@ -66,7 +66,7 @@ Dán link JD (Jsoup, có fallback) · bookmarklet/extension · upload ảnh JD (
 | Auth               | JWT (access + refresh)                                                                                                                                                                                                                         |
 | Test               | JUnit 5, Mockito, Testcontainers (MySQL, Redis), MockMvc                                                                                                                                                                                       |
 | Docs / ops         | springdoc-openapi (Swagger), Actuator, Micrometer                                                                                                                                                                                              |
-| Frontend           | React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Recharts                                                                                                                                                                  |
+| Frontend           | React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Zustand, React Hook Form, Zod, Sonner, Lucide React, Recharts                                                                                                                       |
 | DevOps             | Docker, Docker Compose, GitHub Actions                                                                                                                                                                                                         |
 
 Ghi chú:
@@ -484,11 +484,102 @@ Phân trang chuẩn `PageResponse` (hoặc Spring `Pageable`). Lỗi trả về 
 
 ## 12. Frontend
 
-**Candidate:** Login/Register · Dashboard · My Resume (upload, xem/sửa profile đã parse) · New Match (dán JD / chọn JD mẫu) · Match Result (vòng tròn điểm, breakdown, 3 cột Matched/Partial/Missing, summary, gợi ý) · History.
+### 12.1. Kiến trúc thư mục Frontend (Chuẩn hóa phong cách Mini-Task-Tracker)
 
-**Recruiter:** Screenings (danh sách) · New Screening (dán JD → xem/sửa requirement đã trích) · Screening Detail (upload nhiều CV + tiến độ, bảng xếp hạng có filter/sort theo điểm & decision, panel giải thích bên phải, shortlist/reject/ghi chú, export CSV) · biểu đồ phân bố điểm (Recharts).
+Dự án áp dụng cấu trúc thư mục module hóa cao, tách bạch rõ ràng giữa UI components, services, global store, routing và schemas:
 
-Cấu trúc: `src/{pages,components,features,api,hooks,types}`; TanStack Query cho gọi API; interceptor tự refresh token. UI dạng SaaS: sidebar, card, bảng, skeleton loading, empty state, thông báo lỗi rõ ràng.
+```text
+frontend/src/
+├── assets/                                      # Ảnh tĩnh, logo vector, icons
+│
+├── common/                                      # UI COMPONENTS DÙNG CHUNG (INDEPENDENT)
+│   ├── ConfirmModal.tsx                         # Modal xác nhận xóa / thao tác nguy hiểm (backdrop blur, esc key)
+│   ├── EmptyState.tsx                           # Trạng thái rỗng kèm icon & action button
+│   ├── Skeleton.tsx                             # Loading skeleton (CardSkeleton, TableRowSkeleton, text)
+│   └── index.ts
+│
+├── components/                                  # UI COMPONENTS THEO TỪNG FEATURE / DOMAIN
+│   ├── Resume/                                  # Component quản lý CV (ResumeCard, ResumeUploadZone, SkillBadges...)
+│   ├── Match/                                   # Component kết quả matching (ScoreCircle, BreakdownBar, SkillMatchColumn...)
+│   └── Screening/                               # Component tuyển dụng (ScreeningTable, CandidateDetailDrawer, StatsCard...)
+│
+├── constants/                                   # QUẢN LÝ HẰNG SỐ TẬP TRUNG
+│   ├── api.ts                                   # API_CONFIG (BASE_URL, TIMEOUT) & API_ENDPOINTS
+│   ├── storage.ts                               # STORAGE_KEYS (accessToken, refreshToken, user)
+│   ├── message.ts                               # TOAST_MESSAGES, VALIDATION_MESSAGES
+│   └── index.ts
+│
+├── hooks/                                       # CUSTOM HOOKS TÁI SỬ DỤNG
+│   ├── useDebounce.ts                           # Debounce cho search / input text
+│   ├── usePollingTask.ts                        # Polling kiểm tra trạng thái background task (/tasks/{id})
+│   └── index.ts
+│
+├── layouts/                                     # LAYOUT TỔNG THỂ ỨNG DỤNG
+│   ├── MainLayout.tsx                           # Sidebar cố định, Topbar, User profile, Logout & <Outlet />
+│   └── AuthLayout.tsx                           # Khung giao diện cho Login / Register (card căn giữa)
+│
+├── pages/                                       # CÁC MÀN HÌNH CHÍNH
+│   ├── LoginPage.tsx                            # Đăng nhập (hỗ trợ nút 1-click test nhanh: Candidate / Recruiter)
+│   ├── RegisterPage.tsx                         # Đăng ký tài khoản (chọn Role: CANDIDATE / RECRUITER)
+│   ├── MyResumePage.tsx                         # Quản lý CV cá nhân (upload kéo-thả, xem parsed JSON)
+│   ├── NewMatchPage.tsx                         # Tạo lượt match mới (dán JD text / chọn mẫu JD)
+│   ├── MatchResultPage.tsx                      # Chi tiết điểm số, breakdown 4 thành phần & gợi ý sửa CV
+│   ├── MatchHistoryPage.tsx                     # Lịch sử các lần match của candidate
+│   ├── ScreeningsPage.tsx                       # [Recruiter] Danh sách các phiên screening
+│   ├── ScreeningDetailPage.tsx                  # [Recruiter] Bảng xếp hạng ứng viên, filter/sort, drawer giải thích
+│   └── index.ts
+│
+├── routes/                                      # CẤU HÌNH ROUTING & BẢO VỆ ĐƯỜNG DẪN
+│   ├── AppRoutes.tsx                            # Cây router hoàn chỉnh (/login, /my-resume, /matches, /screenings...)
+│   ├── ProtectedRoute.tsx                       # Chặn truy cập khi chưa đăng nhập, tự động khôi phục session
+│   └── RoleRoute.tsx                            # Phân quyền nghiêm ngặt theo vai trò (CANDIDATE, RECRUITER, ADMIN)
+│
+├── schemas/                                     # ZOD VALIDATION SCHEMAS
+│   ├── auth.schema.ts                           # Schema validate đăng nhập, đăng ký
+│   ├── resume.schema.ts                         # Schema validate upload CV
+│   ├── jd.schema.ts                             # Schema validate JD input
+│   └── index.ts
+│
+├── services/                                    # TẦNG GIAO TIẾP HTTP API (AXIOS)
+│   ├── apiClient.ts                             # Axios instance + failedQueue refresh token interceptor
+│   ├── auth.service.ts                          # API login, register, me, refresh-token
+│   ├── resume.service.ts                        # API upload CV, get CV, parse status
+│   ├── matching.service.ts                      # API trigger match, get match result, get history
+│   ├── screening.service.ts                     # API batch screening, ranking, decision, export CSV
+│   ├── task.service.ts                          # API polling task status
+│   └── index.ts
+│
+├── store/                                       # GLOBAL STATE MANAGEMENT (ZUSTAND)
+│   ├── auth.store.ts                            # State user, tokens, isAuthenticated, initAuth() từ localStorage
+│   └── index.ts
+│
+├── types/                                       # ĐỊNH NGHĨA TYPESCRIPT TYPES / INTERFACES
+│   ├── common.type.ts                           # ApiResponse<T>, PageResponse<T>
+│   ├── auth.type.ts                             # User, TokenResponse, LoginRequest, RegisterRequest
+│   ├── resume.type.ts                           # ResumeDto, ResumeStructuredData, Education, Experience
+│   ├── match.type.ts                            # MatchResponse, ScoreBreakdown, Explanation
+│   ├── screening.type.ts                        # ScreeningDto, ScreeningItemDto, ScreeningDecision
+│   └── index.ts
+│
+├── App.tsx
+├── index.css                                    # Tailwind v4 configuration
+└── main.tsx
+```
+
+### 12.2. Cơ chế Xác thực & Silent Refresh Token (`apiClient.ts` + `useAuthStore`)
+
+- **Failed Request Queue:** Xử lý `401 Unauthorized` bằng hàng đợi `failedQueue` và cờ `isRefreshing`. Khi nhiều request đồng thời bị 401, chỉ 1 request gọi `/auth/refresh-token`, các request khác xếp hàng và tự động replay với Bearer token mới ngay khi refresh hoàn tất.
+- **Tự động khôi phục phiên (`initAuth`):** `useAuthStore` đọc `localStorage` ngay khi app tải, thiết lập `isAuthenticated` và profile để giao diện không bị giật/nhấp nháy về trang đăng nhập.
+
+### 12.3. Form Validation & UI/UX Standards
+
+- **React Hook Form + Zod (`schemas/`):** Tách biệt schema kiểm tra dữ liệu đầu vào, tự động suy luận kiểu dữ liệu TypeScript (`z.infer<typeof schema>`).
+- **Phản hồi người dùng & Trạng thái tải:**
+  - Toast thông báo hiện đại bằng **`sonner`**.
+  - Skeleton loading (`CardSkeleton`, `TableRowSkeleton`) thay thế spinner đơn điệu khi đang tải dữ liệu.
+  - Hộp xác nhận xóa (`ConfirmModal`) đóng bằng phím ESC hoặc backdrop click.
+  - Biểu đồ điểm trực quan bằng **`Recharts`**.
+- **Icon chuẩn hóa:** Sử dụng **`lucide-react`** nhất quán trên toàn bộ hệ thống giao diện.
 
 ## 13. Chiến lược test
 

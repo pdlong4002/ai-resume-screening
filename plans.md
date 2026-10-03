@@ -154,20 +154,20 @@
 ### Phase 5: Giao diện Ứng viên (Candidate Experience UI) (M1.5)
 *Mục tiêu: Xây dựng giao diện web SaaS trực quan, hiện đại, mượt mà cho đối tượng ứng viên.*
 
-- [ ] **5.1. Khung dự án Frontend & Tầng kết nối API:**
-  - [ ] Thiết lập hệ thống Router (`react-router-dom`) và Auth Context (quản lý login state, token, role).
-  - [ ] Cấu hình Axios instance tự động đính kèm Bearer token và cơ chế tự động refresh token khi nhận HTTP 401.
-  - [ ] Xây dựng Layout ứng dụng: Sidebar, Navbar, Toast notifications, Modal, Skeleton loading states.
-- [ ] **5.2. Các màn hình chức năng chính:**
-  - [ ] **Trang Auth:** Đăng ký, Đăng nhập (giao diện phân biệt 2 role Candidate / Recruiter).
-  - [ ] **Trang My Resume:** Upload file CV (kéo thả drag-and-drop), thanh tiến độ upload & phân tích, xem thông tin đã trích xuất (profile, học vấn, kinh nghiệm, danh sách skill).
-  - [ ] **Trang New Match:** Dán JD dạng text hoặc chọn từ danh sách JD mẫu có sẵn.
-  - [ ] **Trang Match Result:**
-    - Vòng tròn hiển thị điểm tổng quan ấn tượng.
-    - Thanh biểu đồ Breakdown 4 thành phần (Skill, Semantic, Experience, Education).
-    - 3 cột trực quan: Kỹ năng khớp (Xanh), Kỹ năng tương đương (Vàng cam), Kỹ năng còn thiếu (Đỏ).
-    - Hộp gợi ý cải thiện CV và đánh giá tổng quan từ AI.
-  - [ ] **Trang Match History:** Danh sách lịch sử các lần chấm điểm kèm bộ lọc.
+- [x] **5.1. Khung dự án Frontend & Tầng kết nối API:**
+  - [x] Thiết lập hệ thống Router (`react-router-dom`) và Auth Store (`zustand` quản lý login state, token, role, auto hydration).
+  - [x] Cấu hình Axios instance tự động đính kèm Bearer token và cơ chế tự động refresh token với failed queue khi nhận HTTP 401.
+  - [x] Xây dựng Layout ứng dụng: Sidebar, Navbar, Toast notifications (`sonner`), Modal (`ConfirmModal`), Skeleton loading states.
+- [x] **5.2. Các màn hình chức năng chính:**
+  - [x] **Trang Auth:** Đăng ký, Đăng nhập (giao diện phân biệt 2 role Candidate / Recruiter, 1-click test login).
+  - [x] **Trang My Resume:** Upload file CV (kéo thả drag-and-drop), thanh tiến độ upload & phân tích qua background task polling, xem thông tin đã trích xuất (profile, học vấn, kinh nghiệm, danh sách skill), xóa CV có modal xác nhận.
+  - [x] **Trang New Match:** Dán JD dạng text, chọn từ danh sách 5 JD mẫu có sẵn hoặc nhập link URL với hướng dẫn trực quan; chọn CV ứng viên; kích hoạt matching và chuyển trang mượt mà.
+  - [x] **Trang Match Result:**
+    - Vòng tròn hiển thị điểm tổng quan ấn tượng (`ScoreCircle`).
+    - Thanh biểu đồ Breakdown 4 thành phần (`ScoreBreakdownBars`: Skill, Semantic, Experience, Education).
+    - 3 cột trực quan (`SkillsComparisonColumns`): Kỹ năng khớp (Xanh), Kỹ năng tương đương (Vàng cam - kèm mapping), Kỹ năng còn thiếu (Đỏ).
+    - Hộp gợi ý cải thiện CV và đánh giá tổng quan từ AI (`AiExplanationCard`).
+  - [x] **Trang Match History:** Danh sách lịch sử các lần chấm điểm kèm tìm kiếm theo tiêu đề JD/tên CV, bộ lọc theo phân loại điểm (Cao, Trung bình, Thấp) và sắp xếp thời gian/điểm số.
 
 ---
 

@@ -1,0 +1,108 @@
+import React from 'react';
+import { CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import type { PartialMatch } from '../../types';
+
+export interface SkillsComparisonColumnsProps {
+  matchedSkills: string[];
+  partialSkills: PartialMatch[];
+  missingSkills: string[];
+}
+
+export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = ({
+  matchedSkills = [],
+  partialSkills = [],
+  missingSkills = [],
+}) => {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* 1. Matched Skills (Green) */}
+      <div className="bg-emerald-50/50 border border-emerald-200/70 rounded-2xl p-5 space-y-3 shadow-2xs">
+        <div className="flex items-center justify-between pb-2 border-b border-emerald-100">
+          <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>Matched Skills</span>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+            {matchedSkills.length}
+          </span>
+        </div>
+
+        {matchedSkills.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {matchedSkills.map((skill, idx) => (
+              <span
+                key={idx}
+                className="px-2.5 py-1 rounded-xl bg-white text-emerald-700 border border-emerald-200 text-xs font-semibold shadow-2xs"
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-400 italic">No exact skill matches.</p>
+        )}
+      </div>
+
+      {/* 2. Partial Skills (Amber) */}
+      <div className="bg-amber-50/50 border border-amber-200/70 rounded-2xl p-5 space-y-3 shadow-2xs">
+        <div className="flex items-center justify-between pb-2 border-b border-amber-100">
+          <div className="flex items-center gap-2 text-amber-800 font-bold text-xs">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            <span>Partial Matches</span>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+            {partialSkills.length}
+          </span>
+        </div>
+
+        {partialSkills.length > 0 ? (
+          <div className="space-y-2">
+            {partialSkills.map((p, idx) => (
+              <div
+                key={idx}
+                className="p-2 rounded-xl bg-white border border-amber-200 text-xs shadow-2xs flex items-center justify-between"
+              >
+                <span className="font-semibold text-amber-900">{p.jdSkill}</span>
+                <span className="text-[10px] text-slate-500 font-medium bg-amber-50 px-2 py-0.5 rounded-md">
+                  via {p.candidateSkill}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-400 italic">No partial matches.</p>
+        )}
+      </div>
+
+      {/* 3. Missing Skills (Rose) */}
+      <div className="bg-rose-50/50 border border-rose-200/70 rounded-2xl p-5 space-y-3 shadow-2xs">
+        <div className="flex items-center justify-between pb-2 border-b border-rose-100">
+          <div className="flex items-center gap-2 text-rose-800 font-bold text-xs">
+            <XCircle className="w-4 h-4 text-rose-600" />
+            <span>Missing Requirements</span>
+          </div>
+          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">
+            {missingSkills.length}
+          </span>
+        </div>
+
+        {missingSkills.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {missingSkills.map((skill, idx) => (
+              <span
+                key={idx}
+                className="px-2.5 py-1 rounded-xl bg-white text-rose-700 border border-rose-200 text-xs font-semibold shadow-2xs"
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-400 italic">No missing required skills.</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default SkillsComparisonColumns;

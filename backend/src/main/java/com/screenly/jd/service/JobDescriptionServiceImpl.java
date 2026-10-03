@@ -55,9 +55,16 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         JdSourceType sourceType;
 
         if (request.getSampleId() != null) {
-            JobDescription sample = jdRepository.findById(request.getSampleId())
-                    .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Sample Job description not found with id: " + request.getSampleId()));
-            rawText = sample.getRawText();
+            JobDescription sample = jdRepository.findById(request.getSampleId()).orElse(null);
+            if (sample != null) {
+                rawText = sample.getRawText();
+            } else {
+                rawText = getDefaultSampleJds().stream()
+                        .filter(s -> s.getId().equals(request.getSampleId()))
+                        .findFirst()
+                        .map(JdSampleResponse::getRawText)
+                        .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Sample Job description not found with id: " + request.getSampleId()));
+            }
             sourceType = JdSourceType.SAMPLE;
         } else if (StringUtils.hasText(request.getText())) {
             rawText = request.getText().trim();
@@ -72,8 +79,9 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         JdStructuredData rawExtracted = llmClient.extractJson(systemPrompt, userPrompt, JdStructuredData.class);
 
+        String requestedTitle = StringUtils.hasText(request.getTitle()) ? request.getTitle().trim() : "Job Position";
         // 2. Validate và chuẩn hóa schema dữ liệu JD
-        JdStructuredData sanitized = structuredDataValidator.validateAndSanitize(rawExtracted);
+        JdStructuredData sanitized = structuredDataValidator.validateAndSanitize(rawExtracted, requestedTitle);
 
         String title = StringUtils.hasText(request.getTitle()) ? request.getTitle().trim() : sanitized.title();
         String json;
