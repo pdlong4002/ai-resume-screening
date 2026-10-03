@@ -25,3 +25,19 @@ logs/
 # Database data
 mysql_data/
 redis_data/
+
+# LaTeX temporary / build artifacts
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.out
+*.toc
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.nav
+*.snm
+*.vrb
+*.xdv

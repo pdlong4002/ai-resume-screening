@@ -53,7 +53,7 @@
   {}{0em}{}[\color{AccentColor}\titlerule \vspace{-5pt}]
 
 \pdfgentounicode=1
-\titlespacing*{\section}{0pt}{4pt plus 1pt minus 1pt}{10pt plus 1pt minus 1pt}
+\titlespacing*{\section}{0pt}{3pt plus 1pt minus 1pt}{8pt plus 1pt minus 1pt}
 
 %-------------------------
 % Custom commands
@@ -95,6 +95,7 @@
     0332481087 $|$
     \href{https://github.com/pdlong4002}{github.com/pdlong4002}
 \end{center}
+\vspace{-6pt}
 
 %-----------SUMMARY-----------
 \section{Summary}
@@ -110,7 +111,6 @@ Final-year Software Engineering student focused on backend development, with han
     {B.Sc. in Computer Science -- Software Engineering | GPA: 3.3/4}{Ho Chi Minh City, Vietnam}
     \resumeItemListStart
       \resumeItem{\textbf{Capstone Project}: \textit{Research and Development of an AI-Generated Image Forgery Detection System using Deep Learning and Explainable Artificial Intelligence (XAI)}}
-      \resumeItem{Clubs: Competitive Programming Club -- OLP/ICPC Training Team}
     \resumeItemListEnd
 \resumeSubHeadingListEnd
 
@@ -123,15 +123,10 @@ Final-year Software Engineering student focused on backend development, with han
     {HiAI Company}{Ho Chi Minh City, Vietnam}
     \resumeItemListStart
       \resumeItem{Performed manual testing for web applications to identify functional defects and usability issues.}
-      
       \resumeItem{Designed and executed test cases based on software requirements and user workflows.}
-      
       \resumeItem{Tested RESTful APIs using Postman to validate request/response data and backend functionality.}
-      
       \resumeItem{Reported, tracked, and verified bugs using Jira with detailed reproduction steps and expected results.}
-      
       \resumeItem{Collaborated with developers to reproduce issues, retest fixes, and improve software quality before release.}
-      
     \resumeItemListEnd
 
 \resumeSubHeadingListEnd
@@ -142,26 +137,26 @@ Final-year Software Engineering student focused on backend development, with han
  
 \resumeSubHeadingListStart
  
-  \resumeProjectHeading
+    \resumeProjectHeading
     {\textbf{Learning Management System} $|$ 
     \emph{\href{https://github.com/pdlong4002/learning-management-system}{GitHub}}}{2026}
     \resumeItemListStart
-      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL, JavaScript, React}
-      \resumeItem{\textbf{Payment Module}: Built a multi-gateway payment module (VNPay, MoMo, ZaloPay) using the Strategy Pattern, so new payment providers can be added without touching existing code.}
-      \resumeItem{\textbf{Payment Security}: Verified transaction integrity from asynchronous IPN webhooks using HMAC signatures (SHA-256/SHA-512) to detect tampered requests.}
-      \resumeItem{\textbf{Authentication}: Combined JWT-based login with Spring Boot OAuth2 (Google Login) and role-based access control for protected endpoints.}
-      \resumeItem{\textbf{Caching}: Added Redis caching for the course catalog and search queries to reduce database load under concurrent traffic.}
+      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot, Spring Security (JWT, OAuth2), MySQL, Redis, JavaScript, React}
+      \resumeItem{Built a full-stack e-learning marketplace where instructors publish and sell courses, and students enroll, pay with coupons, and track their progress.}
+      \resumeItem{\textbf{Multi-gateway Payments}: Designed a VNPay/MoMo/ZaloPay payment module with the Strategy pattern, so a new provider is just one new class; verified asynchronous IPN callbacks with HMAC signatures (SHA-256/SHA-512) to reject forged notifications.}
+      \resumeItem{\textbf{Authentication}: Implemented local sign-up with OTP email verification and Google OAuth2 login, with role-based access for instructor and student endpoints; used Redis for refresh tokens and a token blacklist, so logout invalidates a stateless token immediately.}
+      \resumeItem{\textbf{Performance}: Cached the course catalog and search queries in Redis to cut database load under concurrent traffic.}
     \resumeItemListEnd
  
   \resumeProjectHeading
-    {\textbf{AirGo -- Flight Booking System} $|$ 
-    \emph{\href{https://github.com/pdlong4002/spring-boot-airgo-system}{GitHub}}}{2026}
+    {\textbf{AI Resume Screening \& Matching Platform} $|$ 
+    \emph{\href{https://github.com/pdlong4002/ai-resume-screening}{GitHub}}}{2026 -- Present (In Progress)}
     \resumeItemListStart
-      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot 4, Spring Cloud (Gateway, OpenFeign), Kafka, Redis, MySQL, Docker}
-      \resumeItem{\textbf{Microservices}: Split the backend into Booking, Seat, and Payment services, each with its own database, communicating through Kafka events.}
-      \resumeItem{\textbf{Seat Reservation}: Used Redis TTL-based locks together with JPA optimistic locking (@Version) to prevent double-booking when multiple users reserve the same seat.}
-      \resumeItem{\textbf{Data Consistency}: Implemented a Kafka-based Saga pattern to synchronize Booking and Payment services, combined with synchronous OpenFeign calls and scheduled rollbacks for Seat management.}
-      \resumeItem{\textbf{API Gateway}: Added JWT authentication and Redis-based rate limiting at the API Gateway.}
+      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot, Spring AI (ChatClient, EmbeddingModel, VectorStore), Google Gemini API, Redis Vector Store, MySQL, React, TypeScript, Docker}
+      \resumeItem{Building a platform that scores how well a CV fits a job description: candidates get a fit score, matched/missing skills and CV suggestions; recruiters rank batches of CVs against a single JD.}
+      \resumeItem{\textbf{AI Pipeline}: Implemented an ingestion pipeline using Apache Tika for text extraction, Spring AI structured output (Gemini) to map LLM responses into typed Java records, skill normalization via an alias dictionary, and embeddings indexed in Redis Vector Store for semantic similarity search.}
+      \resumeItem{\textbf{Explainable Scoring}: Implemented a configurable 4-component formula (skills, semantic similarity, experience, education) computed deterministically in Java. The LLM never decides the score, it only writes explanations from computed matched/partial/missing skills, with a guardrail that drops any skill not present in the data.}
+      \resumeItem{\textbf{Reliability \& Safety}: Async CV processing with task tracking; defended against prompt injection from untrusted CV content (delimited input, schema-validated output) and validated uploads by MIME type and magic bytes.}
     \resumeItemListEnd
  
 \resumeSubHeadingListEnd

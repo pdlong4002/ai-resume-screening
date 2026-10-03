@@ -47,15 +47,15 @@ export const MainLayout: React.FC = () => {
         <aside className="w-52 md:w-56 shrink-0 flex flex-col justify-between p-2 select-none min-h-0">
           <div>
             {/* Brand Logo */}
-            <div className="flex items-center gap-2.5 px-2 py-1.5 mb-5">
-              <div className="w-8 h-8 rounded-xl bg-[#1d522e] flex items-center justify-center text-white shadow-sm shrink-0">
-                <BrainCircuit className="w-4.5 h-4.5" />
+            <div className="flex items-center gap-3 px-2 py-1.5 mb-5">
+              <div className="w-10 h-10 rounded-2xl bg-[#1d522e] flex items-center justify-center text-white shadow-sm shrink-0">
+                <BrainCircuit className="w-5.5 h-5.5" />
               </div>
               <div className="flex items-baseline">
-                <span className="font-extrabold text-base tracking-tight text-[#153e24]">
+                <span className="font-extrabold text-[19px] tracking-tight text-[#153e24]">
                   screenly
                 </span>
-                <span className="font-black text-lg text-[#1d522e] leading-none">.</span>
+                <span className="font-black text-2xl text-[#1d522e] leading-none">.</span>
               </div>
             </div>
 

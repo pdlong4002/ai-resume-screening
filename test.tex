@@ -15,12 +15,10 @@
     {\textbf{Screenly -- AI Resume Screening \& Matching Platform} $|$ 
     \emph{\href{https://github.com/pdlong4002/screenly}{GitHub}}}{2026 -- Present (In Progress)}
     \resumeItemListStart
-      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot, Spring AI (ChatClient, EmbeddingModel, VectorStore), Redis Vector Store, MySQL, React, TypeScript, Docker}
+      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot, Spring AI (ChatClient, EmbeddingModel, VectorStore), Google Gemini API, Redis Vector Store, MySQL, React, TypeScript, Docker}
       \resumeItem{Building a platform that scores how well a CV fits a job description: candidates get a fit score, matched/missing skills and CV suggestions; recruiters rank batches of CVs against a single JD.}
-      \resumeItem{\textbf{AI Pipeline}: Designed an ingestion pipeline using Apache Tika for text extraction, Spring AI structured output to map LLM responses into typed Java records, skill normalization via an alias dictionary, and embeddings indexed in Redis Vector Store for semantic similarity search.}
-      \resumeItem{\textbf{Explainable Scoring}: Designed a versioned, configurable 4-component formula (skills, semantic similarity, experience, education) computed deterministically in Java. The LLM never decides the score, it only writes explanations from computed matched/partial/missing skills, with a guardrail that drops any skill not present in the data.}
-      \resumeItem{\textbf{Reliability \& Safety}: Async batch screening with task tracking, exponential-backoff retries and idempotent re-runs; defended against prompt injection from untrusted CV content (delimited input, schema-validated output) and validated uploads by magic bytes.}
+      \resumeItem{\textbf{AI Pipeline}: Implemented an ingestion pipeline using Apache Tika for text extraction, Spring AI structured output (Gemini) to map LLM responses into typed Java records, skill normalization via an alias dictionary, and embeddings indexed in Redis Vector Store for semantic similarity search.}
+      \resumeItem{\textbf{Explainable Scoring}: Implemented a configurable 4-component formula (skills, semantic similarity, experience, education) computed deterministically in Java. The LLM never decides the score, it only writes explanations from computed matched/partial/missing skills, with a guardrail that drops any skill not present in the data.}
+      \resumeItem{\textbf{Reliability \& Safety}: Async CV processing with task tracking; defended against prompt injection from untrusted CV content (delimited input, schema-validated output) and validated uploads by MIME type and magic bytes.}
     \resumeItemListEnd
-
- 
 \resumeSubHeadingListEnd
