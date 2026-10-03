@@ -1,0 +1,128 @@
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: screenly-backend
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:screenly_db}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&createDatabaseIfNotExist=true
+    username: ${DB_USER:screenly_user}
+    password: ${DB_PASSWORD:screenly_pass}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      idle-timeout: 300000
+      connection-timeout: 20000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+#  data:
+#    redis:
+#      host: ${REDIS_HOST:localhost}
+#      port: ${REDIS_PORT:6379}
+#      timeout: 2000ms
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 50MB
+
+  ai:
+    openai:
+      base-url: https://generativelanguage.googleapis.com/v1beta/openai
+      api-key: ${GEMINI_API_KEY:${LLM_API_KEY:dummy-key}}
+      chat:
+        options:
+          model: ${LLM_MODEL:gemini-1.5-flash}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-004}
+
+#    vectorstore:
+#      redis:
+#        uri: redis://${REDIS_HOST:localhost}:${REDIS_PORT:6379}
+#        index: screenly-index
+#        initialize-schema: true
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /docs
+    operations-sorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  health:
+    redis:
+      enabled: false
+
+app:
+  auth:
+    tokenSecret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    tokenExpiration: ${JWT_ACCESS_EXPIRATION_MS:900000} # 15 minutes (ms)
+    refreshTokenExpiration: ${JWT_REFRESH_EXPIRATION_MS:604800000} # 7 days (ms)
+  cors:
+    allowedOrigins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+
+# Custom application configuration
+screenly:
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    access-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  ai:
+    provider: ${LLM_PROVIDER:gemini}
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:gemini-1.5-flash}
+    embedding-model: ${EMBEDDING_MODEL:text-embedding-004}
+    embedding-dim: ${EMBEDDING_DIM:768}
+  storage:
+    upload-dir: ${STORAGE_UPLOAD_DIR:./uploads/resumes}
+  matching:
+    formula-version: v1
+    weights:
+      skill: 0.45
+      semantic: 0.25
+      experience: 0.20
+      education: 0.10
+    semantic-calibration:
+      lo: 0.50
+      hi: 0.90
+    skill:
+      required-weight: 0.7
+      preferred-weight: 0.3
+      exact-match-score: 1.0
+      partial-match-score: 0.5
+      missing-score: 0.0
+    experience:
+      years-ratio-weight: 0.5
+      project-relevance-weight: 0.5
+    education:
+      exact-or-higher-score: 100
+      one-level-lower-score: 50
+      two-or-more-lower-score: 0

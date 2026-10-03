@@ -1,0 +1,203 @@
+%-------------------------
+% Resume in Latex
+% Author : andythropic
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{xcolor} % for custom named colors
+
+% Define your accent color here:
+\definecolor{AccentColor}{RGB}{0, 32, 96} % Navy Blue
+% Or use: {RGB}{0, 100, 0} for Dark Green
+% Or use: {RGB}{128, 0, 32} for Burgundy
+
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.7in}
+\addtolength{\evensidemargin}{-0.7in}
+\addtolength{\textwidth}{1.4in}
+\addtolength{\topmargin}{-.7in}
+\addtolength{\textheight}{1.4in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+\linespread{1.0}
+
+\titleformat{\section}
+  {\color{AccentColor}\vspace{-4pt}\scshape\raggedright\large}
+  {}{0em}{}[\color{AccentColor}\titlerule \vspace{-5pt}]
+
+\pdfgentounicode=1
+\titlespacing*{\section}{0pt}{4pt plus 1pt minus 1pt}{10pt plus 1pt minus 1pt}
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{\item\small{{#1}}}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+  \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+    \textbf{#1} & #2 \\
+    \textit{\small#3} & \textit{\small #4} \\
+  \end{tabular*}\vspace{-3pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+  \item
+  \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+    \small#1 & #2
+  \end{tabular*}\vspace{-3pt}
+}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-4pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+%----------HEADING----------
+\begin{center}
+    {\Huge \scshape \textcolor{AccentColor}{\textbf{PHAM DUC LONG}}} \\ \vspace{1pt}
+    \small
+    \href{mailto:longphamk2@gmail.com}{longphamk2@gmail.com} $|$
+    \href{https://www.linkedin.com/in/pdlong21}{linkedin.com/in/pdlong21} $|$
+    0332481087 $|$
+    \href{https://github.com/pdlong4002}{github.com/pdlong4002}
+\end{center}
+
+%-----------SUMMARY-----------
+\section{Summary}
+\small{
+Final-year Software Engineering student focused on backend development, with hands-on experience building Spring Boot applications and RESTful APIs. Familiar with Microservices, event-driven architecture, and distributed systems, applied in academic and personal projects. Also have working knowledge of React for full-stack integration, along with practical experience in AI/ML.
+}
+
+%-----------EDUCATION-----------
+\section{Education}
+\resumeSubHeadingListStart
+  \resumeSubheading
+    {Van Hien University}{Expected 2026}
+    {B.Sc. in Computer Science -- Software Engineering | GPA: 3.3/4}{Ho Chi Minh City, Vietnam}
+    \resumeItemListStart
+      \resumeItem{\textbf{Capstone Project}: \textit{Research and Development of an AI-Generated Image Forgery Detection System using Deep Learning and Explainable Artificial Intelligence (XAI)}}
+      \resumeItem{Clubs: Competitive Programming Club -- OLP/ICPC Training Team}
+    \resumeItemListEnd
+\resumeSubHeadingListEnd
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+\resumeSubHeadingListStart
+
+\resumeSubheading
+    {Software Tester}{Feb 2026 -- May 2026}
+    {HiAI Company}{Ho Chi Minh City, Vietnam}
+    \resumeItemListStart
+      \resumeItem{Performed manual testing for web applications to identify functional defects and usability issues.}
+      
+      \resumeItem{Designed and executed test cases based on software requirements and user workflows.}
+      
+      \resumeItem{Tested RESTful APIs using Postman to validate request/response data and backend functionality.}
+      
+      \resumeItem{Reported, tracked, and verified bugs using Jira with detailed reproduction steps and expected results.}
+      
+      \resumeItem{Collaborated with developers to reproduce issues, retest fixes, and improve software quality before release.}
+      
+    \resumeItemListEnd
+
+\resumeSubHeadingListEnd
+
+
+%-----------PROJECTS-----------
+\section{Projects}
+ 
+\resumeSubHeadingListStart
+ 
+  \resumeProjectHeading
+    {\textbf{Learning Management System} $|$ 
+    \emph{\href{https://github.com/pdlong4002/learning-management-system}{GitHub}}}{2026}
+    \resumeItemListStart
+      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot 4, Spring Security, Spring Data JPA, MySQL, JavaScript, React}
+      \resumeItem{\textbf{Payment Module}: Built a multi-gateway payment module (VNPay, MoMo, ZaloPay) using the Strategy Pattern, so new payment providers can be added without touching existing code.}
+      \resumeItem{\textbf{Payment Security}: Verified transaction integrity from asynchronous IPN webhooks using HMAC signatures (SHA-256/SHA-512) to detect tampered requests.}
+      \resumeItem{\textbf{Authentication}: Combined JWT-based login with Spring Boot OAuth2 (Google Login) and role-based access control for protected endpoints.}
+      \resumeItem{\textbf{Caching}: Added Redis caching for the course catalog and search queries to reduce database load under concurrent traffic.}
+    \resumeItemListEnd
+ 
+  \resumeProjectHeading
+    {\textbf{AirGo -- Flight Booking System} $|$ 
+    \emph{\href{https://github.com/pdlong4002/spring-boot-airgo-system}{GitHub}}}{2026}
+    \resumeItemListStart
+      \resumeItem{\textbf{Tech Stack}: Java 21, Spring Boot 4, Spring Cloud (Gateway, OpenFeign), Kafka, Redis, MySQL, Docker}
+      \resumeItem{\textbf{Microservices}: Split the backend into Booking, Seat, and Payment services, each with its own database, communicating through Kafka events.}
+      \resumeItem{\textbf{Seat Reservation}: Used Redis TTL-based locks together with JPA optimistic locking (@Version) to prevent double-booking when multiple users reserve the same seat.}
+      \resumeItem{\textbf{Data Consistency}: Implemented a Kafka-based Saga pattern to synchronize Booking and Payment services, combined with synchronous OpenFeign calls and scheduled rollbacks for Seat management.}
+      \resumeItem{\textbf{API Gateway}: Added JWT authentication and Redis-based rate limiting at the API Gateway.}
+    \resumeItemListEnd
+ 
+\resumeSubHeadingListEnd
+
+%-----------SKILLS-----------
+\section{Skills}
+\begin{itemize}[leftmargin=0.15in, label={}]
+\small{\item{
+
+\textbf{Programming Languages}: Java, C++, Python, TypeScript, SQL \\
+
+\textbf{Backend}: Spring Boot, Spring MVC, Spring Security, REST APIs, JWT, OAuth2, JPA/Hibernate\\
+
+\textbf{Frontend}: React, HTML5/CSS3, Bootstrap, TailwindCSS, Ant Design, Thymeleaf \\
+
+\textbf{Databases}: MySQL, MongoDB, Redis \\
+
+\textbf{Tools \& CI/CD}: Git, GitHub, Docker, Postman, Swagger, GitHub Actions \\
+
+\textbf{Languages}: Vietnamese (Native), English (Working proficiency) \\
+
+}}
+\end{itemize}
+
+%-----------ACTIVITIES-----------
+\section{Activities}
+\resumeSubHeadingListStart
+
+  \resumeSubheading
+    {ICPC / OLP Competitive Programming Team}{2024 -- Present}
+    {Van Hien University}{Ho Chi Minh City, Vietnam}
+    \resumeItemListStart
+        \resumeItem{Competed in Olympic Tin Hoc Sinh Vien Viet Nam (2025) and the ICPC Asia Regional Contest, Ho Chi Minh City site (2025).}
+      \resumeItem{Member of the Competitive Programming Club; regular training on data structures and algorithms for ICPC/OLP.}
+    \resumeItemListEnd
+
+\resumeSubHeadingListEnd
+
+\end{document}

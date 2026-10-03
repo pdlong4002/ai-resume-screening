@@ -1,0 +1,27 @@
+# Environment variables
+.env
+.env.local
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Build artifacts
+backend/target/
+frontend/dist/
+frontend/node_modules/
+
+# Uploaded files & Logs
+uploads/
+*.log
+logs/
+
+# Database data
+mysql_data/
+redis_data/

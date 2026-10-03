@@ -1,0 +1,27 @@
+package com.screenly.jd.dto.response;
+
+import com.screenly.ai.dto.JdStructuredData;
+import com.screenly.jd.enums.JdSourceType;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class JdResponse {
+    private Long id;
+    private Long ownerId;
+    private String title;
+    private String rawText;
+    private JdSourceType sourceType;
+    private Integer minYears;
+    private String educationLevel;
+    private JdStructuredData parsedData;
+    private Instant createdAt;
+    private Instant updatedAt;
+}

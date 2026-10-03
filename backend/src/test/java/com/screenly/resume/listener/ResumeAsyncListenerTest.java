@@ -1,0 +1,195 @@
+package com.screenly.resume.listener;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.screenly.ai.client.LlmClient;
+import com.screenly.ai.dto.ResumeStructuredData;
+import com.screenly.ai.dto.SkillsDto;
+import com.screenly.ai.service.StructuredDataValidator;
+import com.screenly.ai.service.VectorStoreService;
+import com.screenly.resume.entity.Resume;
+import com.screenly.resume.enums.ResumeStatus;
+import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.TikaExtractionService;
+import com.screenly.storage.FileStorage;
+import com.screenly.task.service.TaskTrackingService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class ResumeAsyncListenerTest {
+
+    @Mock
+    private ResumeRepository resumeRepository;
+
+    @Mock
+    private FileStorage fileStorage;
+
+    @Mock
+    private TikaExtractionService tikaExtractionService;
+
+    @Mock
+    private LlmClient llmClient;
+
+    @Mock
+    private StructuredDataValidator structuredDataValidator;
+
+    @Mock
+    private VectorStoreService vectorStoreService;
+
+    @Mock
+    private TaskTrackingService taskTrackingService;
+
+    @Mock
+    private com.screenly.skill.service.SkillService skillService;
+
+    @Mock
+    private com.screenly.resume.repository.ResumeSkillRepository resumeSkillRepository;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private ResumeAsyncListener listener;
+
+    @BeforeEach
+    void setUp() {
+        listener = new ResumeAsyncListener(
+                resumeRepository,
+                fileStorage,
+                tikaExtractionService,
+                llmClient,
+                structuredDataValidator,
+                vectorStoreService,
+                taskTrackingService,
+                skillService,
+                resumeSkillRepository,
+                objectMapper
+        );
+    }
+
+    @Test
+    void processResume_Success() {
+        Long resumeId = 1L;
+        Long taskId = 100L;
+
+        Resume resume = Resume.builder()
+                .id(resumeId)
+                .ownerId(10L)
+                .originalFilename("cv.pdf")
+                .storageKey("key-123.pdf")
+                .status(ResumeStatus.UPLOADED)
+                .build();
+
+        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(fileStorage.loadAsResource("key-123.pdf")).thenReturn(new ByteArrayResource("sample content".getBytes()));
+        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn("Candidate Name: Alice. Skills: Java, Spring.");
+
+        ResumeStructuredData mockData = new ResumeStructuredData(
+                "Alice",
+                "alice@example.com",
+                List.of(),
+                List.of(),
+                List.of(),
+                new SkillsDto(List.of("Java"), List.of("Spring"), List.of("MySQL"), List.of(), List.of(), List.of()),
+                List.of(),
+                3.0,
+                "BACHELOR"
+        );
+        when(llmClient.extractJson(anyString(), anyString(), eq(ResumeStructuredData.class))).thenReturn(mockData);
+        when(structuredDataValidator.validateAndSanitize(any(ResumeStructuredData.class))).thenReturn(mockData);
+
+        listener.processResume(resumeId, taskId);
+
+        verify(taskTrackingService).updateRunning(taskId);
+        verify(vectorStoreService).saveResume(eq(resumeId), eq("Candidate Name: Alice. Skills: Java, Spring."), anyMap());
+        verify(taskTrackingService).updateCompleted(taskId);
+        assertEquals(ResumeStatus.READY, resume.getStatus());
+    }
+
+    @Test
+    void onResumeUploaded_EventTrigger_Success() {
+        Long resumeId = 1L;
+        Long taskId = 100L;
+
+        Resume resume = Resume.builder()
+                .id(resumeId)
+                .ownerId(10L)
+                .originalFilename("cv.pdf")
+                .storageKey("key-123.pdf")
+                .status(ResumeStatus.UPLOADED)
+                .build();
+
+        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(fileStorage.loadAsResource("key-123.pdf")).thenReturn(new ByteArrayResource("sample content".getBytes()));
+        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn("Candidate Name: Alice. Skills: Java, Spring.");
+
+        ResumeStructuredData mockData = new ResumeStructuredData(
+                "Alice",
+                "alice@example.com",
+                List.of(),
+                List.of(),
+                List.of(),
+                new SkillsDto(List.of("Java"), List.of("Spring"), List.of("MySQL"), List.of(), List.of(), List.of()),
+                List.of(),
+                3.0,
+                "BACHELOR"
+        );
+        when(llmClient.extractJson(anyString(), anyString(), eq(ResumeStructuredData.class))).thenReturn(mockData);
+        when(structuredDataValidator.validateAndSanitize(any(ResumeStructuredData.class))).thenReturn(mockData);
+
+        // Test event handling
+        listener.onResumeUploaded(new ResumeUploadEvent(resumeId, taskId));
+
+        verify(taskTrackingService).updateRunning(taskId);
+        verify(vectorStoreService).saveResume(eq(resumeId), eq("Candidate Name: Alice. Skills: Java, Spring."), anyMap());
+        verify(taskTrackingService).updateCompleted(taskId);
+        assertEquals(ResumeStatus.READY, resume.getStatus());
+    }
+
+    @Test
+    void processResume_ResumeNotFound() {
+        Long resumeId = 999L;
+        Long taskId = 200L;
+
+        when(resumeRepository.findById(resumeId)).thenReturn(Optional.empty());
+
+        listener.processResume(resumeId, taskId);
+
+        verify(taskTrackingService).updateRunning(taskId);
+        verify(taskTrackingService).updateFailed(eq(taskId), contains("Resume not found"));
+        verifyNoInteractions(fileStorage, tikaExtractionService, llmClient, vectorStoreService);
+    }
+
+    @Test
+    void processResume_FailureDuringExtraction() {
+        Long resumeId = 2L;
+        Long taskId = 300L;
+
+        Resume resume = Resume.builder()
+                .id(resumeId)
+                .ownerId(10L)
+                .originalFilename("corrupt.pdf")
+                .storageKey("corrupt.pdf")
+                .status(ResumeStatus.UPLOADED)
+                .build();
+
+        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(fileStorage.loadAsResource("corrupt.pdf")).thenThrow(new RuntimeException("Storage disk error"));
+
+        listener.processResume(resumeId, taskId);
+
+        verify(taskTrackingService).updateRunning(taskId);
+        verify(taskTrackingService).updateFailed(eq(taskId), eq("Storage disk error"));
+        assertEquals(ResumeStatus.FAILED, resume.getStatus());
+    }
+}

@@ -1,0 +1,143 @@
+package com.screenly.resume.listener;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.screenly.ai.client.LlmClient;
+import com.screenly.ai.dto.ResumeStructuredData;
+import com.screenly.ai.prompt.PromptTemplates;
+import com.screenly.ai.service.StructuredDataValidator;
+import com.screenly.ai.service.VectorStoreService;
+import com.screenly.resume.entity.Resume;
+import com.screenly.resume.enums.ResumeStatus;
+import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.TikaExtractionService;
+import com.screenly.storage.FileStorage;
+import com.screenly.task.service.TaskTrackingService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.io.Resource;
+import org.springframework.scheduling.annotation.Async;
+import com.screenly.resume.entity.ResumeSkill;
+import com.screenly.resume.repository.ResumeSkillRepository;
+import com.screenly.skill.entity.Skill;
+import com.screenly.skill.service.SkillService;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class ResumeAsyncListener {
+
+    private final ResumeRepository resumeRepository;
+    private final FileStorage fileStorage;
+    private final TikaExtractionService tikaExtractionService;
+    private final LlmClient llmClient;
+    private final StructuredDataValidator structuredDataValidator;
+    private final VectorStoreService vectorStoreService;
+    private final TaskTrackingService taskTrackingService;
+    private final SkillService skillService;
+    private final ResumeSkillRepository resumeSkillRepository;
+    private final ObjectMapper objectMapper;
+
+    /**
+     * Lắng nghe Spring ApplicationEvent khi có hồ sơ mới được upload.
+     */
+    @Async("taskExecutor")
+    @EventListener
+    public void onResumeUploaded(ResumeUploadEvent event) {
+        log.info("Received ResumeUploadEvent: resumeId={}, taskId={}", event.resumeId(), event.taskId());
+        processResume(event.resumeId(), event.taskId());
+    }
+
+    /**
+     * Phương thức xử lý trực tiếp bất đồng bộ cho tác vụ trích xuất CV.
+     */
+    @Async("taskExecutor")
+    public void processResume(Long resumeId, Long taskId) {
+        log.info("Starting async resume processing in ResumeAsyncListener: resumeId={}, taskId={}", resumeId, taskId);
+
+        try {
+            // 1. Cập nhật task sang RUNNING
+            taskTrackingService.updateRunning(taskId);
+
+            Resume resume = resumeRepository.findById(resumeId).orElse(null);
+            if (resume == null) {
+                taskTrackingService.updateFailed(taskId, "Resume not found with id: " + resumeId);
+                return;
+            }
+
+            resume.setStatus(ResumeStatus.PROCESSING);
+            resumeRepository.save(resume);
+
+            // 2. Tika extract raw text từ file đã lưu
+            Resource resource = fileStorage.loadAsResource(resume.getStorageKey());
+            String rawText = tikaExtractionService.extractText(resource);
+            resume.setRawText(rawText);
+            resumeRepository.save(resume);
+
+            // 3. LLM trích xuất JSON theo schema chống Prompt Injection
+            String systemPrompt = PromptTemplates.RESUME_EXTRACTION_SYSTEM_PROMPT;
+            String userPrompt = PromptTemplates.buildResumeExtractionUserPrompt(rawText);
+
+            ResumeStructuredData rawExtracted = llmClient.extractJson(systemPrompt, userPrompt, ResumeStructuredData.class);
+
+            // 4. Validate và chuẩn hóa schema dữ liệu
+            ResumeStructuredData sanitized = structuredDataValidator.validateAndSanitize(rawExtracted);
+            String json = objectMapper.writeValueAsString(sanitized);
+            resume.setParsedJson(json);
+
+            // 5. Chuẩn hóa danh sách kỹ năng qua SkillService và lưu vào bảng nối resume_skills
+            List<String> rawSkillsList = new ArrayList<>();
+            if (sanitized.skills() != null) {
+                if (sanitized.skills().languages() != null) rawSkillsList.addAll(sanitized.skills().languages());
+                if (sanitized.skills().frameworks() != null) rawSkillsList.addAll(sanitized.skills().frameworks());
+                if (sanitized.skills().databases() != null) rawSkillsList.addAll(sanitized.skills().databases());
+                if (sanitized.skills().cloud() != null) rawSkillsList.addAll(sanitized.skills().cloud());
+                if (sanitized.skills().tools() != null) rawSkillsList.addAll(sanitized.skills().tools());
+                if (sanitized.skills().other() != null) rawSkillsList.addAll(sanitized.skills().other());
+            }
+
+            List<Skill> normalizedSkills = skillService.normalizeSkills(rawSkillsList);
+            resumeSkillRepository.deleteByResumeId(resume.getId());
+            if (!normalizedSkills.isEmpty()) {
+                List<ResumeSkill> resumeSkills = normalizedSkills.stream()
+                        .map(s -> ResumeSkill.builder()
+                                .resumeId(resumeId)
+                                .skillId(s.getId())
+                                .build())
+                        .toList();
+                resumeSkillRepository.saveAll(resumeSkills);
+                log.info("Persisted {} normalized skills for resumeId={}", resumeSkills.size(), resume.getId());
+            }
+
+            // 6. Index văn bản CV vào VectorStore để phục vụ Semantic Matching
+            vectorStoreService.saveResume(
+                    resume.getId(),
+                    rawText,
+                    Map.of(
+                            "ownerId", resume.getOwnerId(),
+                            "originalFilename", resume.getOriginalFilename()
+                    )
+            );
+
+            // 7. Cập nhật trạng thái READY và hoàn tất task
+            resume.setStatus(ResumeStatus.READY);
+            resumeRepository.save(resume);
+            taskTrackingService.updateCompleted(taskId);
+            log.info("Async resume processing finished successfully: resumeId={}, taskId={}", resumeId, taskId);
+
+        } catch (Exception e) {
+            log.error("Failed to process resume asynchronously: resumeId={}, taskId={}", resumeId, taskId, e);
+            taskTrackingService.updateFailed(taskId, e.getMessage());
+
+            resumeRepository.findById(resumeId).ifPresent(r -> {
+                r.setStatus(ResumeStatus.FAILED);
+                resumeRepository.save(r);
+            });
+        }
+    }
+}

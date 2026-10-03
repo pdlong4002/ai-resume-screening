@@ -1,0 +1,85 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  flyway:
+    enabled: false
+
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.vectorstore.redis.autoconfigure.RedisVectorStoreAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+  ai:
+    openai:
+      api-key: test-dummy-key
+      chat:
+        options:
+          model: gemini-1.5-flash
+    vectorstore:
+      redis:
+        initialize-schema: false
+
+management:
+  health:
+    redis:
+      enabled: false
+
+app:
+  auth:
+    tokenSecret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+    tokenExpiration: 900000
+    refreshTokenExpiration: 604800000
+  cors:
+    allowedOrigins: http://localhost:3000,http://localhost:5173
+
+screenly:
+  jwt:
+    secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+    access-expiration-ms: 900000
+    refresh-expiration-ms: 604800000
+  ai:
+    provider: gemini
+    api-key: test-key
+    model: gemini-1.5-flash
+    embedding-model: text-embedding-004
+    embedding-dim: 768
+  storage:
+    upload-dir: ./target/test-uploads
+  matching:
+    formula-version: v1
+    weights:
+      skill: 0.45
+      semantic: 0.25
+      experience: 0.20
+      education: 0.10
+    semantic-calibration:
+      lo: 0.50
+      hi: 0.90
+    skill:
+      required-weight: 0.7
+      preferred-weight: 0.3
+      exact-match-score: 1.0
+      partial-match-score: 0.5
+      missing-score: 0.0
+    experience:
+      years-ratio-weight: 0.5
+      project-relevance-weight: 0.5
+    education:
+      exact-or-higher-score: 100
+      one-level-lower-score: 50
+      two-or-more-lower-score: 0

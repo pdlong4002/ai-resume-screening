@@ -1,0 +1,154 @@
+package com.screenly.auth.service;
+
+import com.screenly.auth.dto.request.LoginRequest;
+import com.screenly.auth.dto.request.RefreshTokenRequest;
+import com.screenly.auth.dto.request.RegisterRequest;
+import com.screenly.auth.dto.response.AuthResponse;
+import com.screenly.auth.dto.response.UserResponse;
+import com.screenly.auth.entity.RefreshToken;
+import com.screenly.auth.entity.User;
+import com.screenly.auth.enums.Role;
+import com.screenly.auth.mapper.UserMapper;
+import com.screenly.auth.repository.RefreshTokenRepository;
+import com.screenly.auth.repository.UserRepository;
+import com.screenly.common.exception.AppException;
+import com.screenly.common.exception.ErrorCode;
+import com.screenly.common.utils.FindAuthenticatedUserImpl;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AuthServiceImpl implements AuthService {
+
+    private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final AuthenticationManager authenticationManager;
+    private final UserMapper userMapper;
+    private final FindAuthenticatedUserImpl securityUtils;
+
+    @Value("${screenly.jwt.refresh-expiration-ms:604800000}")
+    private long refreshTokenDurationMs;
+
+    @Override
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+        if (userRepository.existsByEmail(email)) {
+            throw new AppException(ErrorCode.USER_EXISTED);
+        }
+
+        // Mặc định là CANDIDATE nếu không chỉ định. Cấm tuyệt đối tự đăng ký ADMIN.
+        Role role = request.getRole() != null ? request.getRole() : Role.CANDIDATE;
+        if (role == Role.ADMIN) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Self-registration with ADMIN role is not permitted");
+        }
+
+        User user = User.builder()
+                .email(email)
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .fullName(request.getFullName().trim())
+                .role(role)
+                .build();
+
+        user = userRepository.save(user);
+        return createAuthResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse login(LoginRequest request) {
+        String email = request.getEmail().trim().toLowerCase();
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, request.getPassword())
+            );
+        } catch (AuthenticationException e) {
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        return createAuthResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        String tokenHash = jwtService.hashToken(request.getRefreshToken());
+        RefreshToken storedToken = refreshTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new AppException(ErrorCode.TOKEN_INVALID));
+
+        if (!storedToken.isValid()) {
+            if (storedToken.isExpired()) {
+                throw new AppException(ErrorCode.TOKEN_EXPIRED);
+            }
+            throw new AppException(ErrorCode.TOKEN_INVALID);
+        }
+
+        // Token Rotation: thu hồi refresh token cũ
+        storedToken.setRevoked(true);
+        refreshTokenRepository.save(storedToken);
+
+        User user = storedToken.getUser();
+        return createAuthResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void logout(RefreshTokenRequest request) {
+        if (request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank()) {
+            String tokenHash = jwtService.hashToken(request.getRefreshToken());
+            refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
+                token.setRevoked(true);
+                refreshTokenRepository.save(token);
+            });
+        }
+
+        String currentEmail = FindAuthenticatedUserImpl.getCurrentUserEmail();
+        if (currentEmail != null) {
+            userRepository.findByEmail(currentEmail).ifPresent(refreshTokenRepository::revokeAllByUser);
+        }
+    }
+
+    @Override
+    public UserResponse getMe() {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        return userMapper.toUserResponse(currentUser);
+    }
+
+    private AuthResponse createAuthResponse(User user) {
+        String accessToken = jwtService.generateAccessToken(user);
+        String rawRefreshToken = jwtService.generateRefreshToken(user);
+        String tokenHash = jwtService.hashToken(rawRefreshToken);
+
+        RefreshToken refreshToken = RefreshToken.builder()
+                .user(user)
+                .tokenHash(tokenHash)
+                .expiresAt(Instant.now().plusMillis(refreshTokenDurationMs))
+                .revoked(false)
+                .build();
+
+        refreshTokenRepository.save(refreshToken);
+
+        return AuthResponse.builder()
+                .accessToken(accessToken)
+                .refreshToken(rawRefreshToken)
+                .tokenType("Bearer")
+                .user(userMapper.toUserResponse(user))
+                .build();
+    }
+}
