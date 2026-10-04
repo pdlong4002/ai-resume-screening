@@ -24,16 +24,7 @@ import {
   GraduationCap,
   Code2,
 } from 'lucide-react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  Cell,
-} from 'recharts';
+
 import { toast } from 'sonner';
 import { screeningService, taskService } from '../services';
 import type {
@@ -50,6 +41,7 @@ import {
   AiExplanationCard,
 } from '../components/Match';
 import { ParsedResumeModal } from '../components/Resume';
+import { ScreeningAnalyticsCard } from '../components/Analytics';
 
 const formatExperience = (years?: number | null) => {
   if (years == null) return 'Not specified';
@@ -199,29 +191,7 @@ export const ScreeningDetailPage: React.FC = () => {
     });
   }, [items, searchQuery]);
 
-  // Compute Score Distribution Histogram data
-  const histogramData = useMemo(() => {
-    const buckets = [
-      { range: '0-49', label: 'Low (<50)', count: 0, color: '#f43f5e' },
-      { range: '50-69', label: 'Fair (50-69)', count: 0, color: '#f59e0b' },
-      { range: '70-79', label: 'Good (70-79)', count: 0, color: '#0ea5e9' },
-      { range: '80-89', label: 'Very Good (80-89)', count: 0, color: '#10b981' },
-      { range: '90-100', label: 'Top Tier (90+)', count: 0, color: '#1d522e' },
-    ];
 
-    items.forEach((item) => {
-      if (item.score !== undefined && item.score !== null) {
-        const s = item.score;
-        if (s < 50) buckets[0].count++;
-        else if (s < 70) buckets[1].count++;
-        else if (s < 80) buckets[2].count++;
-        else if (s < 90) buckets[3].count++;
-        else buckets[4].count++;
-      }
-    });
-
-    return buckets;
-  }, [items]);
 
   // Aggregate score stats
   const scoreStats = useMemo(() => {
@@ -590,10 +560,10 @@ export const ScreeningDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* KPI Overview & Recharts Histogram */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* KPI Cards (Col 1) */}
-        <div className="grid grid-cols-2 gap-3">
+      {/* KPI Overview & Screenly Analytics Area Chart (matching template image) */}
+      <div className="space-y-4">
+        {/* KPI Cards (4 Column Grid) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
               Total Applicants
@@ -643,73 +613,21 @@ export const ScreeningDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Score Distribution Histogram (Cols 2 & 3) */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-4 md:p-5 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-            <div>
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                Candidate Score Distribution
-              </h3>
-              <p className="text-[11px] text-slate-400">
-                Aggregated applicant score breakdown across calibrated brackets
-              </p>
-            </div>
-            <span className="text-[11px] font-semibold text-slate-500">
-              {items.length} candidates plotted
-            </span>
-          </div>
-
-          {items.length === 0 ? (
-            <div className="h-36 flex items-center justify-center text-xs text-slate-400">
-              No score data available yet. Upload CVs to see distribution.
-            </div>
-          ) : (
-            <div className="h-40 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={histogramData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis
-                    dataKey="range"
-                    tick={{ fontSize: 10, fill: '#64748b' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 10, fill: '#64748b' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                          <div className="bg-slate-900 text-white px-2.5 py-1.5 rounded-lg text-xs shadow-lg">
-                            <p className="font-bold">{data.label}</p>
-                            <p className="text-[11px] text-slate-300">
-                              Candidates: <strong>{data.count}</strong>
-                            </p>
-                          </div>
-                        );
-                      }
-                      return null;
-                    }}
-                  />
-                  <Bar dataKey="count" radius={[5, 5, 0, 0]}>
-                    {histogramData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </div>
+        {/* Green Area Chart Analytics Card */}
+        <ScreeningAnalyticsCard
+          items={items}
+          scoreStats={scoreStats}
+          shortlistedCount={screening?.shortlistedCount}
+          totalApplicants={screening?.totalResumes || totalElements}
+          onViewMore={() => {
+            const tableEl = document.getElementById('candidate-ranking-table');
+            if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
       </div>
 
       {/* Candidate Ranking & Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <div id="candidate-ranking-table" className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         {/* Controls Bar */}
         <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Decision Tabs */}
