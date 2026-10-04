@@ -8,8 +8,9 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { TrendingUp, ChevronRight, Sparkles, Layers, Calendar, CheckCircle2 } from 'lucide-react';
+import { ChevronRight, Sparkles, Layers } from 'lucide-react';
 import type { ScreeningItemResponse } from '../../types';
+import { useLanguageStore } from '../../store';
 
 export interface ScreeningAnalyticsCardProps {
   items: ScreeningItemResponse[];
@@ -34,10 +35,9 @@ interface ChartDataPoint {
 export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
   items = [],
   scoreStats,
-  shortlistedCount = 0,
-  totalApplicants = 0,
   onViewMore,
 }) => {
+  const { t } = useLanguageStore();
   const [activeTab, setActiveTab] = useState<TabType>('distribution');
 
   // Tab 1: Smooth Score Distribution Curve (0% - 100% across 10 buckets)
@@ -126,62 +126,62 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
     const withBreakdown = items.filter((i) => i.breakdown?.scoreBreakdown);
     const count = withBreakdown.length || 1;
 
-    const sumHard = withBreakdown.reduce(
-      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.hardSkills || 0),
+    const sumSkill = withBreakdown.reduce(
+      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.skill || 0),
       0
     );
-    const sumSoft = withBreakdown.reduce(
-      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.softSkills || 0),
+    const sumSemantic = withBreakdown.reduce(
+      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.semantic || 0),
       0
     );
     const sumExp = withBreakdown.reduce(
       (acc, i) => acc + (i.breakdown?.scoreBreakdown?.experience || 0),
       0
     );
-    const sumDomain = withBreakdown.reduce(
-      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.domain || 0),
+    const sumEdu = withBreakdown.reduce(
+      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.education || 0),
       0
     );
 
     return [
       {
-        xLabel: 'Hard Skills',
-        value: Math.round((sumHard / count) * 10) / 10,
-        fullLabel: 'Technical & Hard Skills',
+        xLabel: t.analytics.hardSkills,
+        value: Math.round((sumSkill / count) * 10) / 10,
+        fullLabel: 'Technical Skills Alignment',
         metricName: 'Average Score',
-        unit: '/ 35 pts',
-        badge: 'Weight: 35%',
+        unit: '/ 100',
+        badge: 'Weight: 45%',
         subtext: 'Core stack & required tech alignment',
       },
       {
-        xLabel: 'Soft & Edu',
-        value: Math.round((sumSoft / count) * 10) / 10,
-        fullLabel: 'Education & Soft Skills',
+        xLabel: t.analytics.domain,
+        value: Math.round((sumSemantic / count) * 10) / 10,
+        fullLabel: 'Semantic Relevance',
         metricName: 'Average Score',
-        unit: '/ 30 pts',
-        badge: 'Weight: 30%',
-        subtext: 'Degree level and communication skills',
-      },
-      {
-        xLabel: 'Experience',
-        value: Math.round((sumExp / count) * 10) / 10,
-        fullLabel: 'Experience & Seniority',
-        metricName: 'Average Score',
-        unit: '/ 25 pts',
+        unit: '/ 100',
         badge: 'Weight: 25%',
-        subtext: 'Years in relevant positions and projects',
+        subtext: 'Contextual similarity & domain depth',
       },
       {
-        xLabel: 'Domain',
-        value: Math.round((sumDomain / count) * 10) / 10,
-        fullLabel: 'Domain Relevance',
+        xLabel: t.analytics.experience,
+        value: Math.round((sumExp / count) * 10) / 10,
+        fullLabel: 'Experience & History',
         metricName: 'Average Score',
-        unit: '/ 10 pts',
+        unit: '/ 100',
+        badge: 'Weight: 20%',
+        subtext: 'Seniority & past project experience',
+      },
+      {
+        xLabel: t.analytics.softSkills,
+        value: Math.round((sumEdu / count) * 10) / 10,
+        fullLabel: 'Education Level',
+        metricName: 'Average Score',
+        unit: '/ 100',
         badge: 'Weight: 10%',
-        subtext: 'Industry background & business domain',
+        subtext: 'Degrees & academic background',
       },
     ];
-  }, [items]);
+  }, [items, t]);
 
   // Tab 4: Daily Submission Timeline Velocity
   const timelineData = useMemo<ChartDataPoint[]>(() => {
@@ -273,7 +273,7 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
 
   // Custom Cursor matching the template image:
   // Red/green dashed vertical line + light vertical translucent highlight column band!
-  const renderCustomCursor = (props: any) => {
+  const CustomCursor: React.FC<any> = (props) => {
     const { points, height, top = 10 } = props;
     if (!points || points.length === 0) return null;
     const { x } = points[0];
@@ -342,11 +342,11 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
   };
 
   const tabs = [
-    { id: 'distribution' as TabType, label: 'Score Curve' },
-    { id: 'brackets' as TabType, label: 'Score Brackets' },
-    { id: 'skills' as TabType, label: 'Skill Breakdown' },
-    { id: 'timeline' as TabType, label: 'Timeline Trend' },
-    { id: 'decisions' as TabType, label: 'Decision Rates' },
+    { id: 'distribution' as TabType, label: t.analytics.scoreCurve },
+    { id: 'brackets' as TabType, label: t.analytics.scoreBrackets },
+    { id: 'skills' as TabType, label: t.analytics.skillBreakdown },
+    { id: 'timeline' as TabType, label: t.analytics.timelineTrend },
+    { id: 'decisions' as TabType, label: t.analytics.decisionRates },
   ];
 
   return (
@@ -383,11 +383,11 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
           <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
               <Sparkles className="w-3.5 h-3.5 text-[#16a34a]" />
-              Avg: <strong className="text-slate-900">{scoreStats.avg}%</strong>
+              {t.analytics.avg}: <strong className="text-slate-900">{scoreStats.avg}%</strong>
             </span>
             <span>•</span>
             <span className="font-semibold text-slate-700">
-              Top: <strong className="text-[#16a34a]">{scoreStats.max}%</strong>
+              {t.analytics.top}: <strong className="text-[#16a34a]">{scoreStats.max}%</strong>
             </span>
           </div>
 
@@ -397,7 +397,7 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
               onClick={onViewMore}
               className="text-xs font-medium text-slate-400 hover:text-[#16a34a] flex items-center gap-0.5 transition-colors cursor-pointer"
             >
-              <span>View Details</span>
+              <span>{t.analytics.viewDetails}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           )}
@@ -408,7 +408,7 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
       {items.length === 0 ? (
         <div className="h-56 flex flex-col items-center justify-center text-xs text-slate-400 space-y-2">
           <Layers className="w-8 h-8 text-slate-300 stroke-[1.5]" />
-          <p>No candidate data available yet. Upload resumes to see analytics trends.</p>
+          <p>{t.analytics.noData}</p>
         </div>
       ) : (
         <div className="h-60 sm:h-64 w-full pt-2">
@@ -447,7 +447,7 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
 
               {/* Signature Interactive Tooltip with vertical dashed line and highlight column */}
               <Tooltip
-                cursor={renderCustomCursor}
+                cursor={<CustomCursor />}
                 content={renderCustomTooltip}
               />
 

@@ -16,9 +16,11 @@ import { toast } from 'sonner';
 import { matchingService } from '../services';
 import type { MatchResponse } from '../types';
 import { EmptyState, CardSkeleton } from '../common';
+import { useLanguageStore } from '../store';
 
 export const MatchHistoryPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguageStore();
 
   const [matches, setMatches] = useState<MatchResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -75,11 +77,11 @@ export const MatchHistoryPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <span>Match History</span>
+            <span>{t.matchHistory.title}</span>
             <History className="w-5 h-5 text-[#184e36]" />
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Review past compatibility evaluations and track CV optimization improvements
+            {t.matchHistory.subtitle}
           </p>
         </div>
 
@@ -88,7 +90,7 @@ export const MatchHistoryPage: React.FC = () => {
           className="inline-flex items-center gap-2 px-4 py-2 bg-[#184e36] hover:bg-[#123e2b] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
         >
           <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>New Match</span>
+          <span>{t.resumes.newMatch}</span>
         </button>
       </div>
 
@@ -99,7 +101,7 @@ export const MatchHistoryPage: React.FC = () => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search by job title or resume name..."
+            placeholder={t.matchHistory.searchPlaceholder}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs text-slate-800 bg-white transition-all outline-hidden"
@@ -115,10 +117,10 @@ export const MatchHistoryPage: React.FC = () => {
               onChange={(e) => setScoreFilter(e.target.value as any)}
               className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 transition-all outline-hidden cursor-pointer"
             >
-              <option value="ALL">All Scores</option>
-              <option value="HIGH">High Fit (≥ 75)</option>
-              <option value="MODERATE">Moderate Fit (50 - 74)</option>
-              <option value="LOW">Low Fit (&lt; 50)</option>
+              <option value="ALL">{t.matchHistory.allScores}</option>
+              <option value="HIGH">{t.matchHistory.highFit}</option>
+              <option value="MODERATE">{t.matchHistory.moderateFit}</option>
+              <option value="LOW">{t.matchHistory.lowFit}</option>
             </select>
           </div>
 
@@ -129,9 +131,9 @@ export const MatchHistoryPage: React.FC = () => {
               onChange={(e) => setSortBy(e.target.value as any)}
               className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 transition-all outline-hidden cursor-pointer"
             >
-              <option value="NEWEST">Newest First</option>
-              <option value="SCORE_DESC">Highest Score</option>
-              <option value="SCORE_ASC">Lowest Score</option>
+              <option value="NEWEST">{t.matchHistory.newestFirst}</option>
+              <option value="SCORE_DESC">{t.matchHistory.highestScore}</option>
+              <option value="SCORE_ASC">{t.matchHistory.lowestScore}</option>
             </select>
           </div>
         </div>
@@ -190,11 +192,11 @@ export const MatchHistoryPage: React.FC = () => {
                   <div className="flex items-center gap-3 pt-1 text-xs">
                     <span className="flex items-center gap-1 text-emerald-700 font-bold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{m.matchedSkills?.length ?? 0} matched</span>
+                      <span>{m.matchedSkills?.length ?? 0} {t.matchHistory.matched}</span>
                     </span>
                     <span className="flex items-center gap-1 text-rose-600 font-medium">
                       <XCircle className="w-3.5 h-3.5" />
-                      <span>{m.missingSkills?.length ?? 0} missing</span>
+                      <span>{m.missingSkills?.length ?? 0} {t.matchHistory.missing}</span>
                     </span>
                   </div>
                 </div>
@@ -216,7 +218,7 @@ export const MatchHistoryPage: React.FC = () => {
                     to={`/matches/${m.id}`}
                     className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-50 hover:bg-[#2e7d52] text-emerald-800 hover:text-white font-bold text-xs rounded-2xl transition-all"
                   >
-                    <span>View Analysis</span>
+                    <span>{t.matchHistory.viewAnalysis}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -230,9 +232,9 @@ export const MatchHistoryPage: React.FC = () => {
       {!isLoading && matches.length > 0 && filteredMatches.length === 0 && (
         <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-3">
           <Filter className="w-8 h-8 text-slate-400 mx-auto" />
-          <h3 className="text-xs font-bold text-slate-800">No matching evaluations</h3>
+          <h3 className="text-xs font-bold text-slate-800">{t.matchHistory.noMatchingEvaluations}</h3>
           <p className="text-[11px] text-slate-500">
-            No match results fit the search criteria or score filters.
+            {t.matchHistory.noMatchingDesc}
           </p>
           <button
             onClick={() => {
@@ -241,7 +243,7 @@ export const MatchHistoryPage: React.FC = () => {
             }}
             className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition-colors cursor-pointer"
           >
-            Clear Filters
+            {t.matchHistory.clearFilters}
           </button>
         </div>
       )}
@@ -251,9 +253,9 @@ export const MatchHistoryPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
           <EmptyState
             icon={<History className="w-8 h-8 text-[#184e36]" />}
-            title="No Compatibility Matches Yet"
-            description="Run your first match between your CV and any Job Description to calculate technical, semantic, and experience fit."
-            actionText="Launch First Match"
+            title={t.matchHistory.noMatchesYet}
+            description={t.matchHistory.noMatchesYetDesc}
+            actionText={t.matchHistory.launchFirstMatch}
             onAction={() => navigate('/new-match')}
           />
         </div>

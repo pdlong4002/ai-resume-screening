@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import type { PartialMatch } from '../../types';
+import { useLanguageStore } from '../../store';
 
 export interface SkillsComparisonColumnsProps {
   matchedSkills: string[];
@@ -13,6 +14,8 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
   partialSkills = [],
   missingSkills = [],
 }) => {
+  const { t } = useLanguageStore();
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {/* 1. Matched Skills (Green) */}
@@ -20,7 +23,7 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
         <div className="flex items-center justify-between pb-2 border-b border-emerald-100">
           <div className="flex items-center gap-2 text-emerald-800 font-bold text-xs">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Matched Skills</span>
+            <span>{t.screening.matchedRequirements}</span>
           </div>
           <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
             {matchedSkills.length}
@@ -39,7 +42,7 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
             ))}
           </div>
         ) : (
-          <p className="text-xs text-slate-400 italic">No exact skill matches.</p>
+          <p className="text-xs text-slate-400 italic">{t.screening.noExactMatches}</p>
         )}
       </div>
 
@@ -48,7 +51,7 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
         <div className="flex items-center justify-between pb-2 border-b border-amber-100">
           <div className="flex items-center gap-2 text-amber-800 font-bold text-xs">
             <AlertTriangle className="w-4 h-4 text-amber-600" />
-            <span>Partial Matches</span>
+            <span>{t.screening.partialMatches}</span>
           </div>
           <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
             {partialSkills.length}
@@ -70,7 +73,7 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
             ))}
           </div>
         ) : (
-          <p className="text-xs text-slate-400 italic">No partial matches.</p>
+          <p className="text-xs text-slate-400 italic">{t.screening.noPartialMatches}</p>
         )}
       </div>
 
@@ -79,7 +82,7 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
         <div className="flex items-center justify-between pb-2 border-b border-rose-100">
           <div className="flex items-center gap-2 text-rose-800 font-bold text-xs">
             <XCircle className="w-4 h-4 text-rose-600" />
-            <span>Missing Requirements</span>
+            <span>{t.screening.missingRequirements}</span>
           </div>
           <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">
             {missingSkills.length}
@@ -98,7 +101,7 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
             ))}
           </div>
         ) : (
-          <p className="text-xs text-slate-400 italic">No missing required skills.</p>
+          <p className="text-xs text-slate-400 italic">{t.screening.noMissingSkills}</p>
         )}
       </div>
     </div>

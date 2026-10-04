@@ -1,6 +1,7 @@
 import React from 'react';
 import { Sparkles, Lightbulb, CheckSquare } from 'lucide-react';
 import type { MatchExplanation } from '../../types';
+import { useLanguageStore } from '../../store';
 
 export interface AiExplanationCardProps {
   explanation?: MatchExplanation;
@@ -9,6 +10,8 @@ export interface AiExplanationCardProps {
 export const AiExplanationCard: React.FC<AiExplanationCardProps> = ({
   explanation,
 }) => {
+  const { t } = useLanguageStore();
+
   if (!explanation) return null;
 
   return (
@@ -19,8 +22,8 @@ export const AiExplanationCard: React.FC<AiExplanationCardProps> = ({
           <Sparkles className="w-4 h-4 text-emerald-600" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-slate-900">AI Assessment & Summary</h3>
-          <p className="text-[11px] text-slate-400">Grounded analysis based strictly on calculated match data</p>
+          <h3 className="text-sm font-bold text-slate-900">{t.screening.aiAssessment}</h3>
+          <p className="text-[11px] text-slate-400">{t.screening.groundedAnalysis}</p>
         </div>
       </div>
 
@@ -36,7 +39,7 @@ export const AiExplanationCard: React.FC<AiExplanationCardProps> = ({
         <div className="space-y-3">
           <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5 uppercase tracking-wider text-slate-500">
             <Lightbulb className="w-4 h-4 text-amber-500" />
-            Recommendations to Improve Match Score
+            {t.screening.recommendations}
           </h4>
           <div className="space-y-2">
             {explanation.suggestions.map((suggestion, idx) => (

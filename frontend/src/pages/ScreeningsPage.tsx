@@ -19,9 +19,11 @@ import { toast } from 'sonner';
 import { screeningService } from '../services';
 import type { ScreeningResponse } from '../types';
 import { ConfirmModal, EmptyState, Skeleton } from '../common';
+import { useLanguageStore } from '../store';
 
 export const ScreeningsPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguageStore();
 
   const [screenings, setScreenings] = useState<ScreeningResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,10 +112,10 @@ export const ScreeningsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
         <div>
           <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900">
-            Batch Screening Campaigns
+            {t.screeningPage.pageTitle}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Recruiter campaign management: upload batches of 20–50 CVs, rank candidates with deterministic scoring
+            {t.screeningPage.pageSubtitle}
           </p>
         </div>
 
@@ -121,7 +123,7 @@ export const ScreeningsPage: React.FC = () => {
           <button
             onClick={fetchScreenings}
             disabled={loading}
-            title="Refresh list"
+            title={t.screeningPage.refreshList}
             className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -132,7 +134,7 @@ export const ScreeningsPage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2 bg-[#1d522e] hover:bg-[#174726] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 text-white" />
-            <span>New Screening Campaign</span>
+            <span>{t.screening.newCampaignBtn}</span>
           </Link>
         </div>
       </div>
@@ -145,7 +147,7 @@ export const ScreeningsPage: React.FC = () => {
           </div>
           <div>
             <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Total Campaigns
+              {t.screening.totalCampaigns}
             </p>
             <p className="text-lg font-black text-slate-900 leading-tight">
               {stats.totalCampaigns}
@@ -159,7 +161,7 @@ export const ScreeningsPage: React.FC = () => {
           </div>
           <div>
             <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              CVs Screened
+              {t.screening.cvsScreened}
             </p>
             <p className="text-lg font-black text-slate-900 leading-tight">
               {stats.totalResumes}
@@ -173,7 +175,7 @@ export const ScreeningsPage: React.FC = () => {
           </div>
           <div>
             <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Shortlisted
+              {t.screening.shortlisted}
             </p>
             <p className="text-lg font-black text-slate-900 leading-tight">
               {stats.totalShortlisted}
@@ -187,7 +189,7 @@ export const ScreeningsPage: React.FC = () => {
           </div>
           <div>
             <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              In Progress
+              {t.screening.inProgressStatus}
             </p>
             <p className="text-lg font-black text-slate-900 leading-tight">
               {stats.inProgressCampaigns}
@@ -205,7 +207,7 @@ export const ScreeningsPage: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search campaigns by name or job position..."
+            placeholder={t.screening.campaignSearchPlaceholder}
             className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-100 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e] transition-all placeholder:text-slate-400"
           />
         </div>
@@ -221,7 +223,7 @@ export const ScreeningsPage: React.FC = () => {
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            All
+            {t.common.all}
           </button>
           <button
             type="button"
@@ -232,7 +234,7 @@ export const ScreeningsPage: React.FC = () => {
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            Completed
+            {t.screening.completed}
           </button>
           <button
             type="button"
@@ -243,7 +245,7 @@ export const ScreeningsPage: React.FC = () => {
                 : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            In Progress
+            {t.screening.inProgressStatus}
           </button>
         </div>
       </div>
@@ -269,13 +271,13 @@ export const ScreeningsPage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
           <EmptyState
             icon={<Users className="w-8 h-8 text-[#174726]" />}
-            title={screenings.length === 0 ? 'No Screening Campaigns Yet' : 'No matching campaigns found'}
+            title={screenings.length === 0 ? t.screeningPage.noCampaignsYet : t.screeningPage.noMatchingCampaigns}
             description={
               screenings.length === 0
-                ? 'Create your first screening session, connect a Job Description, and upload batch candidate CVs.'
-                : 'Try adjusting your search query or status filter.'
+                ? t.screeningPage.noCampaignsYetDesc
+                : t.screeningPage.noMatchingCampaignsDesc
             }
-            actionText={screenings.length === 0 ? 'Create Campaign' : undefined}
+            actionText={screenings.length === 0 ? t.screeningPage.createCampaign : undefined}
             onAction={screenings.length === 0 ? () => navigate('/screenings/new') : undefined}
           />
         </div>
@@ -302,12 +304,12 @@ export const ScreeningsPage: React.FC = () => {
                       {isCompleted ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                           <CheckCircle2 className="w-3 h-3" />
-                          <span>Completed</span>
+                          <span>{t.screeningPage.completed}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
                           <Clock className="w-3 h-3" />
-                          <span>Processing</span>
+                          <span>{t.screeningPage.processing}</span>
                         </span>
                       )}
                     </div>
@@ -322,22 +324,22 @@ export const ScreeningsPage: React.FC = () => {
                     <div className="flex items-center gap-2.5 flex-wrap pt-1 text-xs">
                       <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] flex items-center gap-1">
                         <Users className="w-3 h-3 text-slate-500" />
-                        <span>{s.totalResumes || 0} Total</span>
+                        <span>{s.totalResumes || 0} {t.screeningPage.total}</span>
                       </span>
 
                       <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 font-semibold text-[11px] flex items-center gap-1">
                         <FileCheck2 className="w-3 h-3 text-emerald-600" />
-                        <span>{s.shortlistedCount || 0} Shortlisted</span>
+                        <span>{s.shortlistedCount || 0} {t.screeningPage.shortlisted}</span>
                       </span>
 
                       <span className="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-100 font-semibold text-[11px] flex items-center gap-1">
                         <XCircle className="w-3 h-3 text-rose-600" />
-                        <span>{s.rejectedCount || 0} Rejected</span>
+                        <span>{s.rejectedCount || 0} {t.screeningPage.rejected}</span>
                       </span>
 
                       <span className="px-2 py-0.5 rounded-lg bg-slate-50 text-slate-500 border border-slate-100 text-[11px] flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        <span>{s.pendingCount || 0} Pending</span>
+                        <span>{s.pendingCount || 0} {t.screeningPage.pending}</span>
                       </span>
                     </div>
                   </div>
@@ -356,7 +358,7 @@ export const ScreeningsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={(e) => handleExportCsv(e, s.id, s.name)}
-                        title="Download CSV report"
+                        title={t.screening.exportCsv}
                         className="p-2 text-slate-400 hover:text-[#174726] hover:bg-[#c8eac2]/40 rounded-xl transition-colors cursor-pointer"
                       >
                         <Download className="w-4 h-4" />
@@ -369,7 +371,7 @@ export const ScreeningsPage: React.FC = () => {
                           e.stopPropagation();
                           setDeleteId(s.id);
                         }}
-                        title="Delete campaign"
+                        title={t.common.delete}
                         className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -390,9 +392,9 @@ export const ScreeningsPage: React.FC = () => {
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={deleteId !== null}
-        title="Delete Screening Campaign"
-        message="Are you sure you want to delete this screening session? All linked candidate screening items will be permanently removed."
-        confirmText="Delete Campaign"
+        title={t.screeningPage.deleteCampaignTitle}
+        message={t.screeningPage.deleteCampaignMessage}
+        confirmText={t.screeningPage.deleteCampaignConfirm}
         isDanger={true}
         isLoading={isDeleting}
         onConfirm={handleDelete}

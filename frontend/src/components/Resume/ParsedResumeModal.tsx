@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, User, GraduationCap } from 'lucide-react';
 import type { ResumeResponse } from '../../types';
 import { Portal } from '../../common';
+import { useLanguageStore } from '../../store';
 
 export interface ParsedResumeModalProps {
   isOpen: boolean;
@@ -14,12 +15,21 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
   resume,
   onClose,
 }) => {
+  const { t } = useLanguageStore();
   const [activeTab, setActiveTab] = useState<'profile' | 'skills' | 'experience' | 'projects'>('profile');
 
   if (!isOpen || !resume) return null;
 
   const data = resume.parsedData;
   const skills = data?.skills;
+
+  const formatExperienceSubtitle = (years: number | null | undefined) => {
+    if (years == null) return 'N/A';
+    if (years < 1) {
+      return `${Math.round(years * 12)} ${t.parsedModal.mosExp}`;
+    }
+    return `${Math.round(years * 10) / 10} ${t.parsedModal.yrsExp}`;
+  };
 
   return (
     <Portal>
@@ -38,7 +48,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                 {data?.fullName || resume.originalFilename}
               </h3>
               <p className="text-xs text-slate-500">
-                {data?.email || 'No email specified'} • {data?.totalYearsExperience != null ? (data.totalYearsExperience < 1 ? `${Math.round(data.totalYearsExperience * 12)} mos exp` : `${Math.round(data.totalYearsExperience * 10) / 10} yrs exp`) : 'N/A'} • {data?.highestEducationLevel || 'N/A'}
+                {data?.email || t.parsedModal.noEmail} • {formatExperienceSubtitle(data?.totalYearsExperience)} • {data?.highestEducationLevel || 'N/A'}
               </p>
             </div>
           </div>
@@ -60,7 +70,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                 : 'border-transparent hover:text-slate-800'
             }`}
           >
-            Overview
+            {t.parsedModal.overview}
           </button>
           <button
             onClick={() => setActiveTab('skills')}
@@ -70,7 +80,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                 : 'border-transparent hover:text-slate-800'
             }`}
           >
-            Technical Skills
+            {t.parsedModal.technicalSkills}
           </button>
           <button
             onClick={() => setActiveTab('experience')}
@@ -80,7 +90,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                 : 'border-transparent hover:text-slate-800'
             }`}
           >
-            Work Experience ({data?.experience?.length || 0})
+            {t.parsedModal.workExperience} ({data?.experience?.length || 0})
           </button>
           <button
             onClick={() => setActiveTab('projects')}
@@ -90,7 +100,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                 : 'border-transparent hover:text-slate-800'
             }`}
           >
-            Projects ({data?.projects?.length || 0})
+            {t.parsedModal.projects} ({data?.projects?.length || 0})
           </button>
         </div>
 
@@ -100,12 +110,12 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Experience</span>
-                  <p className="text-sm font-bold text-slate-800">{data?.totalYearsExperience ?? 0} Years</p>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.parsedModal.totalExperience}</span>
+                  <p className="text-sm font-bold text-slate-800">{data?.totalYearsExperience ?? 0} {t.common.years}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Education Level</span>
-                  <p className="text-sm font-bold text-slate-800">{data?.highestEducationLevel || 'Not specified'}</p>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.parsedModal.educationLevel}</span>
+                  <p className="text-sm font-bold text-slate-800">{data?.highestEducationLevel || t.common.notSpecified}</p>
                 </div>
               </div>
 
@@ -114,15 +124,15 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                 <div className="space-y-2">
                   <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5 uppercase tracking-wider text-slate-400">
                     <GraduationCap className="w-4 h-4 text-emerald-600" />
-                    Education History
+                    {t.parsedModal.educationHistory}
                   </h4>
                   <div className="space-y-2">
                     {data.education.map((edu, idx) => (
                       <div key={idx} className="p-3 rounded-xl border border-slate-100 bg-white shadow-xs">
                         <div className="flex justify-between items-start">
-                          <p className="text-xs font-bold text-slate-800">{edu.school || 'University'}</p>
+                          <p className="text-xs font-bold text-slate-800">{edu.school || t.parsedModal.university}</p>
                           <span className="text-[10px] text-slate-400 font-medium">
-                            {edu.startYear ? `${edu.startYear} - ${edu.endYear || 'Present'}` : ''}
+                            {edu.startYear ? `${edu.startYear} - ${edu.endYear || t.parsedModal.present}` : ''}
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-0.5">
@@ -140,7 +150,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
             <div className="space-y-4">
               {skills?.languages && skills.languages.length > 0 && (
                 <div>
-                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">Programming Languages</h5>
+                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">{t.parsedModal.programmingLanguages}</h5>
                   <div className="flex flex-wrap gap-1.5">
                     {skills.languages.map((s, i) => (
                       <span key={i} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-100">
@@ -153,7 +163,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
 
               {skills?.frameworks && skills.frameworks.length > 0 && (
                 <div>
-                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">Frameworks & Libraries</h5>
+                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">{t.parsedModal.frameworksLibraries}</h5>
                   <div className="flex flex-wrap gap-1.5">
                     {skills.frameworks.map((s, i) => (
                       <span key={i} className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold border border-teal-100">
@@ -166,7 +176,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
 
               {skills?.databases && skills.databases.length > 0 && (
                 <div>
-                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">Databases</h5>
+                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">{t.parsedModal.databases}</h5>
                   <div className="flex flex-wrap gap-1.5">
                     {skills.databases.map((s, i) => (
                       <span key={i} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-100">
@@ -179,7 +189,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
 
               {skills?.cloud && skills.cloud.length > 0 && (
                 <div>
-                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">Cloud & DevOps</h5>
+                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">{t.parsedModal.cloudDevOps}</h5>
                   <div className="flex flex-wrap gap-1.5">
                     {skills.cloud.map((s, i) => (
                       <span key={i} className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-semibold border border-sky-100">
@@ -192,7 +202,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
 
               {skills?.tools && skills.tools.length > 0 && (
                 <div>
-                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">Tools & Platforms</h5>
+                  <h5 className="text-[11px] font-bold uppercase text-slate-400 mb-2">{t.parsedModal.toolsPlatforms}</h5>
                   <div className="flex flex-wrap gap-1.5">
                     {skills.tools.map((s, i) => (
                       <span key={i} className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-200">
@@ -216,7 +226,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                         <p className="text-xs text-[#184e36] font-semibold">{exp.company}</p>
                       </div>
                       <span className="text-[10px] text-slate-400 font-medium">
-                        {exp.startDate} - {exp.endDate || 'Present'}
+                        {exp.startDate} - {exp.endDate || t.parsedModal.present}
                       </span>
                     </div>
                     {exp.description && (
@@ -234,7 +244,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-slate-400">No work experience extracted.</p>
+                <p className="text-xs text-slate-400">{t.parsedModal.noWorkExperience}</p>
               )}
             </div>
           )}
@@ -260,7 +270,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-slate-400">No projects extracted.</p>
+                <p className="text-xs text-slate-400">{t.parsedModal.noProjects}</p>
               )}
             </div>
           )}

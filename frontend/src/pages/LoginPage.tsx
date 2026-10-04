@@ -17,13 +17,14 @@ import {
 import { toast } from 'sonner';
 import { loginSchema, type LoginFormData } from '../schemas';
 import { authService } from '../services';
-import { useAuthStore } from '../store';
-import { TOAST_MESSAGES } from '../constants';
+import { useAuthStore, useLanguageStore } from '../store';
+import { LanguageSwitcher } from '../common';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { setTokens, setUser, isAuthenticated } = useAuthStore();
+  const { t } = useLanguageStore();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -54,10 +55,10 @@ export const LoginPage: React.FC = () => {
       setTokens(auth.accessToken, auth.refreshToken);
       setUser(auth.user);
 
-      toast.success(TOAST_MESSAGES.LOGIN_SUCCESS + `! Welcome back, ${auth.user.fullName}`);
+      toast.success(`${t.auth.loginSuccess}! ${t.auth.welcomeBack}, ${auth.user.fullName}`);
       navigate(auth.user.role === 'RECRUITER' ? '/screenings' : from, { replace: true });
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Invalid email or password';
+      const msg = err.response?.data?.message || err.message || t.auth.invalidCredentials;
       toast.error(msg);
     } finally {
       setIsLoading(false);
@@ -72,6 +73,11 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 relative overflow-y-auto">
+      {/* Fixed Top-Right Language Switcher */}
+      <div className="fixed top-4 right-4 sm:top-6 sm:right-8 z-50 animate-fade-in-soft">
+        <LanguageSwitcher className="shadow-md shadow-emerald-950/5 border-white/80 bg-white/85 backdrop-blur-md" />
+      </div>
+
       {/* Ambient background glow orbs for rich glass refraction */}
       <div className="absolute top-1/4 left-1/3 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-emerald-400/25 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/3 translate-x-1/2 translate-y-1/2 w-96 h-96 bg-teal-300/25 rounded-full blur-3xl pointer-events-none" />
@@ -86,7 +92,7 @@ export const LoginPage: React.FC = () => {
         <div className="text-center space-y-2 relative">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/60 border border-white/70 shadow-2xs text-[11px] font-semibold text-[#184e36] mb-1">
             <Sparkles className="w-3 h-3 text-emerald-600" />
-            <span>AI Resume Intelligence</span>
+            <span>{t.auth.aiBadge}</span>
           </div>
 
           <div className="flex justify-center">
@@ -96,10 +102,10 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Sign In to Screenly
+            {t.auth.signInTitle}
           </h2>
           <p className="text-xs text-slate-600 max-w-xs mx-auto">
-            AI-powered Resume Screening & Job Matching Platform
+            {t.auth.signInSubtitle}
           </p>
         </div>
 
@@ -107,7 +113,7 @@ export const LoginPage: React.FC = () => {
         <form onSubmit={handleSubmit(handleLoginSubmit)} className="space-y-4 relative">
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Email Address
+              {t.auth.emailLabel}
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
@@ -115,7 +121,7 @@ export const LoginPage: React.FC = () => {
               </span>
               <input
                 type="email"
-                placeholder="e.g. candidate@screenly.ai"
+                placeholder={t.auth.emailPlaceholder}
                 {...register('email')}
                 disabled={isLoading}
                 className={`w-full pl-10 pr-4 py-2.5 rounded-2xl border ${
@@ -132,7 +138,7 @@ export const LoginPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              Password
+              {t.auth.passwordLabel}
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
@@ -140,7 +146,7 @@ export const LoginPage: React.FC = () => {
               </span>
               <input
                 type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
+                placeholder={t.auth.passwordPlaceholder}
                 {...register('password')}
                 disabled={isLoading}
                 className={`w-full pl-10 pr-10 py-2.5 rounded-2xl border ${
@@ -153,7 +159,7 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-                title={showPassword ? 'Hide password' : 'Show password'}
+                title={showPassword ? t.auth.hidePassword : t.auth.showPassword}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -171,12 +177,12 @@ export const LoginPage: React.FC = () => {
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Authenticating...</span>
+                <span>{t.auth.authenticating}</span>
               </>
             ) : (
               <>
                 <LogIn className="w-4 h-4" />
-                <span>Sign In</span>
+                <span>{t.auth.signInBtn}</span>
               </>
             )}
           </button>
@@ -186,7 +192,7 @@ export const LoginPage: React.FC = () => {
         <div className="relative flex py-1 items-center">
           <div className="flex-grow border-t border-emerald-900/10"></div>
           <span className="flex-shrink mx-3 text-[10.5px] font-bold text-slate-500 uppercase tracking-wider bg-white/60 px-2.5 py-0.5 rounded-full border border-white/80 shadow-2xs">
-            Quick 1-Click Demo
+            {t.auth.quickDemoBadge}
           </span>
           <div className="flex-grow border-t border-emerald-900/10"></div>
         </div>
@@ -202,7 +208,7 @@ export const LoginPage: React.FC = () => {
             <div className="w-6 h-6 rounded-full bg-emerald-100/70 group-hover:bg-emerald-200/80 flex items-center justify-center transition-colors">
               <UserCheck className="w-3.5 h-3.5 text-[#184e36]" />
             </div>
-            <span>Candidate Demo</span>
+            <span>{t.auth.candidateDemoBtn}</span>
           </button>
 
           <button
@@ -214,18 +220,18 @@ export const LoginPage: React.FC = () => {
             <div className="w-6 h-6 rounded-full bg-emerald-100/70 group-hover:bg-emerald-200/80 flex items-center justify-center transition-colors">
               <Briefcase className="w-3.5 h-3.5 text-[#184e36]" />
             </div>
-            <span>Recruiter Demo</span>
+            <span>{t.auth.recruiterDemoBtn}</span>
           </button>
         </div>
 
         {/* Register Link */}
         <div className="text-center text-xs text-slate-600 pt-2 border-t border-emerald-900/10">
-          Don't have an account?{' '}
+          {t.auth.noAccount}{' '}
           <Link
             to="/register"
             className="font-bold text-[#1e5d3c] hover:text-[#143e28] underline underline-offset-4 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors"
           >
-            Create account
+            {t.auth.createAccountLink}
           </Link>
         </div>
       </div>

@@ -18,9 +18,11 @@ import type { ResumeResponse } from '../types';
 import { EmptyState, CardSkeleton, ConfirmModal } from '../common';
 import { ResumeUploadModal, ParsedResumeModal } from '../components/Resume';
 import { TOAST_MESSAGES } from '../constants';
+import { useLanguageStore } from '../store';
 
 export const MyResumePage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguageStore();
   const [resumes, setResumes] = useState<ResumeResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -66,10 +68,10 @@ export const MyResumePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            My Resumes
+            {t.resumes.title}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Manage your CVs, review AI-parsed structured data, and launch compatibility matching
+            {t.resumes.subtitle}
           </p>
         </div>
 
@@ -79,7 +81,7 @@ export const MyResumePage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2 bg-[#184e36] hover:bg-[#123e2b] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
           >
             <UploadCloud className="w-4 h-4 text-white" />
-            <span>Upload Resume</span>
+            <span>{t.resumes.uploadResume}</span>
           </button>
 
           <button
@@ -87,7 +89,7 @@ export const MyResumePage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2 bg-[#184e36] hover:bg-[#123e2b] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
           >
             <Sparkles className="w-4 h-4 text-[#facc15]" />
-            <span>New Match</span>
+            <span>{t.resumes.newMatch}</span>
           </button>
         </div>
       </div>
@@ -156,7 +158,13 @@ export const MyResumePage: React.FC = () => {
                       {isReady && <CheckCircle2 className="w-3 h-3 text-[#1c9c5d]" />}
                       {isProcessing && <Clock className="w-3 h-3" />}
                       {isFailed && <AlertCircle className="w-3 h-3" />}
-                      <span>{resume.status}</span>
+                      <span>
+                        {isReady
+                          ? t.resumes.statusReady
+                          : isFailed
+                          ? t.resumes.statusFailed
+                          : t.resumes.statusProcessing}
+                      </span>
                     </span>
                   </div>
 
@@ -165,7 +173,7 @@ export const MyResumePage: React.FC = () => {
                     <div className="space-y-2 pt-1 text-xs text-slate-600">
                       <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
                         <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{data.totalYearsExperience ?? 0} yrs experience</span>
+                        <span>{data.totalYearsExperience ?? 0} {t.resumes.yrsExperience}</span>
                         <span>•</span>
                         <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
                         <span>{(data.highestEducationLevel || 'BACHELOR').toUpperCase()}</span>
@@ -201,14 +209,14 @@ export const MyResumePage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-[#184e36] hover:text-[#123e2b] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5 text-[#184e36]" />
-                    <span>View Extracted CV</span>
+                    <span>{t.resumes.viewExtractedCv}</span>
                   </button>
 
                   <div className="flex items-center gap-1">
                     {isReady && (
                       <button
                         onClick={() => navigate('/new-match', { state: { resumeId: resume.id } })}
-                        title="Match this resume"
+                        title={t.resumes.matchThisResume}
                         className="p-1.5 text-amber-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
                       >
                         <Sparkles className="w-4 h-4 text-amber-500" />
@@ -217,7 +225,7 @@ export const MyResumePage: React.FC = () => {
 
                     <button
                       onClick={() => setDeleteResumeId(resume.id)}
-                      title="Delete resume"
+                      title={t.resumes.deleteResume}
                       className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -235,9 +243,9 @@ export const MyResumePage: React.FC = () => {
         <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
           <EmptyState
             icon={<FileText className="w-8 h-8 text-[#184e36]" />}
-            title="No Resumes Uploaded Yet"
-            description="Upload your candidate CV in PDF or DOCX format. Screenly AI will extract skills, experience, and calculate compatibility scores."
-            actionText="Upload First Resume"
+            title={t.resumes.noResumesTitle}
+            description={t.resumes.noResumesDesc}
+            actionText={t.resumes.uploadFirstResume}
             onAction={() => setIsUploadOpen(true)}
           />
         </div>
@@ -260,9 +268,9 @@ export const MyResumePage: React.FC = () => {
       {/* Delete Confirmation Modal */}
       <ConfirmModal
         isOpen={deleteResumeId !== null}
-        title="Delete Resume"
-        message="Are you sure you want to delete this resume? This will also remove associated embeddings and match history."
-        confirmText="Delete"
+        title={t.resumes.deleteModalTitle}
+        message={t.resumes.deleteModalMessage}
+        confirmText={t.resumes.deleteConfirm}
         isDanger={true}
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}

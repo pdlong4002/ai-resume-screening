@@ -12,9 +12,11 @@ import {
 import { toast } from 'sonner';
 import { jdService, screeningService } from '../services';
 import type { JdSampleResponse, JdResponse } from '../types';
+import { useLanguageStore } from '../store';
 
 export const NewScreeningPage: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguageStore();
 
   const [campaignName, setCampaignName] = useState('');
   const [activeTab, setActiveTab] = useState<'sample' | 'existing' | 'custom'>('sample');
@@ -128,10 +130,10 @@ export const NewScreeningPage: React.FC = () => {
         </Link>
         <div>
           <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900">
-            Create Screening Campaign
+            {t.newScreening.title}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Define requirements and assign a Job Description for automatic batch candidate ranking
+            {t.newScreening.subtitle}
           </p>
         </div>
       </div>
@@ -143,23 +145,23 @@ export const NewScreeningPage: React.FC = () => {
             <span className="w-5 h-5 rounded-full bg-[#c8eac2] text-[#174726] flex items-center justify-center text-[11px] font-black">
               1
             </span>
-            <span>Campaign Information</span>
+            <span>{t.newScreening.step1}</span>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Campaign Name <span className="text-rose-500">*</span>
+              {t.newScreening.campaignName} <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
               value={campaignName}
               onChange={(e) => setCampaignName(e.target.value)}
-              placeholder="e.g. Senior Java Backend Engineer Q4, React Frontend Team..."
+              placeholder={t.newScreening.campaignNamePlaceholder}
               className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e] transition-all placeholder:text-slate-400"
               required
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              Give your campaign a descriptive name to track your recruitment batch.
+              {t.newScreening.campaignNameHelp}
             </p>
           </div>
         </div>
@@ -170,7 +172,7 @@ export const NewScreeningPage: React.FC = () => {
             <span className="w-5 h-5 rounded-full bg-[#c8eac2] text-[#174726] flex items-center justify-center text-[11px] font-black">
               2
             </span>
-            <span>Target Job Description (JD)</span>
+            <span>{t.newScreening.step2}</span>
           </div>
 
           {/* Tab buttons */}
@@ -185,7 +187,7 @@ export const NewScreeningPage: React.FC = () => {
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Sample JDs ({sampleJds.length})</span>
+              <span>{t.newScreening.sampleJds} ({sampleJds.length})</span>
             </button>
 
             <button
@@ -198,7 +200,7 @@ export const NewScreeningPage: React.FC = () => {
               }`}
             >
               <FolderOpen className="w-3.5 h-3.5" />
-              <span>My JDs ({existingJds.length})</span>
+              <span>{t.newScreening.myJds} ({existingJds.length})</span>
             </button>
 
             <button
@@ -211,7 +213,7 @@ export const NewScreeningPage: React.FC = () => {
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Paste Custom JD</span>
+              <span>{t.newScreening.pasteCustomJd}</span>
             </button>
           </div>
 
@@ -219,16 +221,16 @@ export const NewScreeningPage: React.FC = () => {
           {activeTab === 'sample' && (
             <div className="space-y-3">
               <p className="text-xs text-slate-500">
-                Choose a pre-configured sample JD with standardized IT skills and requirements:
+                {t.newScreening.sampleJdsDesc}
               </p>
 
               {loadingInitial ? (
                 <div className="flex items-center justify-center py-10 text-slate-400 gap-2 text-xs">
                   <Loader2 className="w-4 h-4 animate-spin text-[#1d522e]" />
-                  <span>Loading sample JDs...</span>
+                  <span>{t.newScreening.loadingSampleJds}</span>
                 </div>
               ) : sampleJds.length === 0 ? (
-                <p className="text-xs text-slate-400 py-6 text-center">No sample JDs found.</p>
+                <p className="text-xs text-slate-400 py-6 text-center">{t.newScreening.noSampleJds}</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {sampleJds.map((jd) => {
@@ -278,7 +280,7 @@ export const NewScreeningPage: React.FC = () => {
                           ))}
                           {(jd.requiredSkills?.length || 0) > 4 && (
                             <span className="text-[10px] text-slate-400 font-medium">
-                              +{(jd.requiredSkills?.length || 0) - 4} more
+                              +{(jd.requiredSkills?.length || 0) - 4} {t.newScreening.more}
                             </span>
                           )}
                         </div>
@@ -294,21 +296,21 @@ export const NewScreeningPage: React.FC = () => {
           {activeTab === 'existing' && (
             <div className="space-y-3">
               <p className="text-xs text-slate-500">
-                Select from Job Descriptions previously created or parsed by your team:
+                {t.newScreening.existingJdsDesc}
               </p>
 
               {loadingInitial ? (
                 <div className="flex items-center justify-center py-10 text-slate-400 gap-2 text-xs">
                   <Loader2 className="w-4 h-4 animate-spin text-[#1d522e]" />
-                  <span>Loading existing JDs...</span>
+                  <span>{t.newScreening.loadingExistingJds}</span>
                 </div>
               ) : existingJds.length === 0 ? (
                 <div className="text-center py-8 px-4 rounded-xl border border-dashed border-slate-200">
                   <p className="text-xs font-semibold text-slate-600 mb-1">
-                    No custom JDs found yet
+                    {t.newScreening.noCustomJds}
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    Switch to &quot;Sample JDs&quot; or &quot;Paste Custom JD&quot; to continue.
+                    {t.newScreening.noCustomJdsDesc}
                   </p>
                 </div>
               ) : (
@@ -366,30 +368,30 @@ export const NewScreeningPage: React.FC = () => {
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Job Position Title <span className="text-rose-500">*</span>
+                  {t.newScreening.jobPositionTitle} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
-                  placeholder="e.g. Senior DevOps / SRE Engineer"
+                  placeholder={t.newScreening.jobTitlePlaceholder}
                   className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e] transition-all"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Job Description Content <span className="text-rose-500">*</span>
+                  {t.newScreening.jdContent} <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={6}
                   value={customText}
                   onChange={(e) => setCustomText(e.target.value)}
-                  placeholder="Paste complete job description requirements, responsibilities, technical stack, qualifications..."
+                  placeholder={t.newScreening.jdContentPlaceholder}
                   className="w-full p-3 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e] transition-all leading-relaxed placeholder:text-slate-400"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
-                  AI will automatically extract skills and responsibilities to calibrate matching weights.
+                  {t.newScreening.jdContentHelp}
                 </p>
               </div>
             </div>
@@ -402,7 +404,7 @@ export const NewScreeningPage: React.FC = () => {
             to="/screenings"
             className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
           >
-            Cancel
+            {t.common.cancel}
           </Link>
           <button
             type="submit"
@@ -412,12 +414,12 @@ export const NewScreeningPage: React.FC = () => {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Creating Campaign...</span>
+                <span>{t.newScreening.creatingBtn}</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Create Campaign & Start Screening</span>
+                <span>{t.newScreening.createBtn}</span>
               </>
             )}
           </button>

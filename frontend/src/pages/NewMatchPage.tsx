@@ -20,10 +20,12 @@ import { resumeService, jdService, matchingService } from '../services';
 import type { ResumeResponse, JdSampleResponse } from '../types';
 import { ResumeUploadModal } from '../components/Resume';
 import { CardSkeleton, Portal } from '../common';
+import { useLanguageStore } from '../store';
 
 export const NewMatchPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguageStore();
 
   // Selected State
   const initialResumeId = (location.state as { resumeId?: number })?.resumeId;
@@ -217,11 +219,11 @@ export const NewMatchPage: React.FC = () => {
       {/* Top Banner */}
       <div className="pb-5 border-b border-slate-200/70">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-          <span>New Compatibility Match</span>
+          <span>{t.newMatch.pageTitle}</span>
           <Sparkles className="w-5 h-5 text-amber-500" />
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Evaluate your CV against any Job Description using Screenly's transparent 4-component scoring engine and AI-powered anti-hallucination analysis
+          {t.newMatch.pageSubtitle}
         </p>
       </div>
 
@@ -234,7 +236,7 @@ export const NewMatchPage: React.FC = () => {
               <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold">
                 1
               </span>
-              <span>Target Resume</span>
+              <span>{t.newMatch.targetResume}</span>
             </div>
 
             <button
@@ -242,7 +244,7 @@ export const NewMatchPage: React.FC = () => {
               className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 hover:text-emerald-950 transition-colors cursor-pointer"
             >
               <UploadCloud className="w-3.5 h-3.5" />
-              <span>Upload New</span>
+              <span>{t.newMatch.uploadNew}</span>
             </button>
           </div>
 
@@ -309,12 +311,12 @@ export const NewMatchPage: React.FC = () => {
                       <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center gap-3 text-[11px] text-slate-500">
                         <div className="flex items-center gap-1">
                           <Briefcase className="w-3 h-3 text-slate-400" />
-                          <span>{parsed.totalYearsExperience ?? 0} yrs</span>
+                          <span>{parsed.totalYearsExperience ?? 0} {t.common.years.toLowerCase()}</span>
                         </div>
                         <span>•</span>
                         <div className="flex items-center gap-1">
                           <GraduationCap className="w-3 h-3 text-slate-400" />
-                          <span>{parsed.highestEducationLevel || 'N/A'}</span>
+                          <span>{parsed.highestEducationLevel || t.common.notSpecified}</span>
                         </div>
                       </div>
                     )}
@@ -331,9 +333,9 @@ export const NewMatchPage: React.FC = () => {
                 <AlertCircle className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-800">No Ready Resumes</h4>
+                <h4 className="text-xs font-bold text-slate-800">{t.newMatch.noReadyResumes}</h4>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  Upload a CV in PDF or DOCX format to start matching.
+                  {t.newMatch.noReadyResumesDesc}
                 </p>
               </div>
               <button
@@ -341,7 +343,7 @@ export const NewMatchPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#184e36] hover:bg-[#123e2b] text-white text-xs font-medium rounded-lg transition-colors cursor-pointer"
               >
                 <UploadCloud className="w-3.5 h-3.5" />
-                <span>Upload Resume</span>
+                <span>{t.resumes.uploadResume}</span>
               </button>
             </div>
           )}
@@ -354,7 +356,7 @@ export const NewMatchPage: React.FC = () => {
               <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs font-bold">
                 2
               </span>
-              <span>Target Job Description</span>
+              <span>{t.newMatch.step2Title}</span>
             </div>
 
             {/* Tabs */}
@@ -368,7 +370,7 @@ export const NewMatchPage: React.FC = () => {
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Sample JDs</span>
+                <span>{t.newMatch.sampleJds}</span>
               </button>
               <button
                 onClick={() => setActiveTab('text')}
@@ -379,7 +381,7 @@ export const NewMatchPage: React.FC = () => {
                 }`}
               >
                 <FileText className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Paste Text</span>
+                <span>{t.newMatch.customText}</span>
               </button>
               <button
                 onClick={() => setActiveTab('url')}
@@ -390,7 +392,7 @@ export const NewMatchPage: React.FC = () => {
                 }`}
               >
                 <Globe className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Import URL</span>
+                <span>{t.newMatch.urlImport}</span>
               </button>
             </div>
           </div>
@@ -399,7 +401,7 @@ export const NewMatchPage: React.FC = () => {
           {activeTab === 'samples' && (
             <div className="space-y-3">
               <p className="text-xs text-slate-500">
-                Choose from pre-seeded realistic job descriptions designed to test technical skill and semantic matching:
+                {t.newMatch.sampleJdsDesc}
               </p>
 
               {isLoadingSamples && (
@@ -434,7 +436,7 @@ export const NewMatchPage: React.FC = () => {
                               {sample.title}
                             </h4>
                             <p className="text-[11px] text-slate-400 mt-0.5">
-                              Min {sample.minYears ?? 2} yrs exp • {sample.educationLevel ?? 'Bachelor'}
+                              {t.newMatch.minExp} {sample.minYears ?? 2} {t.common.years.toLowerCase()} • {sample.educationLevel ?? 'Bachelor'}
                             </p>
                           </div>
                           {isSelected ? (
@@ -475,11 +477,11 @@ export const NewMatchPage: React.FC = () => {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Job Title (Optional)
+                  {t.newMatch.jobTitleOptional}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Senior Fullstack Engineer"
+                  placeholder={t.newMatch.jobTitlePlaceholder}
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs text-slate-800 bg-white transition-all outline-hidden"
@@ -488,18 +490,18 @@ export const NewMatchPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Job Description Content <span className="text-rose-500">*</span>
+                  {t.newMatch.jdContent} <span className="text-rose-500">*</span>
                 </label>
                 <textarea
                   rows={9}
-                  placeholder={`Paste the full Job Description text here...\n\nExample:\nJob Title: Senior Java Developer\nRequirements:\n- 3+ years experience with Java, Spring Boot, MySQL\n- Familiarity with Redis, Docker, and RESTful APIs\n- Degree in Computer Science or equivalent`}
+                  placeholder={t.newMatch.jdTextPlaceholder}
                   value={customText}
                   onChange={(e) => setCustomText(e.target.value)}
                   className="w-full p-3.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs text-slate-800 bg-white resize-none transition-all outline-hidden"
                 />
                 <p className="text-[11px] text-slate-400 mt-1 flex justify-between">
-                  <span>Screenly AI will parse requirements, skills, and experience automatically.</span>
-                  <span>{customText.length} chars</span>
+                  <span>{t.newMatch.parseNotice}</span>
+                  <span>{customText.length} {t.newMatch.chars}</span>
                 </p>
               </div>
             </div>
@@ -511,16 +513,16 @@ export const NewMatchPage: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 space-y-1">
                 <div className="flex items-center gap-1.5 font-bold text-amber-800">
                   <AlertCircle className="w-4 h-4 text-amber-600" />
-                  <span>Job Portal Notice</span>
+                  <span>{t.newMatch.jobPortalNotice}</span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-amber-800">
-                  Certain platforms (LinkedIn, ITviec, TopCV) require login or block automated scrapers. If auto-fetching is restricted, paste the link and click "Import Job Info", or copy-paste the text directly.
+                  {t.newMatch.jobPortalNoticeDesc}
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Job Posting URL
+                  {t.newMatch.postingUrl}
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -535,7 +537,7 @@ export const NewMatchPage: React.FC = () => {
                     onClick={handleSimulateUrlImport}
                     className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition-colors shrink-0 cursor-pointer inline-flex items-center gap-1"
                   >
-                    <span>Fetch Info</span>
+                    <span>{t.newMatch.fetchInfo}</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -544,7 +546,7 @@ export const NewMatchPage: React.FC = () => {
               {urlRawContent && (
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-slate-700">
-                    Imported Job Content
+                    {t.newMatch.importedJobContent}
                   </label>
                   <textarea
                     rows={6}
@@ -563,12 +565,12 @@ export const NewMatchPage: React.FC = () => {
               {selectedResume ? (
                 <span className="flex items-center gap-1.5 text-slate-700 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Resume: <strong>{selectedResume.originalFilename}</strong></span>
+                  <span>{t.newMatch.resumeLabel}: <strong>{selectedResume.originalFilename}</strong></span>
                 </span>
               ) : (
                 <span className="text-amber-600 font-medium flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Please select a resume in Step 1</span>
+                  <span>{t.newMatch.pleaseSelectResume}</span>
                 </span>
               )}
             </div>
@@ -581,12 +583,12 @@ export const NewMatchPage: React.FC = () => {
               {isMatching ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Analyzing Match...</span>
+                  <span>{t.newMatch.analyzingMatch}</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4 text-amber-300" />
-                  <span>Analyze Compatibility</span>
+                  <span>{t.newMatch.analyzeCompatibility}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -610,7 +612,7 @@ export const NewMatchPage: React.FC = () => {
 
               <div className="space-y-2">
                 <h3 className="text-base font-bold text-slate-900">
-                  Matching Resume with JD
+                  {t.newMatch.matchingModalTitle}
                 </h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
                   {statusMessage}
@@ -620,19 +622,19 @@ export const NewMatchPage: React.FC = () => {
               <div className="space-y-2 text-left bg-slate-50 rounded-xl p-3.5 border border-slate-100 text-[11px] text-slate-600">
                 <div className="flex items-center gap-2">
                   <ChevronRight className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Comparing canonical skills via Normalized Alias Graph</span>
+                  <span>{t.newMatch.modalStep1}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <ChevronRight className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Calculating Vector Semantic Similarity</span>
+                  <span>{t.newMatch.modalStep2}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <ChevronRight className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Evaluating years of experience & education level</span>
+                  <span>{t.newMatch.modalStep3}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <ChevronRight className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Generating grounded, anti-hallucination suggestions</span>
+                  <span>{t.newMatch.modalStep4}</span>
                 </div>
               </div>
             </div>

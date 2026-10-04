@@ -43,20 +43,25 @@ import {
 import { ParsedResumeModal } from '../components/Resume';
 import { ScreeningAnalyticsCard } from '../components/Analytics';
 
-const formatExperience = (years?: number | null) => {
-  if (years == null) return 'Not specified';
-  if (years === 0) return 'Fresher / Entry level';
+import { useLanguageStore } from '../store';
+
+const formatExperience = (years: number | null | undefined, lang: string, t: any) => {
+  if (years == null) return t.common.notSpecified;
+  if (years === 0) return t.common.fresher;
   if (years < 1) {
     const months = Math.round(years * 12);
+    if (lang === 'vi') return `${months} Tháng`;
     return months <= 1 ? '1 Month' : `${months} Months`;
   }
   const rounded = Math.round(years * 10) / 10;
+  if (lang === 'vi') return `${rounded} Năm`;
   return `${rounded} ${rounded === 1 ? 'Year' : 'Years'}`;
 };
 
 export const ScreeningDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const screeningId = id ? parseInt(id, 10) : 0;
+  const { t, lang } = useLanguageStore();
 
   // Screening header & results state
   const [screening, setScreening] = useState<ScreeningResponse | null>(null);
@@ -384,12 +389,12 @@ export const ScreeningDetailPage: React.FC = () => {
                   {screening.status === 'COMPLETED' ? (
                     <>
                       <CheckCircle2 className="w-3 h-3" />
-                      <span>Completed</span>
+                      <span>{t.screening.completed}</span>
                     </>
                   ) : (
                     <>
                       <Clock className="w-3 h-3" />
-                      <span>Processing Batch</span>
+                      <span>{t.screeningDetail.processingBatch}</span>
                     </>
                   )}
                 </span>
@@ -398,7 +403,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
             <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
               <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-              <span>Target JD: <strong>{screening?.jdTitle}</strong></span>
+              <span>{t.matchResult.targetJd}: <strong>{screening?.jdTitle}</strong></span>
             </p>
           </div>
         </div>
@@ -410,7 +415,7 @@ export const ScreeningDetailPage: React.FC = () => {
               fetchScreeningInfo();
               fetchResults();
             }}
-            title="Refresh results"
+            title={t.screening.refresh}
             className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
@@ -421,7 +426,7 @@ export const ScreeningDetailPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100/80 text-[#174726] border border-emerald-200 text-xs font-bold rounded-full transition-all cursor-pointer"
           >
             <UploadCloud className="w-4 h-4" />
-            <span>Upload Batch CVs</span>
+            <span>{t.screening.uploadBatch}</span>
           </button>
 
           <button
@@ -429,7 +434,7 @@ export const ScreeningDetailPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d522e] hover:bg-[#174726] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>Export CSV</span>
+            <span>{t.screening.exportCsv}</span>
           </button>
         </div>
       </div>
@@ -441,10 +446,10 @@ export const ScreeningDetailPage: React.FC = () => {
             <Loader2 className="w-5 h-5 animate-spin text-[#1d522e]" />
             <div>
               <p className="text-xs font-bold text-slate-900">
-                Batch CV Analysis & Matching in Progress...
+                {t.screening.inProgress}
               </p>
               <p className="text-[11px] text-[#174726]">
-                Extracting structured JSON, generating Vector embeddings, and computing deterministic scores.
+                {t.screening.inProgressDesc}
               </p>
             </div>
           </div>
@@ -461,7 +466,7 @@ export const ScreeningDetailPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <UploadCloud className="w-5 h-5 text-[#1d522e]" />
               <h3 className="text-sm font-bold text-slate-900">
-                Upload Batch CVs (20–50 Files)
+                {t.screeningDetail.uploadBatchTitle}
               </h3>
             </div>
             <button
@@ -473,7 +478,7 @@ export const ScreeningDetailPage: React.FC = () => {
           </div>
 
           <p className="text-xs text-slate-500 leading-relaxed">
-            Drag and drop candidate CVs (PDF, DOCX format, up to 5MB each). Once submitted, the system will parse text, structure information, and rank applicants in the background.
+            {t.screeningDetail.uploadBatchDesc}
           </p>
 
           {/* Dropzone container */}
@@ -488,10 +493,10 @@ export const ScreeningDetailPage: React.FC = () => {
             />
             <UploadCloud className="w-8 h-8 text-slate-400 mx-auto mb-2" />
             <p className="text-xs font-bold text-slate-700">
-              Click or drag files here to upload
+              {t.screeningDetail.clickOrDrag}
             </p>
             <p className="text-[11px] text-slate-400 mt-1">
-              Supports .pdf, .docx (Max 50 files)
+              {t.screeningDetail.supportsMax50}
             </p>
           </div>
 
@@ -499,13 +504,13 @@ export const ScreeningDetailPage: React.FC = () => {
           {uploadFiles.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                <span>Selected Files ({uploadFiles.length})</span>
+                <span>{t.screeningDetail.selectedFiles} ({uploadFiles.length})</span>
                 <button
                   type="button"
                   onClick={() => setUploadFiles([])}
                   className="text-rose-600 hover:underline cursor-pointer"
                 >
-                  Clear all
+                  {t.screeningDetail.clearAll}
                 </button>
               </div>
 
@@ -545,12 +550,12 @@ export const ScreeningDetailPage: React.FC = () => {
                   {isUploading ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Submitting Batch...</span>
+                      <span>{t.screeningDetail.submittingBatch}</span>
                     </>
                   ) : (
                     <>
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>Start Screening {uploadFiles.length} CVs</span>
+                      <span>{t.screeningDetail.startScreeningFiles} {uploadFiles.length} {t.screeningDetail.cvs}</span>
                     </>
                   )}
                 </button>
@@ -566,7 +571,7 @@ export const ScreeningDetailPage: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Total Applicants
+              {t.screening.totalApplicants}
             </span>
             <div className="flex items-baseline justify-between mt-2">
               <span className="text-2xl font-black text-slate-900">
@@ -578,7 +583,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Shortlisted
+              {t.screening.shortlisted}
             </span>
             <div className="flex items-baseline justify-between mt-2">
               <span className="text-2xl font-black text-emerald-700">
@@ -590,7 +595,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Avg Match Score
+              {t.screening.avgMatchScore}
             </span>
             <div className="flex items-baseline justify-between mt-2">
               <span className="text-2xl font-black text-[#174726]">
@@ -602,7 +607,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex flex-col justify-between">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Top Score
+              {t.screening.topScore}
             </span>
             <div className="flex items-baseline justify-between mt-2">
               <span className="text-2xl font-black text-amber-600">
@@ -641,7 +646,7 @@ export const ScreeningDetailPage: React.FC = () => {
                 decisionFilter === 'ALL' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              All Applicants ({totalElements})
+              {t.screening.allApplicants} ({totalElements})
             </button>
             <button
               onClick={() => {
@@ -652,7 +657,7 @@ export const ScreeningDetailPage: React.FC = () => {
                 decisionFilter === 'SHORTLISTED' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Shortlisted
+              {t.screening.shortlisted} ({screening?.shortlistedCount || 0})
             </button>
             <button
               onClick={() => {
@@ -663,7 +668,7 @@ export const ScreeningDetailPage: React.FC = () => {
                 decisionFilter === 'REJECTED' ? 'bg-white text-rose-800 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Rejected
+              {t.screening.rejected}
             </button>
             <button
               onClick={() => {
@@ -674,7 +679,7 @@ export const ScreeningDetailPage: React.FC = () => {
                 decisionFilter === 'PENDING' ? 'bg-white text-slate-800 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
-              Pending
+              {t.screening.pendingReview}
             </button>
           </div>
 
@@ -686,7 +691,7 @@ export const ScreeningDetailPage: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search candidate name or CV..."
+                placeholder={t.screening.searchPlaceholder}
                 className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e]"
               />
             </div>
@@ -699,9 +704,9 @@ export const ScreeningDetailPage: React.FC = () => {
               }}
               className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 cursor-pointer"
             >
-              <option value="score_desc">Score: High to Low</option>
-              <option value="score_asc">Score: Low to High</option>
-              <option value="name_asc">Candidate Name</option>
+              <option value="score_desc">{t.screeningDetail.scoreDesc}</option>
+              <option value="score_asc">{t.screeningDetail.scoreAsc}</option>
+              <option value="name_asc">{t.screeningDetail.candidateName}</option>
             </select>
 
             <select
@@ -712,10 +717,10 @@ export const ScreeningDetailPage: React.FC = () => {
               }}
               className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 cursor-pointer"
             >
-              <option value="">All Scores</option>
-              <option value="80">Score &ge; 80 (High)</option>
-              <option value="60">Score &ge; 60 (Fair+)</option>
-              <option value="40">Score &ge; 40</option>
+              <option value="">{t.screeningDetail.allScores}</option>
+              <option value="80">{t.screeningDetail.highScore}</option>
+              <option value="60">{t.screeningDetail.fairScore}</option>
+              <option value="40">{t.screeningDetail.lowScore}</option>
             </select>
           </div>
         </div>
@@ -736,9 +741,9 @@ export const ScreeningDetailPage: React.FC = () => {
           <div className="p-10">
             <EmptyState
               icon={<Users className="w-8 h-8 text-[#1d522e]" />}
-              title="No Candidates Found"
-              description="No candidates match your current filter criteria or none have been uploaded yet."
-              actionText="Upload Candidate Batch"
+              title={t.screening.noCandidatesFound}
+              description={t.screening.noCandidatesFoundDesc}
+              actionText={t.screening.uploadBatch}
               onAction={() => setShowUploadZone(true)}
             />
           </div>
@@ -747,12 +752,12 @@ export const ScreeningDetailPage: React.FC = () => {
             <table className="w-full text-left text-xs" style={{ minWidth: '780px' }}>
               <thead className="bg-slate-50/75 border-b border-slate-100 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-3 w-12 text-center">Rank</th>
-                  <th className="py-3 px-3" style={{ minWidth: '180px' }}>Candidate</th>
-                  <th className="py-3 px-3 text-center" style={{ minWidth: '100px' }}>Match Score</th>
-                  <th className="py-3 px-3" style={{ minWidth: '160px' }}>Matched Key Skills</th>
-                  <th className="py-3 px-3 text-center" style={{ minWidth: '140px' }}>Decision</th>
-                  <th className="py-3 px-3 text-right" style={{ minWidth: '160px' }}>Actions</th>
+                  <th className="py-3 px-3 w-12 text-center">{t.screening.rank}</th>
+                  <th className="py-3 px-3" style={{ minWidth: '180px' }}>{t.screening.candidate}</th>
+                  <th className="py-3 px-3 text-center" style={{ minWidth: '100px' }}>{t.screening.matchScore}</th>
+                  <th className="py-3 px-3" style={{ minWidth: '160px' }}>{t.screening.matchedSkills}</th>
+                  <th className="py-3 px-3 text-center" style={{ minWidth: '140px' }}>{t.screening.decision}</th>
+                  <th className="py-3 px-3 text-right" style={{ minWidth: '160px' }}>{t.common.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -797,7 +802,7 @@ export const ScreeningDetailPage: React.FC = () => {
                       {/* Candidate info */}
                       <td className="py-3 px-3">
                         <div className="font-bold text-slate-900 truncate max-w-[200px]">
-                          {candidate.candidateName || 'Unnamed Candidate'}
+                          {candidate.candidateName || t.screening.unnamedCandidate}
                         </div>
                         <div className="text-[11px] text-slate-400 truncate max-w-[200px]">
                           {candidate.candidateEmail || candidate.originalFilename}
@@ -814,7 +819,7 @@ export const ScreeningDetailPage: React.FC = () => {
                           </span>
                         ) : (
                           <span className="text-[11px] text-slate-400 italic">
-                            Processing
+                            {t.common.loading}
                           </span>
                         )}
                       </td>
@@ -833,7 +838,7 @@ export const ScreeningDetailPage: React.FC = () => {
                             ))
                           ) : (
                             <span className="text-[11px] text-slate-400 italic">
-                              None
+                              {t.common.none}
                             </span>
                           )}
                           {(candidate.matchedSkills?.length || 0) > 3 && (
@@ -860,7 +865,7 @@ export const ScreeningDetailPage: React.FC = () => {
                                 : 'text-slate-500 hover:text-emerald-700'
                             }`}
                           >
-                            Shortlist
+                            {t.screening.shortlistBtn}
                           </button>
                           <button
                             type="button"
@@ -872,7 +877,7 @@ export const ScreeningDetailPage: React.FC = () => {
                                 : 'text-slate-500 hover:text-rose-700'
                             }`}
                           >
-                            Reject
+                            {t.screening.rejectBtn}
                           </button>
                         </div>
                       </td>
@@ -888,7 +893,7 @@ export const ScreeningDetailPage: React.FC = () => {
                             }}
                             className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-200 font-bold text-[11px] transition-colors cursor-pointer whitespace-nowrap"
                           >
-                            View CV
+                            {t.screening.viewCv}
                           </button>
                           <button
                             type="button"
@@ -898,7 +903,7 @@ export const ScreeningDetailPage: React.FC = () => {
                             }}
                             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#c8eac2]/40 hover:text-[#174726] text-slate-700 font-semibold text-[11px] transition-colors cursor-pointer whitespace-nowrap"
                           >
-                            AI Score
+                            {t.screening.aiScore}
                           </button>
                         </div>
                       </td>
@@ -914,7 +919,7 @@ export const ScreeningDetailPage: React.FC = () => {
         {totalPages > 1 && (
           <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>
-              Showing {displayedItems.length} of {totalElements} applicants
+              {t.screening.showing} {displayedItems.length} {t.screening.of} {totalElements} {t.screening.applicants}
             </span>
 
             <div className="flex items-center gap-2">
@@ -927,7 +932,7 @@ export const ScreeningDetailPage: React.FC = () => {
               </button>
 
               <span className="font-semibold text-slate-800">
-                Page {page} of {totalPages}
+                {t.screening.page} {page} {t.screening.of} {totalPages}
               </span>
 
               <button
@@ -970,16 +975,20 @@ export const ScreeningDetailPage: React.FC = () => {
                           : 'bg-slate-200 text-slate-700'
                       }`}
                     >
-                      {selectedCandidate.decision}
+                      {selectedCandidate.decision === 'SHORTLISTED'
+                        ? t.screeningDetail.shortlistedStatus
+                        : selectedCandidate.decision === 'REJECTED'
+                        ? t.screeningDetail.rejectedStatus
+                        : t.screeningDetail.pendingStatus}
                     </span>
                     {selectedCandidate.score !== undefined && selectedCandidate.score !== null && (
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#c8eac2] text-[#174726]">
-                        {selectedCandidate.score}% Match
+                        {selectedCandidate.score}% {t.screening.matchScore}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-slate-500 truncate mt-0.5">
-                    {selectedCandidate.candidateEmail || 'No email specified'} • File: {selectedCandidate.originalFilename}
+                    {selectedCandidate.candidateEmail || t.common.notSpecified} • File: {selectedCandidate.originalFilename}
                   </p>
                 </div>
 
@@ -991,7 +1000,7 @@ export const ScreeningDetailPage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-slate-600 hover:text-[#174726] bg-white hover:bg-emerald-50 border border-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
-                    <span>Fullscreen</span>
+                    <span>{t.common.fullscreen}</span>
                   </button>
                   <button
                     onClick={() => setSelectedCandidate(null)}
@@ -1017,7 +1026,7 @@ export const ScreeningDetailPage: React.FC = () => {
                     }`}
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>CV Content</span>
+                    <span>{t.screening.cvContent}</span>
                   </button>
 
                   <button
@@ -1030,14 +1039,14 @@ export const ScreeningDetailPage: React.FC = () => {
                     }`}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>AI Match Analysis</span>
+                    <span>{t.screening.aiMatchAnalysis}</span>
                   </button>
                 </div>
 
                 {/* Recruiter Quick Decision */}
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider hidden sm:inline">
-                    Decision:
+                    {t.screening.decision}:
                   </span>
                   <div className="inline-flex items-center p-0.5 bg-slate-200/60 rounded-xl">
                     <button
@@ -1049,7 +1058,7 @@ export const ScreeningDetailPage: React.FC = () => {
                           : 'text-slate-600 hover:text-emerald-700'
                       }`}
                     >
-                      Shortlist
+                      {t.screening.shortlistBtn}
                     </button>
 
                     <button
@@ -1061,7 +1070,7 @@ export const ScreeningDetailPage: React.FC = () => {
                           : 'text-slate-600 hover:text-rose-700'
                       }`}
                     >
-                      Reject
+                      {t.screening.rejectBtn}
                     </button>
 
                     <button
@@ -1073,7 +1082,7 @@ export const ScreeningDetailPage: React.FC = () => {
                           : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
-                      Reset
+                      {t.screening.resetBtn}
                     </button>
                   </div>
                 </div>
@@ -1088,27 +1097,27 @@ export const ScreeningDetailPage: React.FC = () => {
                   {/* Profile Summary Card */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-800">Profile Overview</span>
+                      <span className="font-bold text-slate-800">{t.screening.profileOverview}</span>
                       <button
                         onClick={() => setIsResumeModalOpen(true)}
                         className="text-[11px] text-[#174726] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <Maximize2 className="w-3 h-3" />
-                        <span>View Fullscreen</span>
+                        <span>{t.common.viewFullscreen}</span>
                       </button>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span className="text-[10px] text-slate-400 font-semibold uppercase">Total Experience</span>
+                        <span className="text-[10px] text-slate-400 font-semibold uppercase">{t.screening.totalExperience}</span>
                         <p className="font-bold text-slate-800 mt-0.5">
-                          {formatExperience(candidateData?.totalYearsExperience)}
+                          {formatExperience(candidateData?.totalYearsExperience, lang, t)}
                         </p>
                       </div>
                       <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                        <span className="text-[10px] text-slate-400 font-semibold uppercase">Education Level</span>
+                        <span className="text-[10px] text-slate-400 font-semibold uppercase">{t.screening.educationLevel}</span>
                         <p className="font-bold text-slate-800 mt-0.5">
-                          {candidateData?.highestEducationLevel || 'Not specified'}
+                          {candidateData?.highestEducationLevel || t.common.notSpecified}
                         </p>
                       </div>
                     </div>
@@ -1123,7 +1132,7 @@ export const ScreeningDetailPage: React.FC = () => {
                         cvSubTab === 'experience' ? 'bg-white text-[#174726] shadow-2xs font-bold' : 'hover:text-slate-900'
                       }`}
                     >
-                      Experience ({candidateData?.experience?.length || 0})
+                      {t.screening.experienceTab} ({candidateData?.experience?.length || 0})
                     </button>
                     <button
                       type="button"
@@ -1132,7 +1141,7 @@ export const ScreeningDetailPage: React.FC = () => {
                         cvSubTab === 'projects' ? 'bg-white text-[#174726] shadow-2xs font-bold' : 'hover:text-slate-900'
                       }`}
                     >
-                      Projects ({candidateData?.projects?.length || 0})
+                      {t.screening.projectsTab} ({candidateData?.projects?.length || 0})
                     </button>
                     <button
                       type="button"
@@ -1141,7 +1150,7 @@ export const ScreeningDetailPage: React.FC = () => {
                         cvSubTab === 'skills' ? 'bg-white text-[#174726] shadow-2xs font-bold' : 'hover:text-slate-900'
                       }`}
                     >
-                      Skills
+                      {t.screening.skillsTab}
                     </button>
                     <button
                       type="button"
@@ -1150,7 +1159,7 @@ export const ScreeningDetailPage: React.FC = () => {
                         cvSubTab === 'education' ? 'bg-white text-[#174726] shadow-2xs font-bold' : 'hover:text-slate-900'
                       }`}
                     >
-                      Education ({candidateData?.education?.length || 0})
+                      {t.screening.educationTab} ({candidateData?.education?.length || 0})
                     </button>
                     <button
                       type="button"
@@ -1159,7 +1168,7 @@ export const ScreeningDetailPage: React.FC = () => {
                         cvSubTab === 'raw' ? 'bg-white text-[#174726] shadow-2xs font-bold' : 'hover:text-slate-900'
                       }`}
                     >
-                      Raw Text
+                      {t.screening.rawTextTab}
                     </button>
                   </div>
 
@@ -1167,17 +1176,17 @@ export const ScreeningDetailPage: React.FC = () => {
                   {cvSubTab === 'experience' && (
                     <div className="space-y-3">
                       {!candidateData?.experience || candidateData.experience.length === 0 ? (
-                        <p className="text-xs text-slate-400 italic py-4 text-center">No experience records extracted.</p>
+                        <p className="text-xs text-slate-400 italic py-4 text-center">{t.screening.noExperience}</p>
                       ) : (
                         candidateData.experience.map((exp, idx) => (
                           <div key={idx} className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <h4 className="text-xs font-bold text-slate-900">{exp.title || 'Position'}</h4>
-                                <p className="text-[11px] font-semibold text-[#174726]">{exp.company || 'Company'}</p>
+                                <h4 className="text-xs font-bold text-slate-900">{exp.title || t.common.position}</h4>
+                                <p className="text-[11px] font-semibold text-[#174726]">{exp.company || t.common.company}</p>
                               </div>
                               <span className="text-[10px] text-slate-400 font-medium px-2 py-0.5 rounded-md bg-slate-50 border border-slate-100 shrink-0">
-                                {exp.startDate || ''} - {exp.endDate || 'Present'}
+                                {exp.startDate || ''} - {exp.endDate || t.common.present}
                               </span>
                             </div>
 
@@ -1206,7 +1215,7 @@ export const ScreeningDetailPage: React.FC = () => {
                   {cvSubTab === 'projects' && (
                     <div className="space-y-3">
                       {!candidateData?.projects || candidateData.projects.length === 0 ? (
-                        <p className="text-xs text-slate-400 italic py-4 text-center">No project records extracted.</p>
+                        <p className="text-xs text-slate-400 italic py-4 text-center">{t.screening.noProjects}</p>
                       ) : (
                         candidateData.projects.map((proj, idx) => (
                           <div key={idx} className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
@@ -1241,7 +1250,7 @@ export const ScreeningDetailPage: React.FC = () => {
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
                       {candidateData?.skills?.languages && candidateData.skills.languages.length > 0 && (
                         <div>
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Languages</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.screening.languages}</span>
                           <div className="flex flex-wrap gap-1.5 mt-1">
                             {candidateData.skills.languages.map((s, idx) => (
                               <span key={idx} className="px-2 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-[#174726] border border-emerald-200">
@@ -1254,7 +1263,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
                       {candidateData?.skills?.frameworks && candidateData.skills.frameworks.length > 0 && (
                         <div className="pt-2 border-t border-slate-100">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Frameworks & Libraries</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.screening.frameworks}</span>
                           <div className="flex flex-wrap gap-1.5 mt-1">
                             {candidateData.skills.frameworks.map((s, idx) => (
                               <span key={idx} className="px-2 py-0.5 rounded-lg text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
@@ -1267,7 +1276,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
                       {candidateData?.skills?.databases && candidateData.skills.databases.length > 0 && (
                         <div className="pt-2 border-t border-slate-100">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Databases</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.screening.databases}</span>
                           <div className="flex flex-wrap gap-1.5 mt-1">
                             {candidateData.skills.databases.map((s, idx) => (
                               <span key={idx} className="px-2 py-0.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">
@@ -1280,7 +1289,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
                       {candidateData?.skills?.tools && candidateData.skills.tools.length > 0 && (
                         <div className="pt-2 border-t border-slate-100">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tools & DevOps</span>
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.screening.tools}</span>
                           <div className="flex flex-wrap gap-1.5 mt-1">
                             {candidateData.skills.tools.map((s, idx) => (
                               <span key={idx} className="px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
@@ -1297,7 +1306,7 @@ export const ScreeningDetailPage: React.FC = () => {
                   {cvSubTab === 'education' && (
                     <div className="space-y-3">
                       {!candidateData?.education || candidateData.education.length === 0 ? (
-                        <p className="text-xs text-slate-400 italic py-4 text-center">No education records extracted.</p>
+                        <p className="text-xs text-slate-400 italic py-4 text-center">{t.screening.noEducation}</p>
                       ) : (
                         candidateData.education.map((edu, idx) => (
                           <div key={idx} className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-1">
@@ -1325,21 +1334,21 @@ export const ScreeningDetailPage: React.FC = () => {
                   {cvSubTab === 'raw' && (
                     <div className="p-4 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
                       <div className="flex items-center justify-between pb-1 border-b border-slate-100">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Raw Extracted Resume Text</span>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t.screening.rawTextTab}</span>
                         <button
                           onClick={() => {
                             if (selectedCandidate.rawText) {
                               navigator.clipboard.writeText(selectedCandidate.rawText);
-                              toast.success('Copied raw CV text to clipboard');
+                              toast.success(t.common.copied);
                             }
                           }}
                           className="text-[11px] text-[#174726] font-semibold hover:underline"
                         >
-                          Copy Text
+                          {t.common.copyText}
                         </button>
                       </div>
                       <div className="max-h-80 overflow-y-auto p-3 rounded-xl bg-slate-50 text-[11px] text-slate-700 font-mono whitespace-pre-wrap leading-relaxed border border-slate-200/60">
-                        {selectedCandidate.rawText || 'No raw text available.'}
+                        {selectedCandidate.rawText || t.screening.noRawText}
                       </div>
                     </div>
                   )}
@@ -1353,10 +1362,10 @@ export const ScreeningDetailPage: React.FC = () => {
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-5">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                       <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                        Score Breakdown & Calibration
+                        {t.screening.scoreBreakdown}
                       </h3>
                       <span className="text-[11px] text-slate-400">
-                        Deterministic 4-component calculation
+                        {t.screening.scoreBreakdownDesc}
                       </span>
                     </div>
 
@@ -1381,7 +1390,7 @@ export const ScreeningDetailPage: React.FC = () => {
                   {/* Skills Comparison (Matched, Partial, Missing) */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                      Technical Skills Alignment
+                      {t.screening.skillsAlignment}
                     </h3>
                     <SkillsComparisonColumns
                       matchedSkills={selectedCandidate.matchedSkills || []}
@@ -1409,7 +1418,7 @@ export const ScreeningDetailPage: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-[#174726]" />
-                    <span>Recruiter Evaluation Notes</span>
+                    <span>{t.screening.evaluationNotes}</span>
                   </label>
                   <button
                     type="button"
@@ -1418,14 +1427,14 @@ export const ScreeningDetailPage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#1d522e] hover:bg-[#174726] text-white text-[11px] font-bold rounded-lg shadow-2xs transition-all disabled:opacity-50 cursor-pointer"
                   >
                     {isSavingNote ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
-                    <span>Save Note</span>
+                    <span>{t.screening.saveNote}</span>
                   </button>
                 </div>
                 <textarea
                   rows={2}
                   value={candidateNote}
                   onChange={(e) => setCandidateNote(e.target.value)}
-                  placeholder="Enter evaluation remarks, interview questions, salary expectations..."
+                  placeholder={t.screening.notePlaceholder}
                   className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e] placeholder:text-slate-400"
                 />
               </div>

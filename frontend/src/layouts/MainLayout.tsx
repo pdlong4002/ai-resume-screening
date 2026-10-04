@@ -10,14 +10,16 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useAuthStore } from '../store';
+import { useAuthStore, useLanguageStore } from '../store';
 import { authService } from '../services';
 import { TOAST_MESSAGES } from '../constants';
+import { LanguageSwitcher } from '../common';
 
 export const MainLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
+  const { t } = useLanguageStore();
 
   const handleLogout = async () => {
     try {
@@ -62,14 +64,14 @@ export const MainLayout: React.FC = () => {
             {/* Navigation Menu */}
             <nav className="space-y-1.5">
               <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#517a5c]">
-                My Panel
+                {t.nav.myPanel}
               </div>
 
               <NavLink to="/my-resume" className={navItemClass}>
                 {({ isActive }) => (
                   <>
                     <FileText className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>My Resumes</span>
+                    <span>{t.nav.myResumes}</span>
                   </>
                 )}
               </NavLink>
@@ -78,7 +80,7 @@ export const MainLayout: React.FC = () => {
                 {({ isActive }) => (
                   <>
                     <Sparkles className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>New Match</span>
+                    <span>{t.nav.newMatch}</span>
                   </>
                 )}
               </NavLink>
@@ -87,7 +89,7 @@ export const MainLayout: React.FC = () => {
                 {({ isActive }) => (
                   <>
                     <History className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>Match History</span>
+                    <span>{t.nav.matchHistory}</span>
                   </>
                 )}
               </NavLink>
@@ -96,14 +98,14 @@ export const MainLayout: React.FC = () => {
               {isRecruiterOrAdmin && (
                 <>
                   <div className="px-2.5 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#517a5c]">
-                    Recruiter
+                    {t.nav.recruiter}
                   </div>
 
                   <NavLink to="/screenings" className={navItemClass}>
                     {({ isActive }) => (
                   <>
                     <Users className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>Batch Screenings</span>
+                    <span>{t.nav.batchScreenings}</span>
                   </>
                     )}
                   </NavLink>
@@ -112,8 +114,10 @@ export const MainLayout: React.FC = () => {
             </nav>
           </div>
 
-          {/* User Profile Card at bottom */}
-          <div>
+          {/* User Profile Card and Language Switcher at bottom */}
+          <div className="space-y-2">
+            <LanguageSwitcher className="w-full justify-between" />
+
             <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-[#cbe8ca] shadow-[0_2px_12px_rgba(30,70,40,0.06)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(30,70,40,0.1)]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-full bg-[#1d522e] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
@@ -124,14 +128,14 @@ export const MainLayout: React.FC = () => {
                     {user?.fullName || 'Demo Recruiter'}
                   </p>
                   <p className="text-[10px] text-[#517a5c] font-semibold truncate capitalize leading-snug">
-                    {user?.role?.toLowerCase() || 'Recruiter'}
+                    {user?.role?.toLowerCase() === 'recruiter' ? t.nav.recruiterRole : (user?.role?.toLowerCase() || t.nav.recruiterRole)}
                   </p>
                 </div>
               </div>
 
               <button
                 onClick={handleLogout}
-                title="Log out"
+                title={t.nav.logout}
                 className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors duration-200 cursor-pointer shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />

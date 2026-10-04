@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ScoreBreakdown } from '../../types';
+import { useLanguageStore } from '../../store';
 
 export interface ScoreBreakdownBarsProps {
   breakdown?: ScoreBreakdown;
@@ -10,31 +11,33 @@ export const ScoreBreakdownBars: React.FC<ScoreBreakdownBarsProps> = ({
   breakdown,
   weightsUsed,
 }) => {
+  const { t } = useLanguageStore();
+
   const items = [
     {
       key: 'skill',
-      label: 'Technical Skills',
+      label: t.scoreBreakdown.technicalSkills,
       score: breakdown?.skill ?? 0,
       weight: weightsUsed?.skill != null ? `${Math.round(weightsUsed.skill * 100)}%` : '45%',
       color: 'bg-[#2e7d52]',
     },
     {
       key: 'semantic',
-      label: 'Semantic Relevance',
+      label: t.scoreBreakdown.semanticRelevance,
       score: breakdown?.semantic ?? 0,
       weight: weightsUsed?.semantic != null ? `${Math.round(weightsUsed.semantic * 100)}%` : '25%',
       color: 'bg-teal-600',
     },
     {
       key: 'experience',
-      label: 'Experience & History',
+      label: t.scoreBreakdown.experienceHistory,
       score: breakdown?.experience ?? 0,
       weight: weightsUsed?.experience != null ? `${Math.round(weightsUsed.experience * 100)}%` : '20%',
       color: 'bg-emerald-500',
     },
     {
       key: 'education',
-      label: 'Education Level',
+      label: t.scoreBreakdown.educationLevel,
       score: breakdown?.education ?? 0,
       weight: weightsUsed?.education != null ? `${Math.round(weightsUsed.education * 100)}%` : '10%',
       color: 'bg-slate-400',
