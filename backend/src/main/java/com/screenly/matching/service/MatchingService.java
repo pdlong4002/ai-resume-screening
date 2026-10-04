@@ -18,6 +18,12 @@ public interface MatchingService {
     MatchResponse matchResumeWithJd(MatchRequest request);
 
     /**
+     * Matches a candidate resume against a job description internally without requiring user security context.
+     * Used by batch screening workers and system processes.
+     */
+    MatchResponse matchResumeWithJdInternal(Long resumeId, Long jdId);
+
+    /**
      * Retrieves a match result by ID with strict ownership authorization.
      *
      * @param id Match result ID

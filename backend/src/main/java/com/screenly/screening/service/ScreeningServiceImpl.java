@@ -1,0 +1,629 @@
+package com.screenly.screening.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.opencsv.CSVWriter;
+import com.screenly.ai.dto.MatchExplanationDto;
+import com.screenly.ai.dto.ResumeStructuredData;
+import com.screenly.auth.entity.User;
+import com.screenly.auth.enums.Role;
+import com.screenly.common.dto.PageResponse;
+import com.screenly.common.exception.AppException;
+import com.screenly.common.exception.ErrorCode;
+import com.screenly.common.utils.FindAuthenticatedUser;
+import com.screenly.jd.dto.request.JdCreateRequest;
+import com.screenly.jd.dto.response.JdResponse;
+import com.screenly.jd.entity.JobDescription;
+import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.jd.service.JobDescriptionService;
+import com.screenly.matching.dto.response.MatchBreakdownDto;
+import com.screenly.matching.dto.response.ScoreBreakdown;
+import com.screenly.matching.entity.MatchResult;
+import com.screenly.matching.repository.MatchResultRepository;
+import com.screenly.resume.entity.Resume;
+import com.screenly.resume.enums.ResumeStatus;
+import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.screening.dto.request.CreateScreeningRequest;
+import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
+import com.screenly.screening.dto.response.BatchResumeItemDto;
+import com.screenly.screening.dto.response.BatchUploadResponse;
+import com.screenly.screening.dto.response.ScreeningItemResponse;
+import com.screenly.screening.dto.response.ScreeningResponse;
+import com.screenly.screening.entity.Screening;
+import com.screenly.screening.entity.ScreeningItem;
+import com.screenly.screening.enums.ScreeningDecision;
+import com.screenly.screening.enums.ScreeningStatus;
+import com.screenly.screening.repository.ScreeningItemRepository;
+import com.screenly.screening.repository.ScreeningRepository;
+import com.screenly.storage.FileStorage;
+import com.screenly.storage.FileValidator;
+import com.screenly.task.entity.ProcessingTask;
+import com.screenly.task.enums.TaskType;
+import com.screenly.task.service.TaskTrackingService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ScreeningServiceImpl implements ScreeningService {
+
+    private final ScreeningRepository screeningRepository;
+    private final ScreeningItemRepository screeningItemRepository;
+    private final JobDescriptionRepository jdRepository;
+    private final JobDescriptionService jobDescriptionService;
+    private final ResumeRepository resumeRepository;
+    private final MatchResultRepository matchResultRepository;
+    private final FileStorage fileStorage;
+    private final FileValidator fileValidator;
+    private final TaskTrackingService taskTrackingService;
+    private final ScreeningBatchAsyncProcessor screeningBatchAsyncProcessor;
+    private final FindAuthenticatedUser securityUtils;
+    private final ObjectMapper objectMapper;
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+            .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
+
+    @Override
+    @Transactional
+    public ScreeningResponse createScreening(CreateScreeningRequest request) {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        verifyRecruiterOrAdmin(currentUser);
+
+        Long jdId = resolveJobDescriptionId(request);
+
+        Screening screening = Screening.builder()
+                .recruiterId(currentUser.getId())
+                .jdId(jdId)
+                .name(request.getName().trim())
+                .status(ScreeningStatus.PENDING)
+                .build();
+
+        screening = screeningRepository.save(screening);
+        log.info("Created new screening campaign: id={}, name='{}', recruiterId={}, jdId={}",
+                screening.getId(), screening.getName(), currentUser.getId(), jdId);
+
+        return toScreeningResponse(screening);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ScreeningResponse getScreeningById(Long id) {
+        Screening screening = getScreeningAndCheckOwnership(id);
+        return toScreeningResponse(screening);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ScreeningResponse> getMyScreenings() {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        List<Screening> screenings;
+        if (currentUser.getRole() == Role.ADMIN) {
+            screenings = screeningRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+        } else {
+            screenings = screeningRepository.findByRecruiterIdOrderByCreatedAtDesc(currentUser.getId());
+        }
+        return screenings.stream().map(this::toScreeningResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ScreeningResponse> getMyScreenings(int page, int size) {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        int safePage = Math.max(page - 1, 0);
+        int safeSize = Math.max(size, 1);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+
+        Page<Screening> screeningPage;
+        if (currentUser.getRole() == Role.ADMIN) {
+            screeningPage = screeningRepository.findAll(pageable);
+        } else {
+            screeningPage = screeningRepository.findByRecruiterIdOrderByCreatedAtDesc(currentUser.getId(), pageable);
+        }
+
+        List<ScreeningResponse> items = screeningPage.getContent().stream()
+                .map(this::toScreeningResponse)
+                .toList();
+
+        return PageResponse.<ScreeningResponse>builder()
+                .page(page)
+                .size(safeSize)
+                .totalElements(screeningPage.getTotalElements())
+                .totalPages(screeningPage.getTotalPages())
+                .items(items)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public BatchUploadResponse uploadBatchResumes(Long screeningId, List<MultipartFile> files) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+        User currentUser = securityUtils.getAuthenticatedUser();
+
+        if (files == null || files.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "At least one resume file must be uploaded");
+        }
+
+        if (files.size() > 50) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Maximum 50 files allowed per batch upload");
+        }
+
+        List<BatchResumeItemDto> itemResults = new ArrayList<>();
+        List<Long> acceptedResumeIds = new ArrayList<>();
+
+        for (MultipartFile file : files) {
+            String originalFilename = file.getOriginalFilename();
+            try {
+                // 1. Validate file
+                fileValidator.validate(file);
+
+                // 2. Store physical file
+                String storageKey = fileStorage.store(file);
+
+                // 3. Save Resume record
+                Resume resume = Resume.builder()
+                        .ownerId(currentUser.getId())
+                        .originalFilename(originalFilename)
+                        .storageKey(storageKey)
+                        .contentType(StringUtils.hasText(file.getContentType()) ? file.getContentType() : "application/pdf")
+                        .sizeBytes(file.getSize())
+                        .status(ResumeStatus.UPLOADED)
+                        .build();
+
+                resume = resumeRepository.save(resume);
+
+                // 4. Create ScreeningItem linking screening and resume
+                ScreeningItem screeningItem = ScreeningItem.builder()
+                        .screeningId(screening.getId())
+                        .resumeId(resume.getId())
+                        .decision(ScreeningDecision.PENDING)
+                        .build();
+
+                screeningItemRepository.save(screeningItem);
+
+                acceptedResumeIds.add(resume.getId());
+                itemResults.add(BatchResumeItemDto.builder()
+                        .resumeId(resume.getId())
+                        .originalFilename(originalFilename)
+                        .status(ResumeStatus.UPLOADED)
+                        .build());
+
+            } catch (Exception ex) {
+                log.warn("Batch upload: failed to process file '{}': {}", originalFilename, ex.getMessage());
+                itemResults.add(BatchResumeItemDto.builder()
+                        .originalFilename(originalFilename)
+                        .status(ResumeStatus.FAILED)
+                        .errorMessage(ex.getMessage())
+                        .build());
+            }
+        }
+
+        Long batchTaskId = null;
+        if (!acceptedResumeIds.isEmpty()) {
+            // Khởi tạo ProcessingTask cho cả batch
+            ProcessingTask task = taskTrackingService.createTask(
+                    TaskType.SCREENING_BATCH,
+                    screening.getId(),
+                    currentUser.getId()
+            );
+            batchTaskId = task.getId();
+
+            // Kích hoạt worker bất đồng bộ để phân tích và matching từng hồ sơ
+            screeningBatchAsyncProcessor.processBatch(
+                    screening.getId(),
+                    screening.getJdId(),
+                    acceptedResumeIds,
+                    batchTaskId
+            );
+        }
+
+        int acceptedCount = acceptedResumeIds.size();
+        int failedCount = files.size() - acceptedCount;
+
+        log.info("Batch upload completed for screeningId={}: submitted={}, accepted={}, failed={}, batchTaskId={}",
+                screeningId, files.size(), acceptedCount, failedCount, batchTaskId);
+
+        return BatchUploadResponse.builder()
+                .screeningId(screening.getId())
+                .totalSubmitted(files.size())
+                .acceptedFiles(acceptedCount)
+                .failedFiles(failedCount)
+                .batchTaskId(batchTaskId)
+                .items(itemResults)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ScreeningItemResponse> getScreeningResults(
+            Long screeningId,
+            int page,
+            int size,
+            String sort,
+            String direction,
+            ScreeningDecision decision,
+            Integer minScore,
+            Integer maxScore
+    ) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+
+        // 1. Lấy danh sách item theo screeningId và lọc theo decision nếu có
+        List<ScreeningItem> items;
+        if (decision != null) {
+            items = screeningItemRepository.findByScreeningIdAndDecision(screeningId, decision, Pageable.unpaged()).getContent();
+        } else {
+            items = screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(screeningId);
+        }
+
+        if (items.isEmpty()) {
+            return PageResponse.<ScreeningItemResponse>builder()
+                    .page(page)
+                    .size(size)
+                    .totalElements(0)
+                    .totalPages(0)
+                    .items(Collections.emptyList())
+                    .build();
+        }
+
+        List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
+
+        // 2. Fetch resumes và match results theo batch để tối ưu hiệu năng
+        Map<Long, Resume> resumeMap = resumeRepository.findAllById(resumeIds).stream()
+                .collect(Collectors.toMap(Resume::getId, Function.identity()));
+
+        Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), (first, second) -> first));
+
+        // 3. Chuyển đổi sang ScreeningItemResponse
+        List<ScreeningItemResponse> responses = new ArrayList<>(items.size());
+        for (ScreeningItem item : items) {
+            Resume resume = resumeMap.get(item.getResumeId());
+            MatchResult match = matchMap.get(item.getResumeId());
+            responses.add(toItemResponse(item, resume, match));
+        }
+
+        // 4. Lọc theo khoảng điểm minScore / maxScore nếu có
+        List<ScreeningItemResponse> filtered = responses.stream()
+                .filter(res -> {
+                    if (minScore != null && (res.getScore() == null || res.getScore() < minScore)) {
+                        return false;
+                    }
+                    if (maxScore != null && (res.getScore() == null || res.getScore() > maxScore)) {
+                        return false;
+                    }
+                    return true;
+                })
+                .collect(Collectors.toList());
+
+        // 5. Sắp xếp
+        Comparator<ScreeningItemResponse> comparator = getComparator(sort, direction);
+        filtered.sort(comparator);
+
+        // 6. Phân trang in-memory an toàn
+        int totalElements = filtered.size();
+        int safeSize = Math.max(size, 1);
+        int totalPages = (int) Math.ceil((double) totalElements / safeSize);
+        int safePage = Math.max(page, 1);
+        int fromIndex = (safePage - 1) * safeSize;
+        int toIndex = Math.min(fromIndex + safeSize, totalElements);
+
+        List<ScreeningItemResponse> pagedList = (fromIndex < totalElements && fromIndex >= 0)
+                ? filtered.subList(fromIndex, toIndex)
+                : Collections.emptyList();
+
+        return PageResponse.<ScreeningItemResponse>builder()
+                .page(safePage)
+                .size(safeSize)
+                .totalElements(totalElements)
+                .totalPages(totalPages)
+                .items(pagedList)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public ScreeningItemResponse updateItemDecision(Long screeningId, Long itemId, UpdateScreeningItemRequest request) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+
+        ScreeningItem item = screeningItemRepository.findByIdAndScreeningId(itemId, screening.getId())
+                .orElseThrow(() -> new AppException(ErrorCode.SCREENING_ITEM_NOT_FOUND, "Screening item not found"));
+
+        if (request.getDecision() != null) {
+            item.setDecision(request.getDecision());
+            item.setDecidedAt(Instant.now());
+        }
+
+        if (request.getNote() != null) {
+            item.setNote(request.getNote().trim());
+        }
+
+        item = screeningItemRepository.save(item);
+        log.info("Updated screening item decision: itemId={}, decision={}, screeningId={}",
+                item.getId(), item.getDecision(), screening.getId());
+
+        Resume resume = resumeRepository.findById(item.getResumeId()).orElse(null);
+        MatchResult match = matchResultRepository.findByResumeIdInAndJdId(
+                List.of(item.getResumeId()), screening.getJdId()
+        ).stream().findFirst().orElse(null);
+
+        return toItemResponse(item, resume, match);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public byte[] exportScreeningCsv(Long screeningId) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+
+        List<ScreeningItem> items = screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(screeningId);
+        List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
+
+        Map<Long, Resume> resumeMap = resumeRepository.findAllById(resumeIds).stream()
+                .collect(Collectors.toMap(Resume::getId, Function.identity()));
+
+        Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), (first, second) -> first));
+
+        List<ScreeningItemResponse> itemResponses = new ArrayList<>();
+        for (ScreeningItem item : items) {
+            Resume resume = resumeMap.get(item.getResumeId());
+            MatchResult match = matchMap.get(item.getResumeId());
+            itemResponses.add(toItemResponse(item, resume, match));
+        }
+
+        // Sắp xếp mặc định theo điểm từ cao đến thấp
+        itemResponses.sort(Comparator.comparing(
+                (ScreeningItemResponse r) -> r.getScore() != null ? r.getScore() : -1
+        ).reversed());
+
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+            // Ghi UTF-8 BOM (\uFEFF) để Excel hiển thị tiếng Việt có dấu chuẩn xác 100%
+            baos.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
+
+            try (OutputStreamWriter writer = new OutputStreamWriter(baos, StandardCharsets.UTF_8);
+                 CSVWriter csvWriter = new CSVWriter(writer)) {
+
+                // Header CSV
+                String[] headers = {
+                        "Rank",
+                        "Candidate Name",
+                        "Email",
+                        "Original Filename",
+                        "Total Score",
+                        "Skill Score",
+                        "Semantic Score",
+                        "Experience Score",
+                        "Education Score",
+                        "Matched Skills",
+                        "Missing Skills",
+                        "Decision",
+                        "Recruiter Note",
+                        "Decided At"
+                };
+                csvWriter.writeNext(headers);
+
+                int rank = 1;
+                for (ScreeningItemResponse r : itemResponses) {
+                    MatchBreakdownDto bd = r.getBreakdown();
+                    ScoreBreakdown sb = bd != null ? bd.getScoreBreakdown() : null;
+                    String skillScore = (sb != null && sb.getSkill() != null) ? String.valueOf(sb.getSkill()) : "-";
+                    String semanticScore = (sb != null && sb.getSemantic() != null) ? String.valueOf(sb.getSemantic()) : "-";
+                    String expScore = (sb != null && sb.getExperience() != null) ? String.valueOf(sb.getExperience()) : "-";
+                    String eduScore = (sb != null && sb.getEducation() != null) ? String.valueOf(sb.getEducation()) : "-";
+
+                    String matchedSkills = r.getMatchedSkills() != null ? String.join(", ", r.getMatchedSkills()) : "";
+                    String missingSkills = r.getMissingSkills() != null ? String.join(", ", r.getMissingSkills()) : "";
+
+                    String decidedAtStr = r.getDecidedAt() != null ? DATE_FORMATTER.format(r.getDecidedAt()) : "";
+
+                    String[] row = {
+                            String.valueOf(rank++),
+                            StringUtils.hasText(r.getCandidateName()) ? r.getCandidateName() : "N/A",
+                            StringUtils.hasText(r.getCandidateEmail()) ? r.getCandidateEmail() : "N/A",
+                            StringUtils.hasText(r.getOriginalFilename()) ? r.getOriginalFilename() : "N/A",
+                            r.getScore() != null ? String.valueOf(r.getScore()) : "Pending",
+                            skillScore,
+                            semanticScore,
+                            expScore,
+                            eduScore,
+                            matchedSkills,
+                            missingSkills,
+                            r.getDecision() != null ? r.getDecision().name() : ScreeningDecision.PENDING.name(),
+                            StringUtils.hasText(r.getNote()) ? r.getNote() : "",
+                            decidedAtStr
+                    };
+                    csvWriter.writeNext(row);
+                }
+                csvWriter.flush();
+            }
+
+            return baos.toByteArray();
+        } catch (Exception e) {
+            log.error("Failed to generate screening CSV for screeningId={}: {}", screeningId, e.getMessage(), e);
+            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION, "Failed to generate CSV export");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteScreening(Long id) {
+        Screening screening = getScreeningAndCheckOwnership(id);
+        screeningItemRepository.deleteByScreeningId(screening.getId());
+        screeningRepository.delete(screening);
+        log.info("Deleted screening campaign id={} and all associated screening items", id);
+    }
+
+    // =========================================================================
+    // Helper Methods
+    // =========================================================================
+
+    private Long resolveJobDescriptionId(CreateScreeningRequest request) {
+        if (request.getJdId() != null) {
+            JobDescription jd = jdRepository.findById(request.getJdId())
+                    .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found"));
+            return jd.getId();
+        }
+
+        if (request.getSampleJdId() != null) {
+            JdResponse sampleJd = jobDescriptionService.createJobDescription(
+                    JdCreateRequest.builder().sampleId(request.getSampleJdId()).build()
+            );
+            return sampleJd.getId();
+        }
+
+        if (StringUtils.hasText(request.getJdRawText())) {
+            JdResponse createdJd = jobDescriptionService.createJobDescription(
+                    JdCreateRequest.builder()
+                            .text(request.getJdRawText())
+                            .title(request.getJdTitle())
+                            .build()
+            );
+            return createdJd.getId();
+        }
+
+        throw new AppException(ErrorCode.INVALID_INPUT, "A valid Job Description or JD text/sample must be provided");
+    }
+
+    private Screening getScreeningAndCheckOwnership(Long id) {
+        Screening screening = screeningRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.SCREENING_NOT_FOUND, "Screening campaign not found"));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (currentUser.getRole() != Role.ADMIN && !screening.getRecruiterId().equals(currentUser.getId())) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to access this screening session");
+        }
+
+        return screening;
+    }
+
+    private void verifyRecruiterOrAdmin(User user) {
+        if (user.getRole() != Role.RECRUITER && user.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Only recruiters or administrators can perform this action");
+        }
+    }
+
+    private ScreeningResponse toScreeningResponse(Screening s) {
+        String jdTitle = jdRepository.findById(s.getJdId())
+                .map(JobDescription::getTitle)
+                .orElse("Untitled Job Description");
+
+        long totalResumes = screeningItemRepository.countByScreeningId(s.getId());
+        long shortlistedCount = screeningItemRepository.countByScreeningIdAndDecision(s.getId(), ScreeningDecision.SHORTLISTED);
+        long rejectedCount = screeningItemRepository.countByScreeningIdAndDecision(s.getId(), ScreeningDecision.REJECTED);
+        long pendingCount = screeningItemRepository.countByScreeningIdAndDecision(s.getId(), ScreeningDecision.PENDING);
+
+        return ScreeningResponse.builder()
+                .id(s.getId())
+                .recruiterId(s.getRecruiterId())
+                .jdId(s.getJdId())
+                .jdTitle(jdTitle)
+                .name(s.getName())
+                .status(s.getStatus())
+                .totalResumes(totalResumes)
+                .shortlistedCount(shortlistedCount)
+                .rejectedCount(rejectedCount)
+                .pendingCount(pendingCount)
+                .createdAt(s.getCreatedAt())
+                .updatedAt(s.getUpdatedAt())
+                .build();
+    }
+
+    private ScreeningItemResponse toItemResponse(ScreeningItem item, Resume resume, MatchResult match) {
+        ScreeningItemResponse.ScreeningItemResponseBuilder builder = ScreeningItemResponse.builder()
+                .id(item.getId())
+                .screeningId(item.getScreeningId())
+                .resumeId(item.getResumeId())
+                .decision(item.getDecision())
+                .note(item.getNote())
+                .decidedAt(item.getDecidedAt())
+                .createdAt(item.getCreatedAt());
+
+        if (resume != null) {
+            builder.originalFilename(resume.getOriginalFilename())
+                    .resumeStatus(resume.getStatus())
+                    .rawText(resume.getRawText());
+
+            if (StringUtils.hasText(resume.getParsedJson())) {
+                try {
+                    ResumeStructuredData data = objectMapper.readValue(resume.getParsedJson(), ResumeStructuredData.class);
+                    builder.candidateName(data.fullName());
+                    builder.candidateEmail(data.email());
+                    builder.parsedData(data);
+                } catch (Exception ignored) {
+                    // Fallback to null name and email
+                }
+            }
+        }
+
+        if (match != null) {
+            builder.matchId(match.getId())
+                    .score(match.getScore());
+
+            if (StringUtils.hasText(match.getBreakdown())) {
+                try {
+                    MatchBreakdownDto breakdownDto = objectMapper.readValue(match.getBreakdown(), MatchBreakdownDto.class);
+                    builder.breakdown(breakdownDto);
+                    builder.matchedSkills(breakdownDto.getMatched());
+                    builder.missingSkills(breakdownDto.getMissing());
+                    builder.partialSkills(breakdownDto.getPartial());
+                } catch (Exception ignored) {
+                }
+            }
+
+            if (StringUtils.hasText(match.getExplanation())) {
+                try {
+                    MatchExplanationDto explanation = objectMapper.readValue(match.getExplanation(), MatchExplanationDto.class);
+                    builder.summary(explanation.summary());
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        return builder.build();
+    }
+
+    private Comparator<ScreeningItemResponse> getComparator(String sort, String direction) {
+        boolean asc = "asc".equalsIgnoreCase(direction);
+
+        Comparator<ScreeningItemResponse> comparator;
+        if ("candidateName".equalsIgnoreCase(sort)) {
+            comparator = Comparator.comparing(
+                    r -> r.getCandidateName() != null ? r.getCandidateName().toLowerCase() : "",
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+        } else if ("createdAt".equalsIgnoreCase(sort)) {
+            comparator = Comparator.comparing(
+                    ScreeningItemResponse::getCreatedAt,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+        } else {
+            // Default sort: score
+            comparator = Comparator.comparing(
+                    (ScreeningItemResponse r) -> r.getScore() != null ? r.getScore() : -1,
+                    Comparator.nullsLast(Comparator.naturalOrder())
+            );
+            if (!asc) {
+                comparator = comparator.reversed();
+            }
+            return comparator;
+        }
+
+        return asc ? comparator : comparator.reversed();
+    }
+}

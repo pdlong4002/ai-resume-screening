@@ -1,0 +1,69 @@
+package com.screenly.screening.service;
+
+import com.screenly.common.dto.PageResponse;
+import com.screenly.screening.dto.request.CreateScreeningRequest;
+import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
+import com.screenly.screening.dto.response.BatchUploadResponse;
+import com.screenly.screening.dto.response.ScreeningItemResponse;
+import com.screenly.screening.dto.response.ScreeningResponse;
+import com.screenly.screening.enums.ScreeningDecision;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+public interface ScreeningService {
+
+    /**
+     * Tạo một chiến dịch sàng lọc hồ sơ mới kèm theo Job Description.
+     */
+    ScreeningResponse createScreening(CreateScreeningRequest request);
+
+    /**
+     * Lấy thông tin chi tiết của một phiên screening.
+     */
+    ScreeningResponse getScreeningById(Long id);
+
+    /**
+     * Lấy danh sách toàn bộ các phiên screening của nhà tuyển dụng đang đăng nhập.
+     */
+    List<ScreeningResponse> getMyScreenings();
+
+    /**
+     * Lấy danh sách các phiên screening của nhà tuyển dụng có phân trang.
+     */
+    PageResponse<ScreeningResponse> getMyScreenings(int page, int size);
+
+    /**
+     * Tiếp nhận upload hàng loạt CV (20-50 files) vào phiên screening và kích hoạt tác vụ nền.
+     */
+    BatchUploadResponse uploadBatchResumes(Long screeningId, List<MultipartFile> files);
+
+    /**
+     * Lấy danh sách kết quả sàng lọc ứng viên của một phiên screening (phân trang, lọc theo điểm, decision, sắp xếp theo điểm).
+     */
+    PageResponse<ScreeningItemResponse> getScreeningResults(
+            Long screeningId,
+            int page,
+            int size,
+            String sort,
+            String direction,
+            ScreeningDecision decision,
+            Integer minScore,
+            Integer maxScore
+    );
+
+    /**
+     * Cập nhật quyết định (Shortlist / Reject) và ghi chú của nhà tuyển dụng cho một ứng viên.
+     */
+    ScreeningItemResponse updateItemDecision(Long screeningId, Long itemId, UpdateScreeningItemRequest request);
+
+    /**
+     * Xuất báo cáo kết quả sàng lọc ứng viên ra file CSV chuẩn OpenCSV hỗ trợ Unicode/UTF-8 tiếng Việt.
+     */
+    byte[] exportScreeningCsv(Long screeningId);
+
+    /**
+     * Xóa một phiên screening và các liên kết liên quan.
+     */
+    void deleteScreening(Long id);
+}

@@ -23,7 +23,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
 
   return (
     <Portal>
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:pl-[240px] md:pl-[270px] lg:pl-[280px] bg-slate-900/30 animate-in fade-in duration-150">
       <div className="absolute inset-0" onClick={onClose} />
 
       <div className="relative w-full max-w-3xl max-h-[90vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col z-10 overflow-hidden animate-in zoom-in-95 duration-150">
@@ -38,7 +38,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
                 {data?.fullName || resume.originalFilename}
               </h3>
               <p className="text-xs text-slate-500">
-                {data?.email || 'No email specified'} • {data?.totalYearsExperience != null ? `${data.totalYearsExperience} yrs experience` : 'N/A'} • {data?.highestEducationLevel || 'N/A'}
+                {data?.email || 'No email specified'} • {data?.totalYearsExperience != null ? (data.totalYearsExperience < 1 ? `${Math.round(data.totalYearsExperience * 12)} mos exp` : `${Math.round(data.totalYearsExperience * 10) / 10} yrs exp`) : 'N/A'} • {data?.highestEducationLevel || 'N/A'}
               </p>
             </div>
           </div>

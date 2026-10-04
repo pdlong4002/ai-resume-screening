@@ -174,30 +174,30 @@
 ### Phase 6: Phân hệ Tuyển dụng — Batch Screening & Xếp hạng CV (M2)
 *Mục tiêu: Cung cấp giải pháp cho nhà tuyển dụng: nạp JD, upload hàng loạt CV, xếp hạng tự động, xem giải thích, phân loại và xuất báo cáo.*
 
-- [ ] **6.1. Module `screening` Backend:**
-  - [ ] Entity `Screening` (id, recruiterId, jdId, name, status, createdAt).
-  - [ ] Entity `ScreeningItem` (id, screeningId, resumeId, decision, note, decidedAt).
-  - [ ] Enums: `ScreeningStatus`, `ScreeningDecision` (`PENDING`, `SHORTLISTED`, `REJECTED`).
-  - [ ] `ScreeningService`:
-    - Tạo phiên screening kèm JD.
-    - Tiếp nhận upload batch 20–50 file CV cùng lúc $\rightarrow$ khởi tạo hàng đợi async task $\rightarrow$ tính điểm từng CV.
-    - Cập nhật quyết định (`decision`) và ghi chú (`note`) của nhà tuyển dụng cho từng ứng viên.
-    - Xuất file CSV báo cáo kết quả sàng lọc (`OpenCSV`).
-- [ ] **6.2. Recruiter APIs:**
-  - [ ] `POST /api/screenings`: Tạo phiên lọc hồ sơ mới.
-  - [ ] `POST /api/screenings/{id}/resumes`: Upload nhiều CV (Multipart) vào screening.
-  - [ ] `GET /api/screenings/{id}/results`: Lấy danh sách kết quả có phân trang, hỗ trợ sắp xếp theo điểm số (`sort=score,desc`), lọc theo khoảng điểm và trạng thái `decision`.
-  - [ ] `PATCH /api/screenings/{id}/items/{itemId}`: Cập nhật shortlist/reject/ghi chú.
-  - [ ] `GET /api/screenings/{id}/export.csv`: Download file CSV.
-- [ ] **6.3. Giao diện Recruiter Frontend:**
-  - [ ] **Trang Screenings:** Danh sách các chiến dịch tuyển dụng, trạng thái và ngày tạo.
-  - [ ] **Trang New Screening:** Tạo chiến dịch mới, nhập JD yêu cầu.
-  - [ ] **Trang Screening Detail:**
-    - Khu vực upload hàng loạt file CV kèm thanh hiển thị tiến độ xử lý thời gian thực.
-    - Bảng xếp hạng ứng viên phân trang, hiển thị điểm số, tag kỹ năng khớp, dropdown đổi trạng thái Shortlist/Reject.
-    - Drawer/Modal bên phải: Bấm vào 1 ứng viên để xem giải thích chi tiết (Breakdown, Matched/Missing skills, AI summary) mà không cần chuyển trang.
-    - Nút bấm xuất file CSV báo cáo một chạm.
-    - Biểu đồ phân bố điểm số ứng viên (Histogram bằng Recharts) giúp nhà tuyển dụng nắm bắt mặt bằng chung hồ sơ.
+- [x] **6.1. Module `screening` Backend:**
+  - [x] Entity `Screening` (id, recruiterId, jdId, name, status, createdAt).
+  - [x] Entity `ScreeningItem` (id, screeningId, resumeId, decision, note, decidedAt).
+  - [x] Enums: `ScreeningStatus`, `ScreeningDecision` (`PENDING`, `SHORTLISTED`, `REJECTED`).
+  - [x] `ScreeningService`:
+    - [x] Tạo phiên screening kèm JD.
+    - [x] Tiếp nhận upload batch 20–50 file CV cùng lúc $\rightarrow$ khởi tạo hàng đợi async task $\rightarrow$ tính điểm từng CV.
+    - [x] Cập nhật quyết định (`decision`) và ghi chú (`note`) của nhà tuyển dụng cho từng ứng viên.
+    - [x] Xuất file CSV báo cáo kết quả sàng lọc (`OpenCSV`).
+- [x] **6.2. Recruiter APIs:**
+  - [x] `POST /api/screenings`: Tạo phiên lọc hồ sơ mới.
+  - [x] `POST /api/screenings/{id}/resumes`: Upload nhiều CV (Multipart) vào screening.
+  - [x] `GET /api/screenings/{id}/results`: Lấy danh sách kết quả có phân trang, hỗ trợ sắp xếp theo điểm số (`sort=score,desc`), lọc theo khoảng điểm và trạng thái `decision`.
+  - [x] `PATCH /api/screenings/{id}/items/{itemId}`: Cập nhật shortlist/reject/ghi chú.
+  - [x] `GET /api/screenings/{id}/export.csv`: Download file CSV.
+- [x] **6.3. Giao diện Recruiter Frontend:**
+  - [x] **Trang Screenings:** Danh sách các chiến dịch tuyển dụng, trạng thái và ngày tạo.
+  - [x] **Trang New Screening:** Tạo chiến dịch mới, nhập JD yêu cầu.
+  - [x] **Trang Screening Detail:**
+    - [x] Khu vực upload hàng loạt file CV kèm thanh hiển thị tiến độ xử lý thời gian thực.
+    - [x] Bảng xếp hạng ứng viên phân trang, hiển thị điểm số, tag kỹ năng khớp, dropdown đổi trạng thái Shortlist/Reject.
+    - [x] Drawer/Modal bên phải: Bấm vào 1 ứng viên để xem giải thích chi tiết (Breakdown, Matched/Missing skills, AI summary) mà không cần chuyển trang.
+    - [x] Nút bấm xuất file CSV báo cáo một chạm.
+    - [x] Biểu đồ phân bố điểm số ứng viên (Histogram bằng Recharts) giúp nhà tuyển dụng nắm bắt mặt bằng chung hồ sơ.
 
 ---
 

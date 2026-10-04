@@ -1,0 +1,43 @@
+package com.screenly.screening.dto.response;
+
+import com.screenly.matching.dto.response.MatchBreakdownDto;
+import com.screenly.matching.dto.response.PartialMatch;
+import com.screenly.resume.enums.ResumeStatus;
+import com.screenly.screening.enums.ScreeningDecision;
+import lombok.*;
+
+import java.time.Instant;
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ScreeningItemResponse {
+
+    private Long id;
+    private Long screeningId;
+    private Long resumeId;
+    private String originalFilename;
+    private String candidateName;
+    private String candidateEmail;
+    private ResumeStatus resumeStatus;
+    private com.screenly.ai.dto.ResumeStructuredData parsedData;
+    private String rawText;
+
+    // Match analysis info (populated when match is ready)
+    private Long matchId;
+    private Integer score;
+    private MatchBreakdownDto breakdown;
+    private List<String> matchedSkills;
+    private List<String> missingSkills;
+    private List<PartialMatch> partialSkills;
+    private String summary;
+
+    // Recruiter actions
+    private ScreeningDecision decision;
+    private String note;
+    private Instant decidedAt;
+    private Instant createdAt;
+}

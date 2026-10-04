@@ -5,4 +5,5 @@ export * from './NewMatchPage';
 export * from './MatchResultPage';
 export * from './MatchHistoryPage';
 export * from './ScreeningsPage';
+export * from './NewScreeningPage';
 export * from './ScreeningDetailPage';

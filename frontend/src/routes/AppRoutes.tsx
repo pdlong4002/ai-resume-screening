@@ -7,6 +7,7 @@ import {
   MatchResultPage,
   MatchHistoryPage,
   ScreeningsPage,
+  NewScreeningPage,
   ScreeningDetailPage,
 } from '../pages';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -32,6 +33,7 @@ export const AppRoutes: React.FC = () => {
           {/* Recruiter / Admin Only Routes */}
           <Route element={<RoleRoute allowedRoles={['RECRUITER', 'ADMIN']} />}>
             <Route path="/screenings" element={<ScreeningsPage />} />
+            <Route path="/screenings/new" element={<NewScreeningPage />} />
             <Route path="/screenings/:id" element={<ScreeningDetailPage />} />
           </Route>
         </Route>

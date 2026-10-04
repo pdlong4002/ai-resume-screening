@@ -23,5 +23,7 @@ public interface MatchResultRepository extends JpaRepository<MatchResult, Long> 
     @Query("SELECT m FROM MatchResult m JOIN Resume r ON m.resumeId = r.id WHERE r.ownerId = :ownerId ORDER BY m.createdAt DESC")
     List<MatchResult> findByResumeOwnerIdOrderByCreatedAtDesc(@Param("ownerId") Long ownerId);
 
+    List<MatchResult> findByResumeIdInAndJdId(java.util.Collection<Long> resumeIds, Long jdId);
+
     boolean existsByResumeIdAndJdIdAndFormulaVersion(Long resumeId, Long jdId, String formulaVersion);
 }

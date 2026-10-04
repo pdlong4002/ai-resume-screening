@@ -73,14 +73,25 @@ public class MatchingServiceImpl implements MatchingService {
             throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to match this resume");
         }
 
+        return matchResumeWithJdInternal(request.getResumeId(), request.getJdId());
+    }
+
+    @Override
+    @Transactional
+    public MatchResponse matchResumeWithJdInternal(Long resumeId, Long jdId) {
+        log.info("Initiating internal match calculation: resumeId={}, jdId={}", resumeId, jdId);
+
+        Resume resume = resumeRepository.findById(resumeId)
+                .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));
+
         if (resume.getStatus() != ResumeStatus.READY || !StringUtils.hasText(resume.getParsedJson())) {
             throw new AppException(ErrorCode.INVALID_INPUT,
                     "Resume must be fully parsed (status READY) before matching. Current status: " + resume.getStatus());
         }
 
         // 2. Verify target Job Description
-        JobDescription jd = jdRepository.findById(request.getJdId())
-                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + request.getJdId()));
+        JobDescription jd = jdRepository.findById(jdId)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
         String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v1";
 

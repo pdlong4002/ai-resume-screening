@@ -1,0 +1,141 @@
+import { apiClient } from './apiClient';
+import { API_ENDPOINTS } from '../constants';
+import type {
+  ApiResponse,
+  PageResponse,
+  ScreeningResponse,
+  ScreeningItemResponse,
+  BatchUploadResponse,
+  CreateScreeningRequest,
+  UpdateScreeningItemRequest,
+  ScreeningFilterParams,
+} from '../types';
+
+export const screeningService = {
+  /**
+   * Tạo phiên sàng lọc mới kèm Job Description
+   * Endpoint: POST /api/screenings
+   */
+  createScreening: async (data: CreateScreeningRequest): Promise<ScreeningResponse> => {
+    const response = await apiClient.post<ApiResponse<ScreeningResponse>>(
+      API_ENDPOINTS.SCREENINGS.BASE,
+      data
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Lấy danh sách các phiên sàng lọc của nhà tuyển dụng (phân trang)
+   * Endpoint: GET /api/screenings
+   */
+  getMyScreenings: async (page = 1, size = 10): Promise<PageResponse<ScreeningResponse>> => {
+    const response = await apiClient.get<ApiResponse<PageResponse<ScreeningResponse>>>(
+      API_ENDPOINTS.SCREENINGS.BASE,
+      { params: { page, size } }
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Lấy chi tiết thông tin phiên sàng lọc theo ID
+   * Endpoint: GET /api/screenings/{id}
+   */
+  getScreeningById: async (id: number | string): Promise<ScreeningResponse> => {
+    const response = await apiClient.get<ApiResponse<ScreeningResponse>>(
+      API_ENDPOINTS.SCREENINGS.DETAIL(id)
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Upload batch nhiều file CV (20-50 files) vào phiên sàng lọc
+   * Endpoint: POST /api/screenings/{id}/resumes
+   */
+  uploadBatchResumes: async (
+    id: number | string,
+    files: File[]
+  ): Promise<BatchUploadResponse> => {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('files', file);
+    });
+
+    const response = await apiClient.post<ApiResponse<BatchUploadResponse>>(
+      API_ENDPOINTS.SCREENINGS.RESUMES(id),
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      }
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Lấy danh sách kết quả sàng lọc ứng viên (phân trang, lọc điểm, lọc decision, sắp xếp)
+   * Endpoint: GET /api/screenings/{id}/results
+   */
+  getScreeningResults: async (
+    id: number | string,
+    params: ScreeningFilterParams = {}
+  ): Promise<PageResponse<ScreeningItemResponse>> => {
+    const queryParams: Record<string, string | number> = {
+      page: params.page ?? 1,
+      size: params.size ?? 20,
+      sort: params.sort ?? 'score',
+      direction: params.direction ?? 'desc',
+    };
+
+    if (params.decision && params.decision !== 'ALL') {
+      queryParams.decision = params.decision;
+    }
+    if (params.minScore !== undefined && params.minScore !== null) {
+      queryParams.minScore = params.minScore;
+    }
+    if (params.maxScore !== undefined && params.maxScore !== null) {
+      queryParams.maxScore = params.maxScore;
+    }
+
+    const response = await apiClient.get<ApiResponse<PageResponse<ScreeningItemResponse>>>(
+      API_ENDPOINTS.SCREENINGS.RESULTS(id),
+      { params: queryParams }
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Cập nhật quyết định (Shortlist / Reject) và ghi chú của nhà tuyển dụng
+   * Endpoint: PATCH /api/screenings/{id}/items/{itemId}
+   */
+  updateItemDecision: async (
+    id: number | string,
+    itemId: number | string,
+    data: UpdateScreeningItemRequest
+  ): Promise<ScreeningItemResponse> => {
+    const response = await apiClient.patch<ApiResponse<ScreeningItemResponse>>(
+      API_ENDPOINTS.SCREENINGS.ITEM(id, itemId),
+      data
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Tải file CSV báo cáo kết quả sàng lọc
+   * Endpoint: GET /api/screenings/{id}/export.csv
+   */
+  exportScreeningCsv: async (id: number | string): Promise<Blob> => {
+    const response = await apiClient.get(API_ENDPOINTS.SCREENINGS.EXPORT(id), {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  /**
+   * Xóa phiên sàng lọc
+   * Endpoint: DELETE /api/screenings/{id}
+   */
+  deleteScreening: async (id: number | string): Promise<void> => {
+    await apiClient.delete<ApiResponse<void>>(API_ENDPOINTS.SCREENINGS.DETAIL(id));
+  },
+};

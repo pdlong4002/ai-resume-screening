@@ -36,6 +36,7 @@ export const API_ENDPOINTS = {
     DETAIL: (id: number | string) => `/screenings/${id}`,
     RESUMES: (id: number | string) => `/screenings/${id}/resumes`,
     RESULTS: (id: number | string) => `/screenings/${id}/results`,
+    ITEM: (id: number | string, itemId: number | string) => `/screenings/${id}/items/${itemId}`,
     EXPORT: (id: number | string) => `/screenings/${id}/export.csv`,
   },
 } as const;

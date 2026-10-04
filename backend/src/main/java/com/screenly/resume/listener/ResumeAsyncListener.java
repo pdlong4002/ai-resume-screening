@@ -58,15 +58,26 @@ public class ResumeAsyncListener {
      */
     @Async("taskExecutor")
     public void processResume(Long resumeId, Long taskId) {
-        log.info("Starting async resume processing in ResumeAsyncListener: resumeId={}, taskId={}", resumeId, taskId);
+        processResumeDirect(resumeId, taskId);
+    }
+
+    /**
+     * Phương thức xử lý trích xuất CV trực tiếp (có thể gọi đồng bộ từ batch worker).
+     */
+    public void processResumeDirect(Long resumeId, Long taskId) {
+        log.info("Starting direct resume processing: resumeId={}, taskId={}", resumeId, taskId);
 
         try {
-            // 1. Cập nhật task sang RUNNING
-            taskTrackingService.updateRunning(taskId);
+            // 1. Cập nhật task sang RUNNING nếu có taskId
+            if (taskId != null) {
+                taskTrackingService.updateRunning(taskId);
+            }
 
             Resume resume = resumeRepository.findById(resumeId).orElse(null);
             if (resume == null) {
-                taskTrackingService.updateFailed(taskId, "Resume not found with id: " + resumeId);
+                if (taskId != null) {
+                    taskTrackingService.updateFailed(taskId, "Resume not found with id: " + resumeId);
+                }
                 return;
             }
 
@@ -127,12 +138,16 @@ public class ResumeAsyncListener {
             // 7. Cập nhật trạng thái READY và hoàn tất task
             resume.setStatus(ResumeStatus.READY);
             resumeRepository.save(resume);
-            taskTrackingService.updateCompleted(taskId);
-            log.info("Async resume processing finished successfully: resumeId={}, taskId={}", resumeId, taskId);
+            if (taskId != null) {
+                taskTrackingService.updateCompleted(taskId);
+            }
+            log.info("Resume processing finished successfully: resumeId={}, taskId={}", resumeId, taskId);
 
         } catch (Exception e) {
-            log.error("Failed to process resume asynchronously: resumeId={}, taskId={}", resumeId, taskId, e);
-            taskTrackingService.updateFailed(taskId, e.getMessage());
+            log.error("Failed to process resume: resumeId={}, taskId={}", resumeId, taskId, e);
+            if (taskId != null) {
+                taskTrackingService.updateFailed(taskId, e.getMessage());
+            }
 
             resumeRepository.findById(resumeId).ifPresent(r -> {
                 r.setStatus(ResumeStatus.FAILED);
