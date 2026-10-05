@@ -2,6 +2,7 @@ package com.screenly.matching.controller;
 
 import com.screenly.ai.service.VectorStoreService;
 import com.screenly.common.dto.ApiResponse;
+import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.jd.entity.JobDescription;
@@ -37,6 +38,7 @@ public class MatchingController {
     private final JobDescriptionRepository jdRepository;
     private final ResumeRepository resumeRepository;
 
+    @RateLimit(limit = 15, durationInSeconds = 60, key = "match.calculate")
     @PostMapping
     @Operation(summary = "Match candidate resume against a job description with deterministic scoring & AI explanation")
     public ResponseEntity<ApiResponse<MatchResponse>> matchResumeWithJd(

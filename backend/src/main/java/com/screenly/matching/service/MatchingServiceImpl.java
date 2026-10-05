@@ -55,6 +55,7 @@ public class MatchingServiceImpl implements MatchingService {
     private final MatchingProperties properties;
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
+    private final MatchCacheService matchCacheService;
 
     @Override
     @Transactional
@@ -95,14 +96,24 @@ public class MatchingServiceImpl implements MatchingService {
 
         String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v1";
 
-        // 3. Check for existing cached/idempotent match result
+        // 3. Check Redis cache first (Graceful degradation: fallback if miss or Redis offline)
+        Optional<MatchResponse> cachedOpt = matchCacheService.get(resume.getId(), jd.getId(), formulaVersion);
+        if (cachedOpt.isPresent()) {
+            log.info("Redis CACHE HIT: returning cached match response for resumeId={}, jdId={}, formulaVersion={}",
+                    resume.getId(), jd.getId(), formulaVersion);
+            return cachedOpt.get();
+        }
+
+        // 4. Check for existing idempotent match result in database
         Optional<MatchResult> existingOpt = matchResultRepository.findByResumeIdAndJdIdAndFormulaVersion(
                 resume.getId(), jd.getId(), formulaVersion
         );
         if (existingOpt.isPresent()) {
-            log.info("Returning existing match result id={} for resumeId={}, jdId={}, formulaVersion={}",
+            log.info("DB HIT: returning existing match result id={} for resumeId={}, jdId={}, formulaVersion={}",
                     existingOpt.get().getId(), resume.getId(), jd.getId(), formulaVersion);
-            return toMatchResponse(existingOpt.get(), resume, jd);
+            MatchResponse response = toMatchResponse(existingOpt.get(), resume, jd);
+            matchCacheService.put(resume.getId(), jd.getId(), formulaVersion, response);
+            return response;
         }
 
         // 4. Calculate semantic similarity via Spring AI VectorStore
@@ -166,7 +177,9 @@ public class MatchingServiceImpl implements MatchingService {
         log.info("Persisted new MatchResult: id={}, score={}, resumeId={}, jdId={}",
                 matchResult.getId(), matchResult.getScore(), resume.getId(), jd.getId());
 
-        return toMatchResponse(matchResult, resume, jd, breakdownDto, explanation);
+        MatchResponse response = toMatchResponse(matchResult, resume, jd, breakdownDto, explanation);
+        matchCacheService.put(resume.getId(), jd.getId(), formulaVersion, response);
+        return response;
     }
 
     @Override
@@ -229,8 +242,11 @@ public class MatchingServiceImpl implements MatchingService {
             }
         }
 
+        // Invalidate Redis cache for this match
+        matchCacheService.evict(matchResult.getResumeId(), matchResult.getJdId(), matchResult.getFormulaVersion());
+
         matchResultRepository.delete(matchResult);
-        log.info("Deleted match result id={} by userId={}", id, currentUser.getId());
+        log.info("Deleted match result id={} and evicted cache by userId={}", id, currentUser.getId());
     }
 
     private MatchResponse toMatchResponse(MatchResult match, Resume resume, JobDescription jd) {

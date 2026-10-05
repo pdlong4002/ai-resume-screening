@@ -1,6 +1,7 @@
 package com.screenly.jd.controller;
 
 import com.screenly.common.dto.ApiResponse;
+import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.dto.response.JdResponse;
 import com.screenly.jd.dto.response.JdSampleResponse;
@@ -22,6 +23,7 @@ public class JobDescriptionController {
 
     private final JobDescriptionService jdService;
 
+    @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping
     @Operation(summary = "Create and parse a Job Description from raw text or sampleId using LLM")
     public ResponseEntity<ApiResponse<JdResponse>> createJobDescription(@RequestBody JdCreateRequest request) {

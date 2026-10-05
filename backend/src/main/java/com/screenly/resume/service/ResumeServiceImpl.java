@@ -42,6 +42,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final VectorStoreService vectorStoreService;
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
+    private final com.screenly.matching.service.MatchCacheService matchCacheService;
 
     @Override
     public ResumeUploadResponse uploadResume(MultipartFile file) {
@@ -106,7 +107,10 @@ public class ResumeServiceImpl implements ResumeService {
         // 2. Xóa vector trong VectorStore
         vectorStoreService.deleteDocument("resume:" + id);
 
-        // 3. Xóa bản ghi trong DB
+        // 3. Cache Invalidation: Xóa toàn bộ match cache liên quan đến Resume này
+        matchCacheService.evictByResumeId(id);
+
+        // 4. Xóa bản ghi trong DB
         resumeRepository.delete(resume);
         log.info("Deleted resume successfully: id={}", id);
     }

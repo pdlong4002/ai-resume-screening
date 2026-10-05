@@ -34,11 +34,11 @@ spring:
     baseline-on-migrate: true
     locations: classpath:db/migration
 
-#  data:
-#    redis:
-#      host: ${REDIS_HOST:localhost}
-#      port: ${REDIS_PORT:6379}
-#      timeout: 2000ms
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
 
   servlet:
     multipart:
@@ -103,6 +103,8 @@ screenly:
     embedding-dim: ${EMBEDDING_DIM:768}
   storage:
     upload-dir: ${STORAGE_UPLOAD_DIR:./uploads/resumes}
+  cache:
+    match-ttl-seconds: ${MATCH_CACHE_TTL_SECONDS:86400}
   matching:
     formula-version: v1
     weights:

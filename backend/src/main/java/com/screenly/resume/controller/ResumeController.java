@@ -4,6 +4,7 @@ import com.screenly.common.dto.ApiResponse;
 import com.screenly.resume.dto.response.ResumeResponse;
 import com.screenly.resume.dto.response.ResumeUploadResponse;
 import com.screenly.resume.service.ResumeService;
+import com.screenly.common.ratelimit.RateLimit;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class ResumeController {
 
     private final ResumeService resumeService;
 
+    @RateLimit(limit = 10, durationInSeconds = 60, key = "resume.upload")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload a candidate resume (PDF/DOCX, <= 5MB). Returns 202 Accepted + taskId")
     public ResponseEntity<ApiResponse<ResumeUploadResponse>> uploadResume(

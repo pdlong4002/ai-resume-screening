@@ -1,6 +1,7 @@
 package com.screenly.screening.controller;
 
 import com.screenly.common.dto.ApiResponse;
+import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.common.dto.PageResponse;
 import com.screenly.screening.dto.request.CreateScreeningRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
@@ -61,6 +62,7 @@ public class ScreeningController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    @RateLimit(limit = 5, durationInSeconds = 60, key = "screening.batch_upload")
     @PostMapping(value = "/{id}/resumes", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Tiếp nhận upload hàng loạt CV (20-50 files) và kích hoạt phân tích nền")
     public ResponseEntity<ApiResponse<BatchUploadResponse>> uploadBatchResumes(

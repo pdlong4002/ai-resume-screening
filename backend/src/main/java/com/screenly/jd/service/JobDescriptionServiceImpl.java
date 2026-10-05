@@ -33,6 +33,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.stereotype.Service;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -46,9 +50,11 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final VectorStoreService vectorStoreService;
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
+    private final com.screenly.matching.service.MatchCacheService matchCacheService;
 
     @Override
     @Transactional
+    @CacheEvict(value = "sample_jds", allEntries = true, condition = "#request.sampleId != null")
     public JdResponse createJobDescription(JdCreateRequest request) {
         User currentUser = securityUtils.getAuthenticatedUser();
 
@@ -181,6 +187,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
     @Override
     @Transactional(readOnly = true)
+    @Cacheable(value = "sample_jds", key = "'all'")
     public List<JdSampleResponse> getSampleJds() {
         List<JobDescription> samplesFromDb = jdRepository.findBySourceType(JdSourceType.SAMPLE);
         if (!samplesFromDb.isEmpty()) {
