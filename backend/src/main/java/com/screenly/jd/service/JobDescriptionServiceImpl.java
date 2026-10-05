@@ -31,6 +31,7 @@ import org.springframework.util.StringUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Slf4j
 @Service
@@ -55,7 +56,32 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         JdSourceType sourceType;
 
         if (request.getSampleId() != null) {
-            JobDescription sample = jdRepository.findById(request.getSampleId()).orElse(null);
+            // Check if sample JD with this ID or matching title already exists in DB to prevent duplicates
+            Optional<JobDescription> existingSampleOpt = jdRepository.findById(request.getSampleId());
+            if (existingSampleOpt.isPresent() && existingSampleOpt.get().getSourceType() == JdSourceType.SAMPLE) {
+                log.info("Reusing existing sample JD id={} without duplicating", existingSampleOpt.get().getId());
+                return toJdResponse(existingSampleOpt.get());
+            }
+
+            List<JobDescription> samplesInDb = jdRepository.findBySourceType(JdSourceType.SAMPLE);
+            String targetTitle = request.getTitle();
+            if (!StringUtils.hasText(targetTitle)) {
+                targetTitle = getDefaultSampleJds().stream()
+                        .filter(s -> s.getId().equals(request.getSampleId()))
+                        .findFirst()
+                        .map(JdSampleResponse::getTitle)
+                        .orElse(null);
+            }
+            if (StringUtils.hasText(targetTitle)) {
+                for (JobDescription s : samplesInDb) {
+                    if (s.getTitle().equalsIgnoreCase(targetTitle.trim())) {
+                        log.info("Reusing existing sample JD id={} for title='{}' without duplicating", s.getId(), s.getTitle());
+                        return toJdResponse(s);
+                    }
+                }
+            }
+
+            JobDescription sample = existingSampleOpt.orElse(null);
             if (sample != null) {
                 rawText = sample.getRawText();
             } else {
@@ -158,7 +184,14 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     public List<JdSampleResponse> getSampleJds() {
         List<JobDescription> samplesFromDb = jdRepository.findBySourceType(JdSourceType.SAMPLE);
         if (!samplesFromDb.isEmpty()) {
-            return samplesFromDb.stream().map(this::toSampleResponse).toList();
+            // Deduplicate by trimmed title to avoid duplicate sample cards in the UI
+            Map<String, JobDescription> distinctByTitle = new java.util.LinkedHashMap<>();
+            for (JobDescription jd : samplesFromDb) {
+                if (StringUtils.hasText(jd.getTitle())) {
+                    distinctByTitle.putIfAbsent(jd.getTitle().trim().toLowerCase(), jd);
+                }
+            }
+            return distinctByTitle.values().stream().map(this::toSampleResponse).toList();
         }
 
         // Nếu DB chưa có seed mẫu, cung cấp danh sách JD mẫu mặc định chất lượng cao

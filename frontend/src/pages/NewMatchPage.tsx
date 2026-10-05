@@ -21,6 +21,7 @@ import type { ResumeResponse, JdSampleResponse } from '../types';
 import { ResumeUploadModal } from '../components/Resume';
 import { CardSkeleton, Portal } from '../common';
 import { useLanguageStore } from '../store';
+import { formatYearsExperience } from '../utils';
 
 export const NewMatchPage: React.FC = () => {
   const navigate = useNavigate();
@@ -311,7 +312,7 @@ export const NewMatchPage: React.FC = () => {
                       <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center gap-3 text-[11px] text-slate-500">
                         <div className="flex items-center gap-1">
                           <Briefcase className="w-3 h-3 text-slate-400" />
-                          <span>{parsed.totalYearsExperience ?? 0} {t.common.years.toLowerCase()}</span>
+                          <span>{formatYearsExperience(parsed.totalYearsExperience)} {t.common.years.toLowerCase()}</span>
                         </div>
                         <span>•</span>
                         <div className="flex items-center gap-1">

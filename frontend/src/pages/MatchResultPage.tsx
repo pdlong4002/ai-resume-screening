@@ -9,6 +9,7 @@ import {
   Briefcase,
   Layers,
   AlertCircle,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { matchingService } from '../services';
@@ -19,7 +20,7 @@ import {
   SkillsComparisonColumns,
   AiExplanationCard,
 } from '../components/Match';
-import { CardSkeleton } from '../common';
+import { CardSkeleton, ConfirmModal } from '../common';
 import { useLanguageStore } from '../store';
 
 export const MatchResultPage: React.FC = () => {
@@ -30,6 +31,8 @@ export const MatchResultPage: React.FC = () => {
   const [match, setMatch] = useState<MatchResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -50,6 +53,19 @@ export const MatchResultPage: React.FC = () => {
 
     fetchMatch();
   }, [id]);
+
+  const handleDelete = async () => {
+    if (!match) return;
+    try {
+      setIsDeleting(true);
+      await matchingService.deleteMatch(match.id);
+      toast.success(t.matchHistory.deleteSuccess);
+      navigate('/history', { replace: true });
+    } catch (err: any) {
+      toast.error(err.message || t.matchHistory.deleteFailed);
+      setIsDeleting(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -156,6 +172,15 @@ export const MatchResultPage: React.FC = () => {
           </button>
 
           <button
+            onClick={() => setIsDeleteModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-semibold rounded-2xl transition-all cursor-pointer shadow-2xs"
+            title={t.common.delete}
+          >
+            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+            <span>{t.common.delete}</span>
+          </button>
+
+          <button
             onClick={() => navigate('/new-match')}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#2e7d52] hover:bg-[#256643] text-white text-xs font-semibold rounded-2xl shadow-md shadow-emerald-800/15 transition-all cursor-pointer"
           >
@@ -221,6 +246,19 @@ export const MatchResultPage: React.FC = () => {
 
       {/* AI Grounded Explanation Card */}
       <AiExplanationCard explanation={match.explanation} />
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={isDeleteModalOpen}
+        title={t.matchHistory.deleteMatchTitle}
+        message={`${t.matchHistory.deleteMatchMessage} (${match.jdTitle})`}
+        confirmText={t.matchHistory.deleteMatchConfirm}
+        cancelText={t.common.cancel}
+        isDanger={true}
+        isLoading={isDeleting}
+        onConfirm={handleDelete}
+        onCancel={() => setIsDeleteModalOpen(false)}
+      />
     </div>
   );
 };

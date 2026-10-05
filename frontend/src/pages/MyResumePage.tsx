@@ -19,6 +19,7 @@ import { EmptyState, CardSkeleton, ConfirmModal } from '../common';
 import { ResumeUploadModal, ParsedResumeModal } from '../components/Resume';
 import { TOAST_MESSAGES } from '../constants';
 import { useLanguageStore } from '../store';
+import { formatYearsExperience } from '../utils';
 
 export const MyResumePage: React.FC = () => {
   const navigate = useNavigate();
@@ -173,7 +174,7 @@ export const MyResumePage: React.FC = () => {
                     <div className="space-y-2 pt-1 text-xs text-slate-600">
                       <div className="flex items-center gap-2 text-[11px] text-slate-500 font-medium">
                         <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{data.totalYearsExperience ?? 0} {t.resumes.yrsExperience}</span>
+                        <span>{formatYearsExperience(data.totalYearsExperience)} {t.resumes.yrsExperience}</span>
                         <span>•</span>
                         <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
                         <span>{(data.highestEducationLevel || 'BACHELOR').toUpperCase()}</span>

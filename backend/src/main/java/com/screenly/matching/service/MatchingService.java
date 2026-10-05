@@ -37,4 +37,11 @@ public interface MatchingService {
      * @return List of match responses ordered by createdAt DESC
      */
     List<MatchResponse> getMyMatches();
+
+    /**
+     * Deletes a match result by ID with strict ownership authorization.
+     *
+     * @param id Match result ID
+     */
+    void deleteMatch(Long id);
 }

@@ -278,6 +278,11 @@ export const en = {
     noMatchesYet: 'No Compatibility Matches Yet',
     noMatchesYetDesc: 'Run your first match between your CV and any Job Description to calculate technical, semantic, and experience fit.',
     launchFirstMatch: 'Launch First Match',
+    deleteMatchTitle: 'Delete Match Result',
+    deleteMatchMessage: 'Are you sure you want to delete this match evaluation? This action cannot be undone.',
+    deleteMatchConfirm: 'Delete Match',
+    deleteSuccess: 'Match result deleted successfully',
+    deleteFailed: 'Failed to delete match result',
   },
 
   matchResult: {

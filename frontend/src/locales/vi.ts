@@ -280,6 +280,11 @@ export const vi: Translations = {
     noMatchesYet: 'Chưa có kết quả so khớp nào',
     noMatchesYetDesc: 'Thực hiện so khớp đầu tiên giữa CV của bạn và bản mô tả công việc để tính toán mức độ tương thích kỹ thuật, ngữ nghĩa và kinh nghiệm.',
     launchFirstMatch: 'Bắt đầu so khớp đầu tiên',
+    deleteMatchTitle: 'Xóa kết quả so khớp',
+    deleteMatchMessage: 'Bạn có chắc chắn muốn xóa kết quả so khớp này? Hành động này không thể hoàn tác.',
+    deleteMatchConfirm: 'Xóa kết quả',
+    deleteSuccess: 'Đã xóa kết quả so khớp thành công',
+    deleteFailed: 'Xóa kết quả so khớp thất bại',
   },
 
   matchResult: {

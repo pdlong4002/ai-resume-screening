@@ -36,4 +36,12 @@ export const matchingService = {
     );
     return response.data.result || [];
   },
+
+  /**
+   * Delete a match result by ID
+   * Endpoint: DELETE /api/matches/{id}
+   */
+  deleteMatch: async (id: number | string): Promise<void> => {
+    await apiClient.delete(API_ENDPOINTS.MATCHES.DETAIL(id));
+  },
 };

@@ -11,11 +11,12 @@ import {
   CheckCircle2,
   XCircle,
   Filter,
+  Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { matchingService } from '../services';
 import type { MatchResponse } from '../types';
-import { EmptyState, CardSkeleton } from '../common';
+import { EmptyState, CardSkeleton, ConfirmModal } from '../common';
 import { useLanguageStore } from '../store';
 
 export const MatchHistoryPage: React.FC = () => {
@@ -24,6 +25,8 @@ export const MatchHistoryPage: React.FC = () => {
 
   const [matches, setMatches] = useState<MatchResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [matchToDelete, setMatchToDelete] = useState<MatchResponse | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
@@ -45,6 +48,21 @@ export const MatchHistoryPage: React.FC = () => {
 
     fetchMatches();
   }, []);
+
+  const handleDeleteMatch = async () => {
+    if (!matchToDelete) return;
+    try {
+      setIsDeleting(true);
+      await matchingService.deleteMatch(matchToDelete.id);
+      setMatches((prev) => prev.filter((item) => item.id !== matchToDelete.id));
+      toast.success(t.matchHistory.deleteSuccess);
+      setMatchToDelete(null);
+    } catch (err: any) {
+      toast.error(err.message || t.matchHistory.deleteFailed);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   // Filtered and Sorted list
   const filteredMatches = matches
@@ -213,14 +231,24 @@ export const MatchHistoryPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* CTA */}
-                  <Link
-                    to={`/matches/${m.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-50 hover:bg-[#2e7d52] text-emerald-800 hover:text-white font-bold text-xs rounded-2xl transition-all"
-                  >
-                    <span>{t.matchHistory.viewAnalysis}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  {/* CTA & Actions */}
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={`/matches/${m.id}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-50 hover:bg-[#2e7d52] text-emerald-800 hover:text-white font-bold text-xs rounded-2xl transition-all"
+                    >
+                      <span>{t.matchHistory.viewAnalysis}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+
+                    <button
+                      onClick={() => setMatchToDelete(m)}
+                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                      title={t.common.delete}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -260,6 +288,19 @@ export const MatchHistoryPage: React.FC = () => {
           />
         </div>
       )}
+
+      {/* Delete Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!matchToDelete}
+        title={t.matchHistory.deleteMatchTitle}
+        message={`${t.matchHistory.deleteMatchMessage} (${matchToDelete?.jdTitle || ''})`}
+        confirmText={t.matchHistory.deleteMatchConfirm}
+        cancelText={t.common.cancel}
+        isDanger={true}
+        isLoading={isDeleting}
+        onConfirm={handleDeleteMatch}
+        onCancel={() => setMatchToDelete(null)}
+      />
     </div>
   );
 };

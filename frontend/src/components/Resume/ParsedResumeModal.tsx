@@ -3,6 +3,7 @@ import { X, User, GraduationCap } from 'lucide-react';
 import type { ResumeResponse } from '../../types';
 import { Portal } from '../../common';
 import { useLanguageStore } from '../../store';
+import { formatYearsExperience } from '../../utils';
 
 export interface ParsedResumeModalProps {
   isOpen: boolean;
@@ -111,7 +112,7 @@ export const ParsedResumeModal: React.FC<ParsedResumeModalProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.parsedModal.totalExperience}</span>
-                  <p className="text-sm font-bold text-slate-800">{data?.totalYearsExperience ?? 0} {t.common.years}</p>
+                  <p className="text-sm font-bold text-slate-800">{formatYearsExperience(data?.totalYearsExperience)} {t.common.years}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{t.parsedModal.educationLevel}</span>

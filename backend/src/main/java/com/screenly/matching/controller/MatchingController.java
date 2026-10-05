@@ -62,6 +62,14 @@ public class MatchingController {
         return ResponseEntity.ok(ApiResponse.success(responses));
     }
 
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete match result by ID")
+    public ResponseEntity<ApiResponse<Void>> deleteMatch(@PathVariable("id") Long id) {
+        log.info("REST request to delete match result id={}", id);
+        matchingService.deleteMatch(id);
+        return ResponseEntity.ok(ApiResponse.success("Match result deleted successfully", null));
+    }
+
     @PostMapping("/semantic-search")
     @Operation(summary = "Search similar resumes using Spring AI VectorStore semantic similarity")
     public ResponseEntity<ApiResponse<List<SemanticSearchResultDto>>> searchSimilarResumes(

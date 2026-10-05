@@ -93,7 +93,7 @@ public class StructuredDataValidatorTest {
     }
 
     @Test
-    void validateJdData_BlankTitle_ThrowsAiProcessingError() {
+    void validateJdData_BlankTitle_FallsBackToDefaultTitle() {
         JdStructuredData data = new JdStructuredData(
                 "   ",
                 List.of("Java"),
@@ -105,7 +105,25 @@ public class StructuredDataValidatorTest {
                 null
         );
 
-        AppException ex = assertThrows(AppException.class, () -> validator.validateAndSanitize(data));
-        assertEquals(ErrorCode.AI_PROCESSING_ERROR, ex.getErrorCode());
+        JdStructuredData sanitized = validator.validateAndSanitize(data);
+        assertEquals("Job Position", sanitized.title());
+    }
+
+    @Test
+    void validateResumeData_TotalYearsExperienceRoundedToOneDecimal() {
+        ResumeStructuredData data = new ResumeStructuredData(
+                "John Doe",
+                "john@example.com",
+                Collections.emptyList(),
+                Collections.emptyList(),
+                Collections.emptyList(),
+                new SkillsDto(List.of("Java"), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList()),
+                Collections.emptyList(),
+                0.3333333333333333,
+                "bachelor"
+        );
+
+        ResumeStructuredData sanitized = validator.validateAndSanitize(data);
+        assertEquals(0.3, sanitized.totalYearsExperience());
     }
 }

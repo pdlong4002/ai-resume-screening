@@ -349,4 +349,36 @@ public class MatchingServiceTest {
         assertEquals(1, myMatches.size());
         assertEquals(readyResume.getId(), myMatches.get(0).getResumeId());
     }
+
+    @Test
+    void deleteMatch_Success() {
+        MatchRequest request = MatchRequest.builder()
+                .resumeId(readyResume.getId())
+                .jdId(testJd.getId())
+                .build();
+
+        MatchResponse created = matchingService.matchResumeWithJd(request);
+        assertNotNull(created.getId());
+
+        matchingService.deleteMatch(created.getId());
+
+        assertFalse(matchResultRepository.existsById(created.getId()));
+    }
+
+    @Test
+    void deleteMatch_UnauthorizedCandidate_ThrowsException() {
+        MatchRequest request = MatchRequest.builder()
+                .resumeId(readyResume.getId())
+                .jdId(testJd.getId())
+                .build();
+
+        MatchResponse created = matchingService.matchResumeWithJd(request);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(otherCandidate, null, otherCandidate.getAuthorities())
+        );
+
+        AppException ex = assertThrows(AppException.class, () -> matchingService.deleteMatch(created.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+    }
 }

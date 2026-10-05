@@ -213,6 +213,26 @@ public class MatchingServiceImpl implements MatchingService {
                 .toList();
     }
 
+    @Override
+    @Transactional
+    public void deleteMatch(Long id) {
+        MatchResult matchResult = matchResultRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.MATCH_NOT_FOUND, "Match result not found with id: " + id));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (currentUser.getRole() == Role.CANDIDATE) {
+            Resume resume = resumeRepository.findById(matchResult.getResumeId()).orElse(null);
+            if (resume == null || !resume.getOwnerId().equals(currentUser.getId())) {
+                log.warn("Access denied: Candidate userId={} attempted to delete matchId={} not owned by candidate",
+                        currentUser.getId(), id);
+                throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to delete this match result");
+            }
+        }
+
+        matchResultRepository.delete(matchResult);
+        log.info("Deleted match result id={} by userId={}", id, currentUser.getId());
+    }
+
     private MatchResponse toMatchResponse(MatchResult match, Resume resume, JobDescription jd) {
         MatchBreakdownDto breakdownDto = null;
         if (StringUtils.hasText(match.getBreakdown())) {

@@ -51,7 +51,7 @@ public class StructuredDataValidator {
         }
 
         double totalYears = (data.totalYearsExperience() != null && data.totalYearsExperience() >= 0)
-                ? data.totalYearsExperience() : 0.0;
+                ? Math.round(data.totalYearsExperience() * 10.0) / 10.0 : 0.0;
 
         String highestEdu = normalizeEducationLevel(data.highestEducationLevel());
 
