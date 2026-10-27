@@ -39,6 +39,12 @@ public interface ScreeningService {
     BatchUploadResponse uploadBatchResumes(Long screeningId, List<MultipartFile> files);
 
     /**
+     * Nhập danh sách ứng viên có sẵn từ Kho ứng viên (Talent Pool) vào phiên sàng lọc
+     * và kích hoạt tính điểm so khớp tự động với JD mà không cần upload lại file PDF.
+     */
+    BatchUploadResponse importResumesFromTalentPool(Long screeningId, List<Long> resumeIds);
+
+    /**
      * Lấy danh sách kết quả sàng lọc ứng viên của một phiên screening (phân trang, lọc theo điểm, decision, sắp xếp theo điểm).
      */
     PageResponse<ScreeningItemResponse> getScreeningResults(

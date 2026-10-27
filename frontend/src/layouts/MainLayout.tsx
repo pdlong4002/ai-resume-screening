@@ -4,10 +4,13 @@ import {
   FileText,
   Sparkles,
   History,
-  Users,
   LogOut,
   BrainCircuit,
   User as UserIcon,
+  Briefcase,
+  Database,
+  Layers,
+  Compass,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -63,50 +66,91 @@ export const MainLayout: React.FC = () => {
 
             {/* Navigation Menu */}
             <nav className="space-y-1.5">
-              <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#517a5c]">
-                {t.nav.myPanel}
-              </div>
+              {/* Candidate Navigation (Hidden for Recruiter) */}
+              {!isRecruiterOrAdmin && (
+                <>
+                  <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#517a5c]">
+                    {t.nav.myPanel}
+                  </div>
 
-              <NavLink to="/my-resume" className={navItemClass}>
-                {({ isActive }) => (
-                  <>
-                    <FileText className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>{t.nav.myResumes}</span>
-                  </>
-                )}
-              </NavLink>
+                  <NavLink to="/my-resume" className={navItemClass}>
+                    {({ isActive }) => (
+                      <>
+                        <FileText className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.myResumes}</span>
+                      </>
+                    )}
+                  </NavLink>
 
-              <NavLink to="/new-match" className={navItemClass}>
-                {({ isActive }) => (
-                  <>
-                    <Sparkles className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>{t.nav.newMatch}</span>
-                  </>
-                )}
-              </NavLink>
+                  <NavLink to="/explore-jobs" className={navItemClass}>
+                    {({ isActive }) => (
+                      <>
+                        <Compass className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.exploreJobs}</span>
+                      </>
+                    )}
+                  </NavLink>
 
-              <NavLink to="/history" className={navItemClass}>
-                {({ isActive }) => (
-                  <>
-                    <History className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>{t.nav.matchHistory}</span>
-                  </>
-                )}
-              </NavLink>
+                  <NavLink to="/new-match" className={navItemClass}>
+                    {({ isActive }) => (
+                      <>
+                        <Sparkles className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.newMatch}</span>
+                      </>
+                    )}
+                  </NavLink>
+
+                  <NavLink to="/history" className={navItemClass}>
+                    {({ isActive }) => (
+                      <>
+                        <History className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.matchHistory}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </>
+              )}
 
               {/* Recruiter Navigation */}
               {isRecruiterOrAdmin && (
                 <>
-                  <div className="px-2.5 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#517a5c]">
+                  <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#517a5c]">
                     {t.nav.recruiter}
                   </div>
 
                   <NavLink to="/screenings" className={navItemClass}>
                     {({ isActive }) => (
-                  <>
-                    <Users className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
-                    <span>{t.nav.batchScreenings}</span>
-                  </>
+                      <>
+                        <Layers className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.batchScreenings}</span>
+                      </>
+                    )}
+                  </NavLink>
+
+                  <NavLink to="/talent-pool" className={navItemClass}>
+                    {({ isActive }) => (
+                      <>
+                        <Database className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.talentPool}</span>
+                      </>
+                    )}
+                  </NavLink>
+
+                  <NavLink to="/jobs" className={navItemClass}>
+                    {({ isActive }) => (
+                      <>
+                        <Briefcase className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.jobOpenings}</span>
+                      </>
+                    )}
+                  </NavLink>
+
+                  <NavLink to="/explore-jobs" className={navItemClass}>
+                    {({ isActive }) => (
+                      <>
+                        <Compass className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                        <span>{t.nav.exploreJobs}</span>
+                      </>
                     )}
                   </NavLink>
                 </>

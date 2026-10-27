@@ -101,6 +101,12 @@ screenly:
     model: ${LLM_MODEL:gemini-1.5-flash}
     embedding-model: ${EMBEDDING_MODEL:text-embedding-004}
     embedding-dim: ${EMBEDDING_DIM:768}
+    retry:
+      max-attempts: ${LLM_RETRY_MAX_ATTEMPTS:3}
+      initial-delay-ms: ${LLM_RETRY_INITIAL_DELAY_MS:1000}
+      multiplier: ${LLM_RETRY_MULTIPLIER:2.0}
+      max-delay-ms: ${LLM_RETRY_MAX_DELAY_MS:8000}
+      jitter: ${LLM_RETRY_JITTER:true}
   storage:
     upload-dir: ${STORAGE_UPLOAD_DIR:./uploads/resumes}
   cache:

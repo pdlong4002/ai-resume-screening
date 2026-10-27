@@ -14,11 +14,13 @@ import {
   FileCheck2,
   XCircle,
   RefreshCw,
+  Eye,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { screeningService } from '../services';
 import type { ScreeningResponse } from '../types';
 import { ConfirmModal, EmptyState, Skeleton } from '../common';
+import { JobDescriptionModal } from '../components/JD';
 import { useLanguageStore } from '../store';
 
 export const ScreeningsPage: React.FC = () => {
@@ -33,6 +35,9 @@ export const ScreeningsPage: React.FC = () => {
   // Delete modal state
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Job Description Modal state
+  const [selectedJdId, setSelectedJdId] = useState<number | null>(null);
 
   const fetchScreenings = async () => {
     setLoading(true);
@@ -318,6 +323,20 @@ export const ScreeningsPage: React.FC = () => {
                     <div className="flex items-center gap-2 text-xs text-slate-500">
                       <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                       <span className="truncate">JD: {s.jdTitle}</span>
+                      {s.jdId && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedJdId(s.jdId);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-[#174726] border border-slate-200 hover:border-emerald-200 transition-colors cursor-pointer"
+                          title={t.jdModal.quickView}
+                        >
+                          <Eye className="w-2.5 h-2.5 text-[#1d522e]" />
+                          <span>{t.jdModal.quickView}</span>
+                        </button>
+                      )}
                     </div>
 
                     {/* Candidate Metrics Pills */}
@@ -399,6 +418,13 @@ export const ScreeningsPage: React.FC = () => {
         isLoading={isDeleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+      />
+
+      {/* Job Description Modal */}
+      <JobDescriptionModal
+        isOpen={selectedJdId !== null}
+        onClose={() => setSelectedJdId(null)}
+        jdId={selectedJdId}
       />
     </div>
   );

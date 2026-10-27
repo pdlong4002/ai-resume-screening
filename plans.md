@@ -15,7 +15,7 @@
 - [ ] **Phase 4:** Matching Engine — Thuật toán tính điểm 4 thành phần & Giải thích (M1.4)
 - [ ] **Phase 5:** Giao diện Ứng viên (Candidate Experience UI) (M1.5)
 - [ ] **Phase 6:** Phân hệ Tuyển dụng — Batch Screening & Xếp hạng CV (M2)
-- [ ] **Phase 7:** Redis Caching, Rate Limiting & Tối ưu hiệu năng (M3.1)
+- [X] **Phase 7:** Redis Caching, Rate Limiting & Tối ưu hiệu năng (M3.1)
 - [ ] **Phase 8:** Bảo mật chuyên sâu, Audit Log & Kiểm thử tự động (M3.2)
 - [ ] **Phase 9:** DevOps, CI/CD, Triển khai & Đo lường số liệu CV (M3.3)
 
@@ -221,9 +221,9 @@
   - [x] Xây dựng bộ đếm giới hạn tần suất gọi API (Token Bucket hoặc Sliding Window) lưu trong Redis.
   - [x] Áp dụng Rate Limit cho các endpoint tiêu tốn tài nguyên và chi phí AI (`POST /api/resumes`, `POST /api/jds`, `POST /api/matches`, `POST /api/screenings/*/resumes`).
   - [x] Trả về mã lỗi HTTP 429 Too Many Requests khi vượt hạn mức.
-- [ ] **7.3. Tối ưu Async Worker & Retry Backoff:**
-  - [ ] Cơ chế Retry có Exponential Backoff cho các lỗi mạng tạm thời hoặc mã lỗi 429/5xx từ nhà cung cấp LLM.
-  - [ ] Đảm bảo tính Idempotent: Chạy lại task không sinh dữ liệu trùng lặp.
+- [X] **7.3. Tối ưu Async Worker & Retry Backoff:**
+  - [X] Cơ chế Retry có Exponential Backoff cho các lỗi mạng tạm thời hoặc mã lỗi 429/5xx từ nhà cung cấp LLM.
+  - [X] Đảm bảo tính Idempotent: Chạy lại task không sinh dữ liệu trùng lặp.
 
 ---
 

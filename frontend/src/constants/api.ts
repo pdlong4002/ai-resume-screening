@@ -20,7 +20,13 @@ export const API_ENDPOINTS = {
   JDS: {
     BASE: '/jds',
     SAMPLES: '/jds/samples',
+    EXPLORE: '/jds/explore',
+    MY_APPLICATIONS: '/jds/my-applications',
     DETAIL: (id: number | string) => `/jds/${id}`,
+    STATUS: (id: number | string) => `/jds/${id}/status`,
+    APPLY: (id: number | string) => `/jds/${id}/apply`,
+    APPLICATIONS: (id: number | string) => `/jds/${id}/applications`,
+    APPLICATION_DELETE: (applicationId: number | string) => `/jds/applications/${applicationId}`,
   },
   MATCHES: {
     BASE: '/matches',
@@ -37,6 +43,7 @@ export const API_ENDPOINTS = {
     RESUMES: (id: number | string) => `/screenings/${id}/resumes`,
     RESULTS: (id: number | string) => `/screenings/${id}/results`,
     ITEM: (id: number | string, itemId: number | string) => `/screenings/${id}/items/${itemId}`,
+    IMPORT: (id: number | string) => `/screenings/${id}/import-resumes`,
     EXPORT: (id: number | string) => `/screenings/${id}/export.csv`,
   },
 } as const;

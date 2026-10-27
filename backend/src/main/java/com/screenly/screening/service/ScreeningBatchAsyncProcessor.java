@@ -50,26 +50,50 @@ public class ScreeningBatchAsyncProcessor {
                 Long resumeId = resumeIds.get(i);
                 log.info("Batch [{}/{}]: Processing resumeId={}", i + 1, resumeIds.size(), resumeId);
 
-                try {
-                    // 1. Phân tích nội dung và vector embeddings
-                    resumeAsyncListener.processResumeDirect(resumeId, null);
+                boolean itemSuccess = false;
+                int itemAttempts = 0;
+                int maxItemAttempts = 2;
 
-                    // 2. Kiểm tra nếu resume đã READY thì thực hiện matching với JD
-                    Resume resume = resumeRepository.findById(resumeId).orElse(null);
-                    if (resume != null && resume.getStatus() == ResumeStatus.READY) {
-                        matchingService.matchResumeWithJdInternal(resumeId, jdId);
-                        successCount++;
-                        log.info("Batch [{}/{}]: Successfully matched resumeId={} with jdId={}",
-                                i + 1, resumeIds.size(), resumeId, jdId);
-                    } else {
-                        failedCount++;
-                        log.warn("Batch [{}/{}]: ResumeId={} did not reach READY status (current: {})",
-                                i + 1, resumeIds.size(), resumeId, resume != null ? resume.getStatus() : "null");
+                while (!itemSuccess && itemAttempts < maxItemAttempts) {
+                    itemAttempts++;
+                    try {
+                        // 1. Phân tích nội dung và vector embeddings (Idempotent: chỉ chạy trích xuất nếu chưa READY)
+                        Resume resume = resumeRepository.findById(resumeId).orElse(null);
+                        if (resume != null && resume.getStatus() != ResumeStatus.READY) {
+                            resumeAsyncListener.processResumeDirect(resumeId, null);
+                            resume = resumeRepository.findById(resumeId).orElse(null);
+                        }
+
+                        // 2. Kiểm tra nếu resume đã READY thì thực hiện matching với JD (Idempotent qua MatchingService)
+                        if (resume != null && resume.getStatus() == ResumeStatus.READY) {
+                            matchingService.matchResumeWithJdInternal(resumeId, jdId);
+                            successCount++;
+                            itemSuccess = true;
+                            log.info("Batch [{}/{}]: Successfully matched resumeId={} with jdId={}",
+                                    i + 1, resumeIds.size(), resumeId, jdId);
+                        } else {
+                            log.warn("Batch [{}/{}]: ResumeId={} did not reach READY status (current: {}, attempt {}/{})",
+                                    i + 1, resumeIds.size(), resumeId, resume != null ? resume.getStatus() : "null", itemAttempts, maxItemAttempts);
+                            if (itemAttempts >= maxItemAttempts) {
+                                failedCount++;
+                            }
+                        }
+                    } catch (Exception itemEx) {
+                        log.warn("Batch [{}/{}]: Attempt {} failed for resumeId={}: {}",
+                                i + 1, resumeIds.size(), itemAttempts, resumeId, itemEx.getMessage());
+                        if (itemAttempts < maxItemAttempts) {
+                            try {
+                                Thread.sleep(1500L * itemAttempts);
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                break;
+                            }
+                        } else {
+                            failedCount++;
+                            log.error("Batch [{}/{}]: Exhausted all attempts for resumeId={}: {}",
+                                    i + 1, resumeIds.size(), resumeId, itemEx.getMessage(), itemEx);
+                        }
                     }
-                } catch (Exception itemEx) {
-                    failedCount++;
-                    log.error("Batch [{}/{}]: Error processing resumeId={}: {}",
-                            i + 1, resumeIds.size(), resumeId, itemEx.getMessage(), itemEx);
                 }
             }
 

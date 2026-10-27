@@ -23,6 +23,7 @@ import {
   Maximize2,
   GraduationCap,
   Code2,
+  Eye,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -41,7 +42,9 @@ import {
   AiExplanationCard,
 } from '../components/Match';
 import { ParsedResumeModal } from '../components/Resume';
+import { JobDescriptionModal } from '../components/JD';
 import { ScreeningAnalyticsCard } from '../components/Analytics';
+import { ImportTalentModal } from '../components/Screening';
 
 import { useLanguageStore } from '../store';
 
@@ -95,6 +98,13 @@ export const ScreeningDetailPage: React.FC = () => {
 
   // Fullscreen Resume Modal state
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
+
+  // Job Description Modal state
+  const [isJdModalOpen, setIsJdModalOpen] = useState(false);
+
+  // Import from Talent Pool Modal state
+  const [isImportTalentModalOpen, setIsImportTalentModalOpen] = useState(false);
+  const existingResumeIds = useMemo(() => items.map((i) => i.resumeId), [items]);
 
   // Fetch Screening info
   const fetchScreeningInfo = useCallback(async () => {
@@ -183,6 +193,22 @@ export const ScreeningDetailPage: React.FC = () => {
 
     return () => clearInterval(interval);
   }, [activeTaskId, fetchScreeningInfo, fetchResults]);
+
+  // Auto-refresh candidate list if any item is still waiting for match score calculation
+  useEffect(() => {
+    if (activeTaskId) return; // Handled by active task polling
+    const hasUnscored = items.some(
+      (item) => (item.score === null || item.score === undefined) && item.resumeStatus !== 'FAILED'
+    );
+    if (!hasUnscored || items.length === 0) return;
+
+    const timer = setTimeout(() => {
+      fetchResults();
+      fetchScreeningInfo();
+    }, 3500);
+
+    return () => clearTimeout(timer);
+  }, [items, activeTaskId, fetchResults, fetchScreeningInfo]);
 
   // Filter items in memory by candidate name search
   const displayedItems = useMemo(() => {
@@ -401,10 +427,24 @@ export const ScreeningDetailPage: React.FC = () => {
               )}
             </div>
 
-            <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
-              <Briefcase className="w-3.5 h-3.5 text-slate-400" />
-              <span>{t.matchResult.targetJd}: <strong>{screening?.jdTitle}</strong></span>
-            </p>
+            <div className="flex items-center gap-2 flex-wrap mt-0.5">
+              <p className="text-xs text-slate-500 flex items-center gap-1.5">
+                <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>{t.matchResult.targetJd}: <strong>{screening?.jdTitle}</strong></span>
+              </p>
+
+              {screening?.jdId && (
+                <button
+                  type="button"
+                  onClick={() => setIsJdModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-200 transition-colors cursor-pointer shadow-2xs"
+                  title={t.jdModal.quickView}
+                >
+                  <Eye className="w-3 h-3 text-[#1d522e]" />
+                  <span>{t.jdModal.quickView}</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -419,6 +459,26 @@ export const ScreeningDetailPage: React.FC = () => {
             className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
+          </button>
+
+          {screening?.jdId && (
+            <button
+              type="button"
+              onClick={() => setIsJdModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-full shadow-2xs transition-all cursor-pointer"
+            >
+              <Briefcase className="w-4 h-4 text-[#1d522e]" />
+              <span>{t.jdModal.viewJdBtn}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsImportTalentModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1d522e] hover:bg-[#174726] text-white text-xs font-bold rounded-full shadow-2xs transition-all cursor-pointer"
+          >
+            <Users className="w-4 h-4" />
+            <span>{t.screeningDetail.importFromTalentPool}</span>
           </button>
 
           <button
@@ -480,6 +540,25 @@ export const ScreeningDetailPage: React.FC = () => {
           <p className="text-xs text-slate-500 leading-relaxed">
             {t.screeningDetail.uploadBatchDesc}
           </p>
+
+          {/* Quick Talent Pool shortcut */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100/80 text-xs text-[#174726]">
+            <div className="flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-[#1d522e] shrink-0" />
+              <span>{t.importTalent.modalSubtitle}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setShowUploadZone(false);
+                setIsImportTalentModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100/60 border border-emerald-200 text-[#174726] font-bold text-xs shrink-0 transition-colors shadow-2xs cursor-pointer"
+            >
+              <span>{t.screeningDetail.importFromTalentPool}</span>
+              <Users className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
           {/* Dropzone container */}
           <div className="relative border-2 border-dashed border-slate-200 hover:border-[#1d522e] rounded-2xl p-6 text-center transition-colors bg-slate-50/50">
@@ -817,8 +896,13 @@ export const ScreeningDetailPage: React.FC = () => {
                           >
                             {score} / 100
                           </span>
+                        ) : candidate.resumeStatus === 'FAILED' ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-600 border border-rose-200">
+                            {t.screening.rejected}
+                          </span>
                         ) : (
-                          <span className="text-[11px] text-slate-400 italic">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/80">
+                            <Loader2 className="w-3 h-3 animate-spin text-amber-600" />
                             {t.common.loading}
                           </span>
                         )}
@@ -836,9 +920,14 @@ export const ScreeningDetailPage: React.FC = () => {
                                 {skill}
                               </span>
                             ))
-                          ) : (
+                          ) : score !== undefined && score !== null ? (
                             <span className="text-[11px] text-slate-400 italic">
                               {t.common.none}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-amber-600/80 italic flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                              {t.common.loading}
                             </span>
                           )}
                           {(candidate.matchedSkills?.length || 0) > 3 && (
@@ -1449,6 +1538,29 @@ export const ScreeningDetailPage: React.FC = () => {
         isOpen={isResumeModalOpen}
         resume={resumeModalData}
         onClose={() => setIsResumeModalOpen(false)}
+      />
+
+      {/* Job Description Modal */}
+      <JobDescriptionModal
+        isOpen={isJdModalOpen}
+        onClose={() => setIsJdModalOpen(false)}
+        jdId={screening?.jdId}
+      />
+
+      {/* Import from Talent Pool Modal */}
+      <ImportTalentModal
+        isOpen={isImportTalentModalOpen}
+        onClose={() => setIsImportTalentModalOpen(false)}
+        screeningId={screeningId}
+        existingResumeIds={existingResumeIds}
+        onSuccess={(batchTaskId) => {
+          if (batchTaskId) {
+            setActiveTaskId(batchTaskId);
+            setIsUploading(true);
+          }
+          fetchScreeningInfo();
+          fetchResults();
+        }}
       />
     </div>
   );

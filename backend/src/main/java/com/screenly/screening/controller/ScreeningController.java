@@ -4,6 +4,7 @@ import com.screenly.common.dto.ApiResponse;
 import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.common.dto.PageResponse;
 import com.screenly.screening.dto.request.CreateScreeningRequest;
+import com.screenly.screening.dto.request.ImportTalentRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchUploadResponse;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
@@ -72,6 +73,18 @@ public class ScreeningController {
         BatchUploadResponse response = screeningService.uploadBatchResumes(id, files);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.success("Batch upload accepted and queued for processing", response));
+    }
+
+    @PostMapping("/{id}/import-resumes")
+    @Operation(summary = "Nhập danh sách ứng viên từ Kho ứng viên vào phiên sàng lọc để tính điểm so khớp")
+    public ResponseEntity<ApiResponse<BatchUploadResponse>> importResumes(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody ImportTalentRequest request) {
+        log.info("REST request to import {} resumes into screening id={}",
+                request.getResumeIds() != null ? request.getResumeIds().size() : 0, id);
+        BatchUploadResponse response = screeningService.importResumesFromTalentPool(id, request.getResumeIds());
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(ApiResponse.success("Resumes imported and queued for matching", response));
     }
 
     @GetMapping("/{id}/results")

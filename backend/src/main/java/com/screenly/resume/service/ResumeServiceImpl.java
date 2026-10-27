@@ -22,6 +22,7 @@ import com.screenly.task.enums.TaskType;
 import com.screenly.task.service.TaskTrackingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -70,8 +71,22 @@ public class ResumeServiceImpl implements ResumeService {
         // 4. Tạo tác vụ nền tracking tiến trình
         ProcessingTask task = taskTrackingService.createTask(TaskType.PARSE_RESUME, resume.getId(), currentUser.getId());
 
-        // 5. Kích hoạt xử lý bất đồng bộ (Tika extract + LLM parse + VectorStore indexing)
-        resumeAsyncListener.processResume(resume.getId(), task.getId());
+        Long resumeId = resume.getId();
+        Long taskId = task.getId();
+
+        // 5. Kích hoạt xử lý bất đồng bộ sau khi commit transaction đảm bảo DB đã lưu dữ liệu hoàn tất
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            resumeAsyncListener.processResume(resumeId, taskId);
+                        }
+                    }
+            );
+        } else {
+            resumeAsyncListener.processResume(resumeId, taskId);
+        }
 
         return ResumeUploadResponse.builder()
                 .resumeId(resume.getId())
@@ -92,14 +107,27 @@ public class ResumeServiceImpl implements ResumeService {
     @Override
     @Transactional(readOnly = true)
     public ResumeResponse getResumeById(Long id) {
-        Resume resume = getResumeAndCheckOwnership(id);
+        Resume resume = getResumeAndCheckViewPermission(id);
         return toResumeResponse(resume);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public org.springframework.core.io.Resource getResumeResource(Long id) {
+        Resume resume = getResumeAndCheckViewPermission(id);
+        return fileStorage.loadAsResource(resume.getStorageKey());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Resume getResumeEntity(Long id) {
+        return getResumeAndCheckViewPermission(id);
     }
 
     @Override
     @Transactional
     public void deleteResume(Long id) {
-        Resume resume = getResumeAndCheckOwnership(id);
+        Resume resume = getResumeAndCheckDeletePermission(id);
 
         // 1. Xóa file vật lý trên đĩa
         fileStorage.delete(resume.getStorageKey());
@@ -115,14 +143,93 @@ public class ResumeServiceImpl implements ResumeService {
         log.info("Deleted resume successfully: id={}", id);
     }
 
-    private Resume getResumeAndCheckOwnership(Long id) {
+    @Override
+    @Transactional(readOnly = true)
+    public List<ResumeResponse> searchTalentPool(String query, String skill, Integer minYears) {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        List<Resume> allResumes = currentUser.getRole() == Role.ADMIN
+                ? resumeRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
+                : resumeRepository.findByOwnerIdOrderByCreatedAtDesc(currentUser.getId());
+
+        if (StringUtils.hasText(query)) {
+            // Thực hiện Semantic Search qua Redis VectorStore
+            List<com.screenly.matching.dto.response.SemanticSearchResultDto> semanticResults =
+                    vectorStoreService.searchSimilar(query.trim(), 50, 0.2);
+
+            java.util.Map<Long, Double> scoreMap = semanticResults.stream()
+                    .filter(r -> r.getResumeId() != null)
+                    .collect(java.util.stream.Collectors.toMap(
+                            com.screenly.matching.dto.response.SemanticSearchResultDto::getResumeId,
+                            com.screenly.matching.dto.response.SemanticSearchResultDto::getSimilarityScore,
+                            Math::max
+                    ));
+
+            List<ResumeResponse> matched = allResumes.stream()
+                    .filter(r -> scoreMap.containsKey(r.getId()))
+                    .sorted((r1, r2) -> Double.compare(scoreMap.get(r2.getId()), scoreMap.get(r1.getId())))
+                    .map(this::toResumeResponse)
+                    .toList();
+
+            return filterBySkillAndYears(matched, skill, minYears);
+        }
+
+        List<ResumeResponse> mapped = allResumes.stream().map(this::toResumeResponse).toList();
+        return filterBySkillAndYears(mapped, skill, minYears);
+    }
+
+    private List<ResumeResponse> filterBySkillAndYears(List<ResumeResponse> list, String skill, Integer minYears) {
+        return list.stream()
+                .filter(r -> {
+                    if (minYears != null && minYears > 0) {
+                        Double exp = r.getParsedData() != null ? r.getParsedData().totalYearsExperience() : null;
+                        if (exp == null || exp < minYears) {
+                            return false;
+                        }
+                    }
+                    if (StringUtils.hasText(skill)) {
+                        String target = skill.trim().toLowerCase();
+                        if (r.getParsedData() == null || r.getParsedData().skills() == null) {
+                            return false;
+                        }
+                        var skills = r.getParsedData().skills();
+                        boolean hasSkill = false;
+                        if (skills.languages() != null && skills.languages().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
+                        if (skills.frameworks() != null && skills.frameworks().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
+                        if (skills.databases() != null && skills.databases().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
+                        if (skills.cloud() != null && skills.cloud().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
+                        if (skills.tools() != null && skills.tools().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
+                        if (skills.other() != null && skills.other().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
+                        return hasSkill;
+                    }
+                    return true;
+                })
+                .toList();
+    }
+
+    private Resume getResumeAndCheckViewPermission(Long id) {
         Resume resume = resumeRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + id));
 
         User currentUser = securityUtils.getAuthenticatedUser();
-        if (!resume.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
-            log.warn("Access denied for resume {}: requested by user {}", id, currentUser.getId());
-            throw new AppException(ErrorCode.UNAUTHORIZED);
+        boolean isOwner = java.util.Objects.equals(resume.getOwnerId(), currentUser.getId());
+        boolean isRecruiterOrAdmin = currentUser.getRole() == Role.RECRUITER || currentUser.getRole() == Role.ADMIN;
+
+        if (!isOwner && !isRecruiterOrAdmin) {
+            log.warn("Access denied for viewing resume {}: requested by user {}", id, currentUser.getId());
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xem thông tin hồ sơ này");
+        }
+
+        return resume;
+    }
+
+    private Resume getResumeAndCheckDeletePermission(Long id) {
+        Resume resume = resumeRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + id));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!java.util.Objects.equals(resume.getOwnerId(), currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            log.warn("Access denied for deleting resume {}: requested by user {}", id, currentUser.getId());
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xóa hồ sơ này");
         }
 
         return resume;

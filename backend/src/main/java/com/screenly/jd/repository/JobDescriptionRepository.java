@@ -16,4 +16,8 @@ public interface JobDescriptionRepository extends JpaRepository<JobDescription, 
     List<JobDescription> findBySourceType(JdSourceType sourceType);
 
     Optional<JobDescription> findByIdAndOwnerId(Long id, Long ownerId);
+
+    List<JobDescription> findByStatusOrderByCreatedAtDesc(com.screenly.jd.enums.JdStatus status);
+
+    List<JobDescription> findAllByOrderByCreatedAtDesc();
 }

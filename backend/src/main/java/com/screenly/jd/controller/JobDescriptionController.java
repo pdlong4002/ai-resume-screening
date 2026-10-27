@@ -52,4 +52,61 @@ public class JobDescriptionController {
         List<JdResponse> response = jdService.getMyJobDescriptions();
         return ResponseEntity.ok(ApiResponse.success(response));
     }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a Job Description created by currently authenticated user")
+    public ResponseEntity<ApiResponse<Void>> deleteJobDescription(@PathVariable("id") Long id) {
+        jdService.deleteJobDescription(id);
+        return ResponseEntity.ok(ApiResponse.success("Job description deleted successfully", null));
+    }
+
+    @GetMapping("/explore")
+    @Operation(summary = "Explore active job descriptions (accessible to candidates and recruiters)")
+    public ResponseEntity<ApiResponse<List<JdResponse>>> getExploreJobs(
+            @RequestParam(value = "keyword", required = false) String keyword) {
+        List<JdResponse> response = jdService.getExploreJobs(keyword);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Update JD hiring status (OPEN / CLOSED)")
+    public ResponseEntity<ApiResponse<JdResponse>> updateJdStatus(
+            @PathVariable("id") Long id,
+            @RequestBody @jakarta.validation.Valid com.screenly.jd.dto.request.JdStatusUpdateRequest request) {
+        JdResponse response = jdService.updateJdStatus(id, request.getStatus());
+        return ResponseEntity.ok(ApiResponse.success("Trạng thái tuyển dụng đã được cập nhật thành công", response));
+    }
+
+    @PostMapping("/{id}/apply")
+    @Operation(summary = "Apply to a job description with candidate resume")
+    public ResponseEntity<ApiResponse<com.screenly.jd.dto.response.JobApplicationResponse>> applyToJob(
+            @PathVariable("id") Long id,
+            @RequestBody @jakarta.validation.Valid com.screenly.jd.dto.request.JdApplyRequest request) {
+        com.screenly.jd.dto.response.JobApplicationResponse response = jdService.applyToJob(id, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Hồ sơ ứng tuyển đã được gửi thành công!", response));
+    }
+
+    @GetMapping("/{id}/applications")
+    @Operation(summary = "Get list of candidate applications for a specific JD (Recruiter/Admin)")
+    public ResponseEntity<ApiResponse<List<com.screenly.jd.dto.response.JobApplicationResponse>>> getJdApplications(
+            @PathVariable("id") Long id) {
+        List<com.screenly.jd.dto.response.JobApplicationResponse> response = jdService.getJdApplications(id);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/my-applications")
+    @Operation(summary = "Get list of jobs applied by current candidate")
+    public ResponseEntity<ApiResponse<List<com.screenly.jd.dto.response.JobApplicationResponse>>> getMyApplications() {
+        List<com.screenly.jd.dto.response.JobApplicationResponse> response = jdService.getMyApplications();
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @DeleteMapping("/applications/{applicationId}")
+    @Operation(summary = "Delete / remove candidate application (Recruiter JD owner, Candidate or Admin)")
+    public ResponseEntity<ApiResponse<Void>> deleteJobApplication(
+            @PathVariable("applicationId") Long applicationId) {
+        jdService.deleteJobApplication(applicationId);
+        return ResponseEntity.ok(ApiResponse.success("Hồ sơ ứng tuyển đã được xóa thành công", null));
+    }
 }

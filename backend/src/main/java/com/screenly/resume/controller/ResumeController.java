@@ -41,11 +41,34 @@ public class ResumeController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    @GetMapping("/talent-pool")
+    @Operation(summary = "Search recruiter's candidate talent pool with optional AI semantic query, skill and minYears filters")
+    public ResponseEntity<ApiResponse<List<ResumeResponse>>> getTalentPool(
+            @RequestParam(value = "query", required = false) String query,
+            @RequestParam(value = "skill", required = false) String skill,
+            @RequestParam(value = "minYears", required = false) Integer minYears) {
+        List<ResumeResponse> response = resumeService.searchTalentPool(query, skill, minYears);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get detailed information and extracted data of a specific resume")
     public ResponseEntity<ApiResponse<ResumeResponse>> getResumeById(@PathVariable("id") Long id) {
         ResumeResponse response = resumeService.getResumeById(id);
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/{id}/file")
+    @Operation(summary = "Download or stream the original uploaded resume file (PDF/DOCX)")
+    public ResponseEntity<org.springframework.core.io.Resource> getResumeFile(@PathVariable("id") Long id) {
+        ResumeResponse resume = resumeService.getResumeById(id);
+        org.springframework.core.io.Resource resource = resumeService.getResumeResource(id);
+
+        String contentType = resume.getContentType() != null ? resume.getContentType() : "application/pdf";
+        return ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType(contentType))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resume.getOriginalFilename() + "\"")
+                .body(resource);
     }
 
     @DeleteMapping("/{id}")

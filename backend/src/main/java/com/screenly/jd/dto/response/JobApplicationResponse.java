@@ -1,0 +1,31 @@
+package com.screenly.jd.dto.response;
+
+import com.screenly.jd.enums.JobApplicationStatus;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class JobApplicationResponse {
+    private Long id;
+    private Long jdId;
+    private String jdTitle;
+    private Long candidateId;
+    private String candidateName;
+    private String candidateEmail;
+    private Long resumeId;
+    private String resumeFilename;
+    private Integer resumeExperienceYears;
+    private String resumeEducationLevel;
+    private List<String> resumeSkills;
+    private String note;
+    private JobApplicationStatus status;
+    private Instant createdAt;
+}

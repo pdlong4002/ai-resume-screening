@@ -43,6 +43,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -187,20 +189,21 @@ public class ScreeningServiceImpl implements ScreeningService {
                         .status(ResumeStatus.UPLOADED)
                         .build();
 
-                resume = resumeRepository.save(resume);
+                Resume savedResume = resumeRepository.save(resume);
 
-                // 4. Create ScreeningItem linking screening and resume
-                ScreeningItem screeningItem = ScreeningItem.builder()
-                        .screeningId(screening.getId())
-                        .resumeId(resume.getId())
-                        .decision(ScreeningDecision.PENDING)
-                        .build();
+                // 4. Create or reuse ScreeningItem linking screening and resume (Idempotency)
+                ScreeningItem screeningItem = screeningItemRepository.findByScreeningIdAndResumeId(screening.getId(), savedResume.getId())
+                        .orElseGet(() -> ScreeningItem.builder()
+                                .screeningId(screening.getId())
+                                .resumeId(savedResume.getId())
+                                .decision(ScreeningDecision.PENDING)
+                                .build());
 
                 screeningItemRepository.save(screeningItem);
 
-                acceptedResumeIds.add(resume.getId());
+                acceptedResumeIds.add(savedResume.getId());
                 itemResults.add(BatchResumeItemDto.builder()
-                        .resumeId(resume.getId())
+                        .resumeId(savedResume.getId())
                         .originalFilename(originalFilename)
                         .status(ResumeStatus.UPLOADED)
                         .build());
@@ -225,13 +228,31 @@ public class ScreeningServiceImpl implements ScreeningService {
             );
             batchTaskId = task.getId();
 
-            // Kích hoạt worker bất đồng bộ để phân tích và matching từng hồ sơ
-            screeningBatchAsyncProcessor.processBatch(
-                    screening.getId(),
-                    screening.getJdId(),
-                    acceptedResumeIds,
-                    batchTaskId
-            );
+            Long finalScreeningId = screening.getId();
+            Long finalJdId = screening.getJdId();
+            Long finalBatchTaskId = batchTaskId;
+
+            // Kích hoạt worker bất đồng bộ sau khi commit transaction đảm bảo DB đã lưu dữ liệu hoàn tất
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        screeningBatchAsyncProcessor.processBatch(
+                                finalScreeningId,
+                                finalJdId,
+                                acceptedResumeIds,
+                                finalBatchTaskId
+                        );
+                    }
+                });
+            } else {
+                screeningBatchAsyncProcessor.processBatch(
+                        finalScreeningId,
+                        finalJdId,
+                        acceptedResumeIds,
+                        finalBatchTaskId
+                );
+            }
         }
 
         int acceptedCount = acceptedResumeIds.size();
@@ -243,6 +264,119 @@ public class ScreeningServiceImpl implements ScreeningService {
         return BatchUploadResponse.builder()
                 .screeningId(screening.getId())
                 .totalSubmitted(files.size())
+                .acceptedFiles(acceptedCount)
+                .failedFiles(failedCount)
+                .batchTaskId(batchTaskId)
+                .items(itemResults)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public BatchUploadResponse importResumesFromTalentPool(Long screeningId, List<Long> resumeIds) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+        User currentUser = securityUtils.getAuthenticatedUser();
+
+        if (resumeIds == null || resumeIds.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "At least one resume must be selected");
+        }
+
+        List<Resume> resumes = resumeRepository.findAllById(resumeIds);
+        Map<Long, Resume> resumeMap = resumes.stream()
+                .collect(Collectors.toMap(Resume::getId, Function.identity()));
+
+        List<BatchResumeItemDto> itemResults = new ArrayList<>();
+        List<Long> acceptedResumeIds = new ArrayList<>();
+
+        for (Long resumeId : resumeIds) {
+            Resume resume = resumeMap.get(resumeId);
+            if (resume == null) {
+                log.warn("Resume id={} not found during talent pool import", resumeId);
+                itemResults.add(BatchResumeItemDto.builder()
+                        .resumeId(resumeId)
+                        .originalFilename("Unknown")
+                        .status(ResumeStatus.FAILED)
+                        .errorMessage("Resume not found with id: " + resumeId)
+                        .build());
+                continue;
+            }
+
+            if (!resume.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+                log.warn("Access denied for user {} to import resume {}", currentUser.getId(), resumeId);
+                itemResults.add(BatchResumeItemDto.builder()
+                        .resumeId(resumeId)
+                        .originalFilename(resume.getOriginalFilename())
+                        .status(ResumeStatus.FAILED)
+                        .errorMessage("Unauthorized access to resume")
+                        .build());
+                continue;
+            }
+
+            // Create or reuse ScreeningItem linking screening and resume (Idempotent)
+            ScreeningItem screeningItem = screeningItemRepository.findByScreeningIdAndResumeId(screening.getId(), resume.getId())
+                    .orElseGet(() -> ScreeningItem.builder()
+                            .screeningId(screening.getId())
+                            .resumeId(resume.getId())
+                            .decision(ScreeningDecision.PENDING)
+                            .build());
+
+            screeningItemRepository.save(screeningItem);
+            acceptedResumeIds.add(resume.getId());
+
+            itemResults.add(BatchResumeItemDto.builder()
+                    .resumeId(resume.getId())
+                    .originalFilename(resume.getOriginalFilename())
+                    .status(resume.getStatus())
+                    .build());
+        }
+
+        Long batchTaskId = null;
+        if (!acceptedResumeIds.isEmpty()) {
+            screening.setStatus(ScreeningStatus.PENDING);
+            screeningRepository.save(screening);
+
+            ProcessingTask task = taskTrackingService.createTask(
+                    TaskType.SCREENING_BATCH,
+                    screening.getId(),
+                    currentUser.getId()
+            );
+            batchTaskId = task.getId();
+
+            Long finalScreeningId = screening.getId();
+            Long finalJdId = screening.getJdId();
+            Long finalBatchTaskId = batchTaskId;
+
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        screeningBatchAsyncProcessor.processBatch(
+                                finalScreeningId,
+                                finalJdId,
+                                acceptedResumeIds,
+                                finalBatchTaskId
+                        );
+                    }
+                });
+            } else {
+                screeningBatchAsyncProcessor.processBatch(
+                        finalScreeningId,
+                        finalJdId,
+                        acceptedResumeIds,
+                        finalBatchTaskId
+                );
+            }
+        }
+
+        int acceptedCount = acceptedResumeIds.size();
+        int failedCount = resumeIds.size() - acceptedCount;
+
+        log.info("Import from talent pool completed for screeningId={}: submitted={}, accepted={}, failed={}, batchTaskId={}",
+                screeningId, resumeIds.size(), acceptedCount, failedCount, batchTaskId);
+
+        return BatchUploadResponse.builder()
+                .screeningId(screening.getId())
+                .totalSubmitted(resumeIds.size())
                 .acceptedFiles(acceptedCount)
                 .failedFiles(failedCount)
                 .batchTaskId(batchTaskId)

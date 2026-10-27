@@ -28,6 +28,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.screenly.auth.enums.Role;
+import com.screenly.resume.entity.Resume;
+import com.screenly.screening.repository.ScreeningRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +54,10 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
     private final com.screenly.matching.service.MatchCacheService matchCacheService;
+    private final ScreeningRepository screeningRepository;
+    private final com.screenly.jd.repository.JobApplicationRepository jobApplicationRepository;
+    private final com.screenly.resume.repository.ResumeRepository resumeRepository;
+    private final com.screenly.auth.repository.UserRepository userRepository;
 
     @Override
     @Transactional
@@ -221,6 +228,34 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         return list.stream().map(this::toJdResponse).toList();
     }
 
+    @Override
+    @Transactional
+    public void deleteJobDescription(Long id) {
+        JobDescription jd = jdRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!jd.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            log.warn("Access denied for JD {}: requested by user {}", id, currentUser.getId());
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        // Kiểm tra xem JD có đang được dùng trong đợt screening nào không
+        if (screeningRepository.existsByJdId(id)) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Không thể xóa bản mô tả công việc (JD) này vì đang được liên kết với một hoặc nhiều đợt lọc hồ sơ.");
+        }
+
+        // 1. Xóa vector trong VectorStore
+        vectorStoreService.deleteDocument("jd:" + id);
+
+        // 2. Xóa các kỹ năng jd_skills liên quan
+        jdSkillRepository.deleteByJdId(id);
+
+        // 3. Xóa bản ghi trong DB
+        jdRepository.delete(jd);
+        log.info("Deleted Job Description successfully: id={}", id);
+    }
+
     private JdResponse toJdResponse(JobDescription jd) {
         JdStructuredData parsedData = null;
         if (StringUtils.hasText(jd.getParsedJson())) {
@@ -231,6 +266,16 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             }
         }
 
+        long applicationsCount = 0;
+        Boolean hasApplied = null;
+        try {
+            applicationsCount = jobApplicationRepository.countByJdId(jd.getId());
+            User currentUser = securityUtils.getAuthenticatedUser();
+            if (currentUser != null) {
+                hasApplied = jobApplicationRepository.existsByJdIdAndCandidateId(jd.getId(), currentUser.getId());
+            }
+        } catch (Exception ignored) {}
+
         return JdResponse.builder()
                 .id(jd.getId())
                 .ownerId(jd.getOwnerId())
@@ -239,9 +284,197 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .sourceType(jd.getSourceType())
                 .minYears(jd.getMinYears())
                 .educationLevel(jd.getEducationLevel())
+                .status(jd.getStatus())
+                .applicationsCount(applicationsCount)
+                .hasApplied(hasApplied)
                 .parsedData(parsedData)
                 .createdAt(jd.getCreatedAt())
                 .updatedAt(jd.getUpdatedAt())
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JdResponse> getExploreJobs(String keyword) {
+        List<JobDescription> allJds = jdRepository.findAllByOrderByCreatedAtDesc();
+        List<JobDescription> openJds = allJds.stream()
+                .filter(jd -> jd.getStatus() != com.screenly.jd.enums.JdStatus.CLOSED)
+                .toList();
+
+        if (StringUtils.hasText(keyword)) {
+            String lowerKw = keyword.trim().toLowerCase();
+            openJds = openJds.stream()
+                    .filter(jd -> (jd.getTitle() != null && jd.getTitle().toLowerCase().contains(lowerKw))
+                            || (jd.getRawText() != null && jd.getRawText().toLowerCase().contains(lowerKw))
+                            || (jd.getParsedJson() != null && jd.getParsedJson().toLowerCase().contains(lowerKw)))
+                    .toList();
+        }
+
+        return openJds.stream().map(this::toJdResponse).toList();
+    }
+
+    @Override
+    @Transactional
+    public JdResponse updateJdStatus(Long id, com.screenly.jd.enums.JdStatus status) {
+        JobDescription jd = jdRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!jd.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền cập nhật trạng thái tin tuyển dụng này.");
+        }
+
+        jd.setStatus(status != null ? status : com.screenly.jd.enums.JdStatus.OPEN);
+        JobDescription saved = jdRepository.save(jd);
+        log.info("Updated JD id={} status to {}", id, jd.getStatus());
+        return toJdResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public com.screenly.jd.dto.response.JobApplicationResponse applyToJob(Long jdId, com.screenly.jd.dto.request.JdApplyRequest request) {
+        JobDescription jd = jdRepository.findById(jdId)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
+
+        if (jd.getStatus() == com.screenly.jd.enums.JdStatus.CLOSED) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Vị trí tuyển dụng này đã đóng nhận hồ sơ.");
+        }
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+
+        if (jobApplicationRepository.existsByJdIdAndCandidateId(jdId, currentUser.getId())) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Bạn đã nộp hồ sơ ứng tuyển vào vị trí này rồi.");
+        }
+
+        Resume resume = resumeRepository.findById(request.getResumeId())
+                .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Hồ sơ CV không tồn tại."));
+
+        if (!resume.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền sử dụng hồ sơ CV này.");
+        }
+
+        com.screenly.jd.entity.JobApplication application = com.screenly.jd.entity.JobApplication.builder()
+                .jdId(jdId)
+                .candidateId(currentUser.getId())
+                .resumeId(resume.getId())
+                .note(request.getNote())
+                .status(com.screenly.jd.enums.JobApplicationStatus.APPLIED)
+                .build();
+
+        application = jobApplicationRepository.save(application);
+        log.info("Candidate id={} applied to JD id={} with resume id={}", currentUser.getId(), jdId, resume.getId());
+
+        return toJobApplicationResponse(application, jd, currentUser, resume);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.screenly.jd.dto.response.JobApplicationResponse> getJdApplications(Long jdId) {
+        JobDescription jd = jdRepository.findById(jdId)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!jd.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xem danh sách ứng viên của tin tuyển dụng này.");
+        }
+
+        List<com.screenly.jd.entity.JobApplication> applications = jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jdId);
+        return applications.stream().map(app -> {
+            User candidate = userRepository.findById(app.getCandidateId()).orElse(null);
+            Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
+            return toJobApplicationResponse(app, jd, candidate, resume);
+        }).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.screenly.jd.dto.response.JobApplicationResponse> getMyApplications() {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        List<com.screenly.jd.entity.JobApplication> applications = jobApplicationRepository.findByCandidateIdOrderByCreatedAtDesc(currentUser.getId());
+        return applications.stream().map(app -> {
+            JobDescription jd = jdRepository.findById(app.getJdId()).orElse(null);
+            Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
+            return toJobApplicationResponse(app, jd, currentUser, resume);
+        }).toList();
+    }
+
+    @Override
+    @Transactional
+    public void deleteJobApplication(Long applicationId) {
+        com.screenly.jd.entity.JobApplication app = jobApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển với id: " + applicationId));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        JobDescription jd = jdRepository.findById(app.getJdId()).orElse(null);
+
+        boolean isCandidate = java.util.Objects.equals(app.getCandidateId(), currentUser.getId());
+        boolean isJdOwner = jd != null && java.util.Objects.equals(jd.getOwnerId(), currentUser.getId());
+        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+
+        if (!isCandidate && !isJdOwner && !isAdmin) {
+            log.warn("Access denied for deleting application id={}: requested by user id={}", applicationId, currentUser.getId());
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xóa hồ sơ ứng tuyển này.");
+        }
+
+        jobApplicationRepository.delete(app);
+        log.info("Deleted job application id={} for jd id={} by user id={}", applicationId, app.getJdId(), currentUser.getId());
+    }
+
+    private com.screenly.jd.dto.response.JobApplicationResponse toJobApplicationResponse(
+            com.screenly.jd.entity.JobApplication app,
+            JobDescription jd,
+            User candidate,
+            Resume resume) {
+
+        String candidateName = candidate != null ? candidate.getFullName() : "N/A";
+        String candidateEmail = candidate != null ? candidate.getEmail() : "N/A";
+        String jdTitle = jd != null ? jd.getTitle() : "N/A";
+        String resumeFilename = resume != null ? resume.getOriginalFilename() : "N/A";
+
+        Integer expYears = null;
+        String eduLevel = null;
+        List<String> skillsList = new ArrayList<>();
+
+        if (resume != null && StringUtils.hasText(resume.getParsedJson())) {
+            try {
+                com.screenly.ai.dto.ResumeStructuredData parsedResume = objectMapper.readValue(
+                        resume.getParsedJson(), com.screenly.ai.dto.ResumeStructuredData.class);
+                if (parsedResume != null) {
+                    if (parsedResume.totalYearsExperience() != null) {
+                        expYears = parsedResume.totalYearsExperience().intValue();
+                    }
+                    eduLevel = parsedResume.highestEducationLevel();
+                    if (parsedResume.skills() != null) {
+                        if (parsedResume.skills().languages() != null) skillsList.addAll(parsedResume.skills().languages());
+                        if (parsedResume.skills().frameworks() != null) skillsList.addAll(parsedResume.skills().frameworks());
+                        if (parsedResume.skills().databases() != null) skillsList.addAll(parsedResume.skills().databases());
+                        if (parsedResume.skills().cloud() != null) skillsList.addAll(parsedResume.skills().cloud());
+                        if (parsedResume.skills().tools() != null) skillsList.addAll(parsedResume.skills().tools());
+                    }
+                    if (candidateName.equals("N/A") && StringUtils.hasText(parsedResume.fullName())) {
+                        candidateName = parsedResume.fullName();
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Failed to parse resume JSON for application id={}", app.getId(), e);
+            }
+        }
+
+        return com.screenly.jd.dto.response.JobApplicationResponse.builder()
+                .id(app.getId())
+                .jdId(app.getJdId())
+                .jdTitle(jdTitle)
+                .candidateId(app.getCandidateId())
+                .candidateName(candidateName)
+                .candidateEmail(candidateEmail)
+                .resumeId(app.getResumeId())
+                .resumeFilename(resumeFilename)
+                .resumeExperienceYears(expYears)
+                .resumeEducationLevel(eduLevel)
+                .resumeSkills(skillsList)
+                .note(app.getNote())
+                .status(app.getStatus())
+                .createdAt(app.getCreatedAt())
                 .build();
     }
 

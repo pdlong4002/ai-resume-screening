@@ -28,4 +28,39 @@ public interface JobDescriptionService {
      * Lấy danh sách JD do người dùng hiện tại tạo.
      */
     List<JdResponse> getMyJobDescriptions();
+
+    /**
+     * Xóa một JD do người dùng hiện tại tạo (kèm xóa vector trong Redis).
+     */
+    void deleteJobDescription(Long id);
+
+    /**
+     * Khám phá danh sách việc làm đang tuyển dụng (dành cho cả ứng viên và HR).
+     */
+    List<JdResponse> getExploreJobs(String keyword);
+
+    /**
+     * Bật / tắt trạng thái tuyển dụng của JD (OPEN / CLOSED).
+     */
+    JdResponse updateJdStatus(Long id, com.screenly.jd.enums.JdStatus status);
+
+    /**
+     * Ứng viên nộp hồ sơ ứng tuyển vào một JD.
+     */
+    com.screenly.jd.dto.response.JobApplicationResponse applyToJob(Long jdId, com.screenly.jd.dto.request.JdApplyRequest request);
+
+    /**
+     * Lấy danh sách hồ sơ ứng tuyển vào JD của HR.
+     */
+    List<com.screenly.jd.dto.response.JobApplicationResponse> getJdApplications(Long jdId);
+
+    /**
+     * Lấy danh sách việc làm mà ứng viên hiện tại đã nộp đơn.
+     */
+    List<com.screenly.jd.dto.response.JobApplicationResponse> getMyApplications();
+
+    /**
+     * Xóa hồ sơ ứng tuyển của ứng viên (HR sở hữu JD, ứng viên đã nộp, hoặc Admin).
+     */
+    void deleteJobApplication(Long applicationId);
 }

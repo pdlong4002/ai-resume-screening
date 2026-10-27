@@ -1,3 +1,5 @@
 export * from './Resume';
 export * from './Match';
 export * from './Analytics';
+export * from './JD';
+export * from './Screening';

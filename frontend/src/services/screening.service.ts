@@ -73,6 +73,21 @@ export const screeningService = {
   },
 
   /**
+   * Nhập danh sách ứng viên có sẵn từ Kho ứng viên (Talent Pool) vào phiên sàng lọc
+   * Endpoint: POST /api/screenings/{id}/import-resumes
+   */
+  importResumes: async (
+    id: number | string,
+    resumeIds: number[]
+  ): Promise<BatchUploadResponse> => {
+    const response = await apiClient.post<ApiResponse<BatchUploadResponse>>(
+      API_ENDPOINTS.SCREENINGS.IMPORT(id),
+      { resumeIds }
+    );
+    return response.data.result;
+  },
+
+  /**
    * Lấy danh sách kết quả sàng lọc ứng viên (phân trang, lọc điểm, lọc decision, sắp xếp)
    * Endpoint: GET /api/screenings/{id}/results
    */

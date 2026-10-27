@@ -30,6 +30,7 @@ export const MyResumePage: React.FC = () => {
   // Modals
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [selectedResume, setSelectedResume] = useState<ResumeResponse | null>(null);
+  const [modalDefaultTab, setModalDefaultTab] = useState<'pdf' | 'profile'>('pdf');
   const [deleteResumeId, setDeleteResumeId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -205,9 +206,13 @@ export const MyResumePage: React.FC = () => {
                 {/* Bottom Actions */}
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                   <button
-                    onClick={() => setSelectedResume(resume)}
+                    onClick={() => {
+                      setModalDefaultTab('pdf');
+                      setSelectedResume(resume);
+                    }}
                     disabled={!isReady}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#184e36] hover:text-[#123e2b] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-200 hover:border-emerald-300 transition-colors cursor-pointer whitespace-nowrap shadow-2xs disabled:opacity-40"
+                    title={t.resumes.viewExtractedCv}
                   >
                     <Eye className="w-3.5 h-3.5 text-[#184e36]" />
                     <span>{t.resumes.viewExtractedCv}</span>
@@ -264,6 +269,8 @@ export const MyResumePage: React.FC = () => {
         isOpen={!!selectedResume}
         resume={selectedResume}
         onClose={() => setSelectedResume(null)}
+        defaultTab={modalDefaultTab}
+        onDelete={(id) => setDeleteResumeId(id)}
       />
 
       {/* Delete Confirmation Modal */}

@@ -16,51 +16,62 @@ public class SpringAiLlmClient implements LlmClient {
 
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper;
+    private final com.screenly.ai.retry.LlmRetryExecutor retryExecutor;
 
-    public SpringAiLlmClient(ChatClient.Builder chatClientBuilder, ObjectMapper objectMapper) {
+    public SpringAiLlmClient(ChatClient.Builder chatClientBuilder, ObjectMapper objectMapper, com.screenly.ai.retry.LlmRetryExecutor retryExecutor) {
         this.chatClient = chatClientBuilder.build();
         this.objectMapper = objectMapper;
+        this.retryExecutor = retryExecutor;
     }
 
     @Override
     public String generate(String systemPrompt, String userContent) {
-        try {
-            return chatClient.prompt()
-                    .system(systemPrompt)
-                    .user(userContent)
-                    .call()
-                    .content();
-        } catch (Exception e) {
-            log.error("Failed to generate content with LLM", e);
-            throw new AppException(ErrorCode.AI_PROCESSING_ERROR, "Error communicating or processing content with LLM: " + e.getMessage());
-        }
+        return retryExecutor.executeWithRetry(() -> {
+            try {
+                return chatClient.prompt()
+                        .system(systemPrompt)
+                        .user(userContent)
+                        .call()
+                        .content();
+            } catch (Exception e) {
+                log.warn("LLM generate attempt failed: {}", e.getMessage());
+                if (e instanceof RuntimeException re) {
+                    throw re;
+                }
+                throw new IllegalStateException("Failed to generate content: " + e.getMessage(), e);
+            }
+        }, "generate");
     }
 
     @Override
     public <T> T extractJson(String systemPrompt, String userContent, Class<T> responseType) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(responseType);
         String fullUserPrompt = userContent + "\n\n" + converter.getFormat();
-        String rawResponse = null;
-        try {
-            rawResponse = chatClient.prompt()
-                    .system(systemPrompt)
-                    .user(fullUserPrompt)
-                    .call()
-                    .content();
 
-            if (rawResponse == null || rawResponse.isBlank()) {
-                throw new AppException(ErrorCode.AI_PROCESSING_ERROR, "LLM returned empty response");
+        return retryExecutor.executeWithRetry(() -> {
+            String rawResponse = null;
+            try {
+                rawResponse = chatClient.prompt()
+                        .system(systemPrompt)
+                        .user(fullUserPrompt)
+                        .call()
+                        .content();
+
+                if (rawResponse == null || rawResponse.isBlank()) {
+                    throw new IllegalStateException("LLM returned empty response");
+                }
+
+                String cleanJson = cleanMarkdownJson(rawResponse);
+                return objectMapper.readValue(cleanJson, responseType);
+            } catch (Exception e) {
+                log.warn("LLM extractJson attempt for type {} failed: {}. Raw response: {}",
+                        responseType.getSimpleName(), e.getMessage(), rawResponse);
+                if (e instanceof RuntimeException re) {
+                    throw re;
+                }
+                throw new IllegalStateException("Failed to parse JSON response: " + e.getMessage(), e);
             }
-
-            String cleanJson = cleanMarkdownJson(rawResponse);
-            return objectMapper.readValue(cleanJson, responseType);
-        } catch (AppException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("Failed to extract structured JSON with LLM for type {}: {}. Raw response: {}",
-                    responseType.getSimpleName(), e.getMessage(), rawResponse, e);
-            throw new AppException(ErrorCode.AI_PROCESSING_ERROR, "Failed to extract structured JSON data from LLM: " + e.getMessage());
-        }
+        }, "extractJson:" + responseType.getSimpleName());
     }
 
     private String cleanMarkdownJson(String raw) {

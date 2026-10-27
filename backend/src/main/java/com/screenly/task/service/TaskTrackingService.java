@@ -22,4 +22,6 @@ public interface TaskTrackingService {
     ProcessingTask getTask(Long taskId);
 
     TaskResponse getTaskResponse(Long taskId);
+
+    TaskResponse retryTask(Long taskId);
 }

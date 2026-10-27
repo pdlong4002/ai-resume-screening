@@ -13,6 +13,8 @@ import com.screenly.task.mapper.TaskMapper;
 import com.screenly.task.repository.ProcessingTaskRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.screenly.task.event.TaskRetryEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ public class TaskTrackingServiceImpl implements TaskTrackingService {
     private final ProcessingTaskRepository taskRepository;
     private final TaskMapper taskMapper;
     private final FindAuthenticatedUserImpl securityUtils;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -107,6 +110,32 @@ public class TaskTrackingServiceImpl implements TaskTrackingService {
                     currentUser.getId(), taskId, task.getOwnerId());
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
+
+        return taskMapper.toTaskResponse(task);
+    }
+
+    @Override
+    @Transactional
+    public TaskResponse retryTask(Long taskId) {
+        ProcessingTask task = getTask(taskId);
+
+        // Kiểm tra quyền sở hữu: chỉ chủ sở hữu hoặc ADMIN được phép retry task
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!task.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            log.warn("Access denied: User {} tried to retry task {} owned by {}",
+                    currentUser.getId(), taskId, task.getOwnerId());
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        task.setStatus(TaskStatus.PENDING);
+        task.setErrorMessage(null);
+        task.setAttempts(task.getAttempts() + 1);
+        task = taskRepository.save(task);
+
+        log.info("Task id={} marked for retry (new attempt={}). Publishing TaskRetryEvent...",
+                task.getId(), task.getAttempts());
+
+        eventPublisher.publishEvent(new TaskRetryEvent(task.getId(), task.getRefId(), task.getType()));
 
         return taskMapper.toTaskResponse(task);
     }

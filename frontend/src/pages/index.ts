@@ -7,3 +7,6 @@ export * from './MatchHistoryPage';
 export * from './ScreeningsPage';
 export * from './NewScreeningPage';
 export * from './ScreeningDetailPage';
+export * from './JobOpeningsPage';
+export * from './TalentPoolPage';
+export * from './ExploreJobsPage';

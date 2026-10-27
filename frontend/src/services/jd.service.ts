@@ -47,4 +47,86 @@ export const jdService = {
     );
     return response.data.result || [];
   },
+
+  /**
+   * Delete a Job Description by ID
+   * Endpoint: DELETE /api/jds/{id}
+   */
+  deleteJobDescription: async (id: number | string): Promise<void> => {
+    await apiClient.delete<ApiResponse<void>>(API_ENDPOINTS.JDS.DETAIL(id));
+  },
+
+  /**
+   * Explore active Job Descriptions (Public/Candidate/Recruiter)
+   * Endpoint: GET /api/jds/explore
+   */
+  getExploreJobs: async (keyword?: string): Promise<JdResponse[]> => {
+    const response = await apiClient.get<ApiResponse<JdResponse[]>>(
+      API_ENDPOINTS.JDS.EXPLORE,
+      { params: keyword ? { keyword } : undefined }
+    );
+    return response.data.result || [];
+  },
+
+  /**
+   * Update JD Hiring status (OPEN / CLOSED)
+   * Endpoint: PATCH /api/jds/{id}/status
+   */
+  updateJdStatus: async (
+    id: number | string,
+    status: 'OPEN' | 'CLOSED'
+  ): Promise<JdResponse> => {
+    const response = await apiClient.patch<ApiResponse<JdResponse>>(
+      API_ENDPOINTS.JDS.STATUS(id),
+      { status }
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Apply to a Job Description
+   * Endpoint: POST /api/jds/{id}/apply
+   */
+  applyToJob: async (
+    id: number | string,
+    data: { resumeId: number; note?: string }
+  ): Promise<any> => {
+    const response = await apiClient.post<ApiResponse<any>>(
+      API_ENDPOINTS.JDS.APPLY(id),
+      data
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Get candidate applications for a JD (Recruiter)
+   * Endpoint: GET /api/jds/{id}/applications
+   */
+  getJdApplications: async (id: number | string): Promise<any[]> => {
+    const response = await apiClient.get<ApiResponse<any[]>>(
+      API_ENDPOINTS.JDS.APPLICATIONS(id)
+    );
+    return response.data.result || [];
+  },
+
+  /**
+   * Get list of jobs applied by current candidate
+   * Endpoint: GET /api/jds/my-applications
+   */
+  getMyApplications: async (): Promise<any[]> => {
+    const response = await apiClient.get<ApiResponse<any[]>>(
+      API_ENDPOINTS.JDS.MY_APPLICATIONS
+    );
+    return response.data.result || [];
+  },
+
+  /**
+   * Delete / remove candidate application
+   * Endpoint: DELETE /api/jds/applications/{applicationId}
+   */
+  deleteJobApplication: async (applicationId: number | string): Promise<void> => {
+    await apiClient.delete<ApiResponse<void>>(
+      API_ENDPOINTS.JDS.APPLICATION_DELETE(applicationId)
+    );
+  },
 };

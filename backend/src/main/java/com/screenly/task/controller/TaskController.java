@@ -26,4 +26,11 @@ public class TaskController {
         TaskResponse response = taskTrackingService.getTaskResponse(id);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
+
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/retry")
+    @Operation(summary = "Retry a background processing task with exponential backoff and idempotency")
+    public ResponseEntity<ApiResponse<TaskResponse>> retryTask(@PathVariable("id") Long id) {
+        TaskResponse response = taskTrackingService.retryTask(id);
+        return ResponseEntity.ok(ApiResponse.success("Task queued for retry successfully", response));
+    }
 }

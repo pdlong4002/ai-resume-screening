@@ -32,4 +32,19 @@ public interface ResumeService {
      * Kiểm tra quyền sở hữu.
      */
     void deleteResume(Long id);
+
+    /**
+     * Tìm kiếm ứng viên trong kho hồ sơ (Talent Pool) với Semantic Search hoặc bộ lọc kỹ năng, số năm kinh nghiệm.
+     */
+    List<ResumeResponse> searchTalentPool(String query, String skill, Integer minYears);
+
+    /**
+     * Lấy tệp vật lý (Resource) của Resume để tải xuống hoặc xem trực tiếp (inline).
+     */
+    org.springframework.core.io.Resource getResumeResource(Long id);
+
+    /**
+     * Lấy thực thể Resume theo ID sau khi kiểm tra quyền truy cập.
+     */
+    com.screenly.resume.entity.Resume getResumeEntity(Long id);
 }

@@ -173,9 +173,17 @@ public class MatchingServiceImpl implements MatchingService {
                 .formulaVersion(formulaVersion)
                 .build();
 
-        matchResult = matchResultRepository.save(matchResult);
-        log.info("Persisted new MatchResult: id={}, score={}, resumeId={}, jdId={}",
-                matchResult.getId(), matchResult.getScore(), resume.getId(), jd.getId());
+        try {
+            matchResult = matchResultRepository.save(matchResult);
+            log.info("Persisted new MatchResult: id={}, score={}, resumeId={}, jdId={}",
+                    matchResult.getId(), matchResult.getScore(), resume.getId(), jd.getId());
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            log.info("Concurrent insert detected for resumeId={}, jdId={}, formulaVersion={}. Retrieving existing match.",
+                    resume.getId(), jd.getId(), formulaVersion);
+            matchResult = matchResultRepository.findByResumeIdAndJdIdAndFormulaVersion(
+                    resume.getId(), jd.getId(), formulaVersion
+            ).orElseThrow(() -> ex);
+        }
 
         MatchResponse response = toMatchResponse(matchResult, resume, jd, breakdownDto, explanation);
         matchCacheService.put(resume.getId(), jd.getId(), formulaVersion, response);

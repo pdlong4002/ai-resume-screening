@@ -43,4 +43,13 @@ public class JobDescription extends BaseEntity {
 
     @Column(name = "education_level", length = 50)
     private String educationLevel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", length = 30)
+    @Builder.Default
+    private com.screenly.jd.enums.JdStatus status = com.screenly.jd.enums.JdStatus.OPEN;
+
+    public com.screenly.jd.enums.JdStatus getStatus() {
+        return status != null ? status : com.screenly.jd.enums.JdStatus.OPEN;
+    }
 }

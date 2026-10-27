@@ -17,4 +17,6 @@ public interface ScreeningRepository extends JpaRepository<Screening, Long> {
     Page<Screening> findByRecruiterIdOrderByCreatedAtDesc(Long recruiterId, Pageable pageable);
 
     Optional<Screening> findByIdAndRecruiterId(Long id, Long recruiterId);
+
+    boolean existsByJdId(Long jdId);
 }

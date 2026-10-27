@@ -21,6 +21,9 @@ public class JdResponse {
     private JdSourceType sourceType;
     private Integer minYears;
     private String educationLevel;
+    private com.screenly.jd.enums.JdStatus status;
+    private Long applicationsCount;
+    private Boolean hasApplied;
     private JdStructuredData parsedData;
     private Instant createdAt;
     private Instant updatedAt;

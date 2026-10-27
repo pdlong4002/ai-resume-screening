@@ -5,19 +5,62 @@ export interface SkillItem {
   type?: 'REQUIRED' | 'PREFERRED';
 }
 
+export interface JdStructuredData {
+  title?: string;
+  requiredSkills?: string[];
+  preferredSkills?: string[];
+  minYears?: number;
+  educationLevel?: string;
+  responsibilities?: string[];
+  location?: string;
+  workMode?: string;
+}
+
+export type JdStatus = 'OPEN' | 'CLOSED';
+
+export type JobApplicationStatus = 'APPLIED' | 'REVIEWING' | 'SHORTLISTED' | 'REJECTED';
+
 export interface JdResponse {
   id: number;
   ownerId?: number;
   title: string;
   rawText: string;
+  sourceType?: 'TEXT' | 'SAMPLE';
   minYears?: number;
   educationLevel?: string;
-  requiredSkills: SkillItem[];
-  preferredSkills: SkillItem[];
+  status?: JdStatus;
+  applicationsCount?: number;
+  hasApplied?: boolean;
+  parsedData?: JdStructuredData;
+  requiredSkills?: SkillItem[];
+  preferredSkills?: SkillItem[];
   responsibilities?: string[];
   location?: string;
   workMode?: string;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export interface JobApplicationResponse {
+  id: number;
+  jdId: number;
+  jdTitle?: string;
+  candidateId: number;
+  candidateName?: string;
+  candidateEmail?: string;
+  resumeId: number;
+  resumeFilename?: string;
+  resumeExperienceYears?: number;
+  resumeEducationLevel?: string;
+  resumeSkills?: string[];
+  note?: string;
+  status: JobApplicationStatus;
+  createdAt: string;
+}
+
+export interface JdApplyRequest {
+  resumeId: number;
+  note?: string;
 }
 
 export interface JdSampleResponse {
