@@ -11,6 +11,8 @@ import {
   Database,
   Layers,
   Compass,
+  Settings,
+  HelpCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -155,6 +157,27 @@ export const MainLayout: React.FC = () => {
                   </NavLink>
                 </>
               )}
+
+              {/* Divider separating main workspace from settings & support (matching green.png reference) */}
+              <div className="pt-3.5 mt-3 border-t border-[#174726]/15 space-y-1">
+                <NavLink to="/settings" className={navItemClass}>
+                  {({ isActive }) => (
+                    <>
+                      <Settings className={`w-4.5 h-4.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-[#174726]' : 'text-[#487353] group-hover:text-[#174726]'}`} />
+                      <span>{t.nav.settings}</span>
+                    </>
+                  )}
+                </NavLink>
+
+                <a
+                  href="mailto:support@screenly.ai"
+                  className={navItemClass({ isActive: false })}
+                  title={t.nav.helpCenter || 'Trợ giúp'}
+                >
+                  <HelpCircle className="w-4.5 h-4.5 shrink-0 text-[#487353] group-hover:text-[#174726] transition-colors duration-200" />
+                  <span>{t.nav.helpCenter || 'Trợ giúp'}</span>
+                </a>
+              </div>
             </nav>
           </div>
 
@@ -162,23 +185,31 @@ export const MainLayout: React.FC = () => {
           <div className="space-y-2">
             <LanguageSwitcher className="w-full justify-between" />
 
-            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-[#cbe8ca] shadow-[0_2px_12px_rgba(30,70,40,0.06)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(30,70,40,0.1)]">
+            <div
+              onClick={() => navigate('/settings')}
+              title={user?.fullName || 'Settings'}
+              className="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-[#cbe8ca] shadow-[0_2px_12px_rgba(30,70,40,0.06)] transition-all duration-300 hover:shadow-[0_4px_16px_rgba(30,70,40,0.1)] hover:border-[#1d522e]/40 cursor-pointer group"
+            >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-[#1d522e] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                <div className="w-8 h-8 rounded-full bg-[#1d522e] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
                   {user?.fullName ? user.fullName.charAt(0).toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-800 truncate leading-snug">
-                    {user?.fullName || 'Demo Recruiter'}
+                  <p className="text-xs font-bold text-slate-800 truncate leading-snug group-hover:text-[#174726] transition-colors">
+                    {user?.fullName || 'Demo User'}
                   </p>
                   <p className="text-[10px] text-[#517a5c] font-semibold truncate capitalize leading-snug">
-                    {user?.role?.toLowerCase() === 'recruiter' ? t.nav.recruiterRole : (user?.role?.toLowerCase() || t.nav.recruiterRole)}
+                    {user?.role?.toLowerCase() === 'recruiter' ? t.nav.recruiterRole : (user?.role?.toLowerCase() || t.nav.candidateRole)}
                   </p>
                 </div>
               </div>
 
               <button
-                onClick={handleLogout}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleLogout();
+                }}
                 title={t.nav.logout}
                 className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors duration-200 cursor-pointer shrink-0"
               >

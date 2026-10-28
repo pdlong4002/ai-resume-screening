@@ -37,6 +37,18 @@ public class User extends BaseEntity implements UserDetails {
     @Column(name = "role", nullable = false, length = 50)
     private Role role;
 
+    @Column(name = "phone_number", length = 50)
+    private String phoneNumber;
+
+    @Column(name = "title", length = 255)
+    private String title;
+
+    @Column(name = "company", length = 255)
+    private String company;
+
+    @Column(name = "bio", columnDefinition = "TEXT")
+    private String bio;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private java.util.List<RefreshToken> refreshTokens = new java.util.ArrayList<>();

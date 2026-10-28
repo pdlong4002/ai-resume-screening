@@ -1,8 +1,10 @@
 package com.screenly.auth.controller;
 
+import com.screenly.auth.dto.request.ChangePasswordRequest;
 import com.screenly.auth.dto.request.LoginRequest;
 import com.screenly.auth.dto.request.RefreshTokenRequest;
 import com.screenly.auth.dto.request.RegisterRequest;
+import com.screenly.auth.dto.request.UpdateProfileRequest;
 import com.screenly.auth.dto.response.AuthResponse;
 import com.screenly.auth.dto.response.UserResponse;
 import com.screenly.auth.service.AuthService;
@@ -57,5 +59,19 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UserResponse>> getMe() {
         UserResponse response = authService.getMe();
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PutMapping("/profile")
+    @Operation(summary = "Update current authenticated user profile")
+    public ResponseEntity<ApiResponse<UserResponse>> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
+        UserResponse response = authService.updateProfile(request);
+        return ResponseEntity.ok(ApiResponse.success("Profile updated successfully", response));
+    }
+
+    @PutMapping("/change-password")
+    @Operation(summary = "Change password for authenticated user")
+    public ResponseEntity<ApiResponse<Void>> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(request);
+        return ResponseEntity.ok(ApiResponse.success("Password changed successfully", null));
     }
 }

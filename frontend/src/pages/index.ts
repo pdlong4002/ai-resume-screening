@@ -10,3 +10,4 @@ export * from './ScreeningDetailPage';
 export * from './JobOpeningsPage';
 export * from './TalentPoolPage';
 export * from './ExploreJobsPage';
+export * from './SettingsPage';

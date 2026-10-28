@@ -3,8 +3,10 @@ import { API_ENDPOINTS, STORAGE_KEYS } from '../constants';
 import type {
   ApiResponse,
   AuthResponse,
+  ChangePasswordRequest,
   LoginRequest,
   RegisterRequest,
+  UpdateProfileRequest,
   User,
 } from '../types';
 
@@ -53,5 +55,28 @@ export const authService = {
     } catch {
       // Ignore network errors on logout
     }
+  },
+
+  /**
+   * Update authenticated user profile
+   * Endpoint: PUT /api/auth/profile
+   */
+  updateProfile: async (data: UpdateProfileRequest): Promise<User> => {
+    const response = await apiClient.put<ApiResponse<User>>(
+      API_ENDPOINTS.AUTH.UPDATE_PROFILE,
+      data
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Change user password
+   * Endpoint: PUT /api/auth/change-password
+   */
+  changePassword: async (data: ChangePasswordRequest): Promise<void> => {
+    await apiClient.put<ApiResponse<void>>(
+      API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
+      data
+    );
   },
 };

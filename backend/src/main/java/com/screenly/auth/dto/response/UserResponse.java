@@ -16,5 +16,9 @@ public class UserResponse {
     private String email;
     private String fullName;
     private Role role;
+    private String phoneNumber;
+    private String title;
+    private String company;
+    private String bio;
     private Instant createdAt;
 }

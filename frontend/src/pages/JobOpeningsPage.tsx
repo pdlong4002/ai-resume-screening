@@ -355,7 +355,11 @@ export const JobOpeningsPage: React.FC = () => {
                 <div className="space-y-3">
                   {/* Top line: Title & Badges */}
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#174726] transition-colors leading-snug line-clamp-2">
+                    <h3
+                      onClick={() => setSelectedJdId(jd.id)}
+                      className="text-sm font-bold text-slate-900 group-hover:text-[#174726] transition-colors leading-snug line-clamp-2 cursor-pointer flex-1"
+                      title={jd.title}
+                    >
                       {jd.title}
                     </h3>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -384,6 +388,15 @@ export const JobOpeningsPage: React.FC = () => {
                       >
                         {jd.sourceType === 'SAMPLE' ? t.jobsPage.sampleBadge : t.jobsPage.customBadge}
                       </span>
+
+                      <button
+                        type="button"
+                        onClick={() => setDeleteId(jd.id)}
+                        title={t.common.delete}
+                        className="w-6 h-6 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
 
@@ -443,13 +456,14 @@ export const JobOpeningsPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Bottom Actions Card Bar */}
-                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 flex-wrap">
+                {/* Bottom Actions Card Bar - Clean & Perfectly Balanced */}
+                <div className="pt-3.5 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setSelectedJdId(jd.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                      className="h-8 px-3 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      title={t.jobsPage.viewDetails}
                     >
                       <Eye className="w-3.5 h-3.5 text-slate-500" />
                       <span>{t.jobsPage.viewDetails}</span>
@@ -458,21 +472,17 @@ export const JobOpeningsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setApplicantsModalJd(jd)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-100 transition-colors cursor-pointer"
+                      className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                        (jd.applicationsCount || 0) > 0
+                          ? 'bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-200 shadow-2xs font-bold'
+                          : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200/60'
+                      }`}
+                      title={t.jobsPage.viewApplicants}
                     >
                       <UserCheck className="w-3.5 h-3.5 text-[#1d522e]" />
                       <span>
                         {t.jobsPage.viewApplicants} ({jd.applicationsCount || 0})
                       </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setDeleteId(jd.id)}
-                      title={t.common.delete}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
@@ -480,9 +490,10 @@ export const JobOpeningsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate(`/screenings/new?jdId=${jd.id}`)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#1d522e] hover:bg-[#174726] text-white shadow-2xs transition-all cursor-pointer shrink-0"
+                    className="h-8 px-3.5 rounded-full text-xs font-bold bg-[#1d522e] hover:bg-[#174726] text-white shadow-2xs hover:shadow-xs hover:-translate-y-0.5 inline-flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    title={t.jobsPage.startScreening}
                   >
-                    <Rocket className="w-3 h-3" />
+                    <Rocket className="w-3.5 h-3.5 text-emerald-200" />
                     <span>{t.jobsPage.startScreening}</span>
                   </button>
                 </div>

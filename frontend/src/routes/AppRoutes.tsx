@@ -12,6 +12,7 @@ import {
   JobOpeningsPage,
   TalentPoolPage,
   ExploreJobsPage,
+  SettingsPage,
 } from '../pages';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RoleRoute } from './RoleRoute';
@@ -37,6 +38,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="/new-match" element={<NewMatchPage />} />
           <Route path="/matches/:id" element={<MatchResultPage />} />
           <Route path="/history" element={<MatchHistoryPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
 
           {/* Recruiter / Admin Only Routes */}
           <Route element={<RoleRoute allowedRoles={['RECRUITER', 'ADMIN']} />}>

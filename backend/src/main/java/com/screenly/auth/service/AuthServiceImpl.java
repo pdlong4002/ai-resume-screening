@@ -1,8 +1,10 @@
 package com.screenly.auth.service;
 
+import com.screenly.auth.dto.request.ChangePasswordRequest;
 import com.screenly.auth.dto.request.LoginRequest;
 import com.screenly.auth.dto.request.RefreshTokenRequest;
 import com.screenly.auth.dto.request.RegisterRequest;
+import com.screenly.auth.dto.request.UpdateProfileRequest;
 import com.screenly.auth.dto.response.AuthResponse;
 import com.screenly.auth.dto.response.UserResponse;
 import com.screenly.auth.entity.RefreshToken;
@@ -128,6 +130,36 @@ public class AuthServiceImpl implements AuthService {
     public UserResponse getMe() {
         User currentUser = securityUtils.getAuthenticatedUser();
         return userMapper.toUserResponse(currentUser);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateProfile(UpdateProfileRequest request) {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (request.getFullName() != null && !request.getFullName().isBlank()) {
+            currentUser.setFullName(request.getFullName().trim());
+        }
+        currentUser.setPhoneNumber(request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : null);
+        currentUser.setTitle(request.getTitle() != null ? request.getTitle().trim() : null);
+        currentUser.setCompany(request.getCompany() != null ? request.getCompany().trim() : null);
+        currentUser.setBio(request.getBio() != null ? request.getBio().trim() : null);
+
+        User savedUser = userRepository.save(currentUser);
+        log.info("Profile updated successfully for user ID: {}", savedUser.getId());
+        return userMapper.toUserResponse(savedUser);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(ChangePasswordRequest request) {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!passwordEncoder.matches(request.getCurrentPassword(), currentUser.getPasswordHash())) {
+            throw new AppException(ErrorCode.INCORRECT_PASSWORD);
+        }
+
+        currentUser.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(currentUser);
+        log.info("Password changed successfully for user ID: {}", currentUser.getId());
     }
 
     private AuthResponse createAuthResponse(User user) {

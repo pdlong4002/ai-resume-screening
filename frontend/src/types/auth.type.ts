@@ -5,7 +5,24 @@ export interface User {
   email: string;
   fullName: string;
   role: Role;
+  phoneNumber?: string;
+  title?: string;
+  company?: string;
+  bio?: string;
   createdAt?: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName: string;
+  phoneNumber?: string;
+  title?: string;
+  company?: string;
+  bio?: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface AuthResponse {
