@@ -1,5 +1,7 @@
 export const en = {
   common: {
+    loadMore: 'Load more',
+    showingCount: 'Showing {shown} of {total}',
     appName: 'screenly.',
     save: 'Save',
     cancel: 'Cancel',

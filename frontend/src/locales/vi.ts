@@ -2,6 +2,8 @@ import type { Translations } from './en';
 
 export const vi: Translations = {
   common: {
+    loadMore: 'Tải thêm',
+    showingCount: 'Đang hiện {shown}/{total}',
     appName: 'screenly.',
     save: 'Lưu',
     cancel: 'Hủy',

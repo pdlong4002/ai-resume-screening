@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../constants';
-import type { ApiResponse, MatchRequest, MatchResponse, SimulationResponse } from '../types';
+import type { ApiResponse, MatchRequest, MatchResponse, PageResponse, SimulationResponse } from '../types';
 
 export const matchingService = {
   /**
@@ -30,11 +30,12 @@ export const matchingService = {
    * Get all match results for current candidate
    * Endpoint: GET /api/matches/me
    */
-  getMyMatches: async (): Promise<MatchResponse[]> => {
-    const response = await apiClient.get<ApiResponse<MatchResponse[]>>(
-      API_ENDPOINTS.MATCHES.MY
+  getMyMatches: async (page = 1, size = 50): Promise<PageResponse<MatchResponse>> => {
+    const response = await apiClient.get<ApiResponse<PageResponse<MatchResponse>>>(
+      API_ENDPOINTS.MATCHES.MY,
+      { params: { page, size } }
     );
-    return response.data.result || [];
+    return response.data.result;
   },
 
   /**

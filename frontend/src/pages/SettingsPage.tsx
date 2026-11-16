@@ -84,12 +84,12 @@ export const SettingsPage: React.FC = () => {
         if (isRecruiter) {
           const [jdsRes, poolRes, screeningsRes] = await Promise.allSettled([
             jdService.getMyJobDescriptions(),
-            resumeService.getTalentPool(),
+            resumeService.getTalentPool({ page: 1, size: 1 }),
             screeningService.getMyScreenings(1, 100),
           ]);
           if (active) {
             const jdsCount = jdsRes.status === 'fulfilled' ? jdsRes.value.length : 0;
-            const poolCount = poolRes.status === 'fulfilled' ? poolRes.value.length : 0;
+            const poolCount = poolRes.status === 'fulfilled' ? poolRes.value.totalElements : 0;
             const scrCount =
               screeningsRes.status === 'fulfilled'
                 ? screeningsRes.value.totalElements || screeningsRes.value.items?.length || 0
