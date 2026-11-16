@@ -35,7 +35,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F6 🟡 ⏱~45p Batch screening**
   - Vấn đề: chạy tuần tự, không báo tiến độ x/N, luôn set `COMPLETED` dù có CV lỗi.
   - Cách sửa: lưu `processed/failed` vào task, thêm trạng thái `PARTIAL`.
-- [ ] **F7 🟡 ⏱~60p Audit log chưa dùng**
+- [x] **F7 🟡 ⏱~60p Audit log chưa dùng**
   - Vấn đề: bảng `audit_logs` đã có trong V1 nhưng chưa có entity hay service ghi vào.
   - Cách sửa: ghi log khi upload, xóa, shortlist/reject, export CSV.
 - [ ] **F8 🟡 ⏱~20p Lệch giữa schema và migration**
@@ -241,15 +241,15 @@ Cách dùng:
 | [x] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |
 | [x] | G34 | **F5a** talent pool truy vấn theo `resume_skills` + owner + ứng viên đã apply | 25 | |
 | [x] | G35 | **P4b** phân trang talent pool và `/matches/me` · **F5b** chỉnh FE talent pool | 45 | G34 |
-| [ ] | G36 | **F7a** entity/service `AuditLog` | 15 | |
-| [ ] | G37 | **F7b** ghi audit cho upload, xóa, shortlist/reject, export, bật ẩn danh | 15 | G36 |
+| [x] | G36 | **F7a** entity/service `AuditLog` | 15 | |
+| [x] | G37 | **F7b** ghi audit cho upload, xóa, shortlist/reject, export, bật ẩn danh | 15 | G36 |
 | [ ] | G38 | **F11a** cài Testcontainers (MySQL + Redis) + test chạy Flyway migration | 45 | |
 | [ ] | G39 | **F11b** integration test upload → task → READY | 45 | G38 |
-| [ ] | G40 | **A6a** fuzzy match skill trước khi tạo skill unmapped | 20 | |
+| [x] | G40 | **A6a** fuzzy match skill trước khi tạo skill unmapped | 20 | |
 | [ ] | G41 | **N6a** API admin: CRUD skill, alias, relation | 25 | |
 | [ ] | G42 | **N6b + A6b** hàng chờ duyệt skill unmapped (API) | 20 | G40, G41 |
 | [ ] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
-| [ ] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
+| [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
 | [ ] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |

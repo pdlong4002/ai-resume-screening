@@ -299,7 +299,7 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | `screenings` | id, recruiter_id, jd_id, name, status (`PENDING/COMPLETED/PARTIAL/FAILED`, V6) | index(recruiter_id) |
 | `screening_items` | id, screening_id, resume_id, decision (`PENDING/SHORTLISTED/REJECTED`), note, decided_at | unique(screening_id, resume_id) |
 | `processing_tasks` | id, type (`PARSE_RESUME/PARSE_JD/MATCH_PAIR/SCREENING_BATCH`), ref_id, owner_id, status (`PENDING/RUNNING/DONE/FAILED`), attempts, error_message, progress_total/done/failed (V6) | index(owner_id, status) |
-| `audit_logs` | id, actor_id, action, entity_type, entity_id, metadata (JSON) | index(actor_id), index(entity_type, entity_id). ⚠️ Chưa có code ghi vào (F7) |
+| `audit_logs` | id, actor_id, action, entity_type, entity_id, metadata (JSON) | index(actor_id), index(entity_type, entity_id). Ghi sau khi transaction commit (module `audit`); metadata không chứa nội dung/tên file CV |
 
 ### 7.3 Vector & so khớp ngữ nghĩa
 
@@ -412,7 +412,7 @@ GET    /actuator/health
   - JD mà candidate tự dán để match là dữ liệu riêng: chỉ chủ JD xem được, và JD này không xuất hiện trong Explore Jobs.
 - Upload: whitelist MIME, kiểm tra magic bytes, giới hạn dung lượng và số file mỗi lần, đổi tên file khi lưu, không thực thi nội dung.
 - CORS cấu hình chặt (`app.cors.allowedOrigins`).
-- Dữ liệu cá nhân: cho phép xóa CV, không log raw text, audit log cho các hành động quan trọng (F7).
+- Dữ liệu cá nhân: cho phép xóa CV, không log raw text, audit log cho các hành động quan trọng: upload/xóa CV, batch, đổi quyết định shortlist/reject, export CSV, xóa phiên, đổi trạng thái/xóa JD, xóa match, claim skill.
 - Secret chỉ đặt trong biến môi trường. Prod không có giá trị mặc định (F10).
 
 ## 12. Frontend

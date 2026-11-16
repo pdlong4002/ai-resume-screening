@@ -37,6 +37,7 @@ _Không có._
 - [x] **G02d** (F16 + F17), 2026-11-16
 - [x] **G29 + G30** (F6 + P5 batch screening), 2026-11-16
 - [x] **G33 + G34 + G35** (P4 + F5: phân trang SQL, talent pool), 2026-11-16
+- [x] **G40** (A6a fuzzy skill), **G44** (A8a chất lượng text), **G36 + G37** (F7 audit log), 2026-11-16
 
 ## Cách ghi Nhật ký
 
@@ -54,6 +55,27 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-16: G40 + G44 + G36 + G37 (fuzzy skill, chất lượng text CV, audit log)
+
+- Thời gian: ước lượng ~65 phút / thực tế ~10 phút.
+- **G40 (A6a):** `SkillFuzzyMatcher` chạy trước khi tạo skill "Unmapped".
+  - So sánh trên dạng rút gọn (bỏ hoa/thường, khoảng trắng, `. - _ /`) cộng khoảng cách Levenshtein có giới hạn: tên ≤ 4 ký tự phải trùng chính xác, 5–8 ký tự cho sai 1, dài hơn cho sai 2. Nếu hai skill khác nhau cùng khớp tốt nhất thì không đoán.
+  - Không khớp vào skill "Unmapped", để một lỗi chính tả không bị gắn vào lỗi chính tả khác. Từ điển chỉ nạp một lần cho mỗi lượt `normalizeSkills`.
+  - Kết quả: `Postgress` → PostgreSQL, `Kubernets` → Kubernetes, `spring-boot` → Spring Boot. `Git` không bị nhầm thành Go, `Javascrip` không bị nhầm thành Java.
+- **G44 (A8a):** `ResumeTextQuality` kiểm tra text sau khi Tika đọc file: dưới 150 chữ/số (thường là PDF scan) hoặc hơn 20% ký tự lỗi (font không giải mã được) thì dừng ngay với lỗi `RESUME_TEXT_UNREADABLE` kèm hướng dẫn, **không gọi Gemini**.
+- **G36 + G37 (F7):** module mới `audit`.
+  - Entity `AuditLog` dùng bảng `audit_logs` có sẵn từ V1.
+  - Log được ghi **sau khi transaction commit** (`@TransactionalEventListener AFTER_COMMIT` + `REQUIRES_NEW`): hành động bị rollback thì không có log, và lỗi ghi log không làm hỏng thao tác chính.
+  - Các hành động được ghi: upload/xóa CV, batch upload/import, đổi quyết định shortlist/reject (có from/to, chỉ ghi khi thật sự đổi), export CSV, xóa phiên screening, đổi trạng thái/xóa JD, xóa match, claim skill.
+  - Metadata chỉ gồm id, số lượng và trạng thái; không có tên file hay nội dung CV.
+- Kiểm tra: `./mvnw clean test` cho **195 test, 0 lỗi**.
+  - Test mới: 6 `SkillFuzzyMatcherTest`, 2 `SkillServiceTest` (fuzzy khớp skill có sẵn; không khớp vào skill "Unmapped"), 4 `ResumeTextQualityTest`, 1 `ResumeAsyncListenerTest` (PDF scan: dừng sớm, không gọi LLM), 4 `AuditLogServiceTest` (đúng actor, không lộ tên file, from/to, rollback không có log, ghi được khi không có transaction).
+  - Test listener cũ đổi sang dùng đoạn CV có độ dài thực tế.
+- Commit: `0c7faef` (G40), `ae785a2` (G44), `a31b075` (G36 + G37).
+- Còn lại:
+  - A6b (hàng chờ duyệt skill unmapped, G42) và A8b (dùng Gemini đọc PDF làm phương án dự phòng, G45) chưa làm, nên A6 và A8 chưa tick.
+  - Chưa có API hay trang để xem audit log (có thể làm cùng trang admin N6).
 
 ### 2026-11-16: G33 + G34 + G35 (lọc/phân trang bằng SQL, talent pool)
 
