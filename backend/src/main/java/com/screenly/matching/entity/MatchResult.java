@@ -36,6 +36,14 @@ public class MatchResult extends BaseEntity {
     @Column(name = "explanation", nullable = false, columnDefinition = "JSON")
     private String explanation;
 
+    /** JSON array tên skill ứng viên tự xác nhận (N1b). Không ảnh hưởng điểm chính thức. */
+    @Column(name = "claimed_skills", columnDefinition = "JSON")
+    private String claimedSkills;
+
+    /** Điểm nếu tính các skill đã xác nhận; null khi chưa claim skill nào. */
+    @Column(name = "claimed_score")
+    private Integer claimedScore;
+
     @Column(name = "formula_version", nullable = false, length = 20)
     @Builder.Default
     private String formulaVersion = "v1";

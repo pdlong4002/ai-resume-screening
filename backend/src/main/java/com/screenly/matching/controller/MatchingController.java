@@ -9,6 +9,9 @@ import com.screenly.resume.service.ResumeService;
 import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
 import com.screenly.matching.service.MatchingService;
+import com.screenly.matching.service.MatchSimulationService;
+import com.screenly.matching.dto.request.SkillListRequest;
+import com.screenly.matching.dto.response.SimulationResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,6 +32,7 @@ public class MatchingController {
 
     private final MatchingService matchingService;
     private final ResumeService resumeService;
+    private final MatchSimulationService matchSimulationService;
 
     @RateLimit(limit = 15, durationInSeconds = 60, key = "match.calculate")
     @PostMapping
@@ -62,6 +66,25 @@ public class MatchingController {
         log.info("REST request to delete match result id={}", id);
         matchingService.deleteMatch(id);
         return ResponseEntity.ok(ApiResponse.success("Match result deleted successfully", null));
+    }
+
+    @PostMapping("/{id}/simulate")
+    @Operation(summary = "What-If: score if the candidate also had the given JD skills (deterministic engine, no LLM)")
+    public ResponseEntity<ApiResponse<SimulationResponse>> simulate(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody SkillListRequest request) {
+        SimulationResponse response = matchSimulationService.simulate(id, request.getSkills());
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PutMapping("/{id}/claimed-skills")
+    @Operation(summary = "Set the skills the candidate self-declares. Official score is unchanged; 'scoreWithClaims' is stored")
+    public ResponseEntity<ApiResponse<SimulationResponse>> updateClaimedSkills(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody SkillListRequest request) {
+        log.info("REST request to update claimed skills on match id={} ({} skills)", id, request.getSkills().size());
+        SimulationResponse response = matchSimulationService.updateClaimedSkills(id, request.getSkills());
+        return ResponseEntity.ok(ApiResponse.success("Claimed skills updated", response));
     }
 
     @PostMapping("/semantic-search")

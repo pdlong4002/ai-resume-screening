@@ -75,8 +75,10 @@ public class ScoringEngine {
         );
         Double skillScore = (skillResult != null) ? skillResult.score() : null;
 
-        // 2. Semantic Component
-        Double semanticScore = calculateSemanticComponent(input.getRawSemanticScore());
+        // 2. Semantic Component (dùng giá trị tính sẵn nếu có, ví dụ khi mô phỏng What-If)
+        Double semanticScore = input.getSemanticComponentOverride() != null
+                ? input.getSemanticComponentOverride()
+                : calculateSemanticComponent(input.getRawSemanticScore());
 
         // 3. Experience Component
         Double expScore = calculateExperienceComponent(
@@ -419,6 +421,37 @@ public class ScoringEngine {
                 .jdMinYears(jd != null ? jd.getMinYears() : null)
                 .jdEducationLevel(jd != null ? jd.getEducationLevel() : null)
                 .rawSemanticScore(rawSemanticScore)
+                .build();
+    }
+
+    /**
+     * Tạo input mới như thể CV có thêm các skill {@code extraSkills} (What-If, N1).
+     * Skill được thêm vào cả danh sách skill (thành phần Skill) lẫn technologies (thành phần project relevance),
+     * giống như ứng viên ghi skill đó vào mục Kỹ năng của CV. Các thành phần khác giữ nguyên.
+     */
+    public ScoringInput withAdditionalSkills(ScoringInput base, Collection<Skill> extraSkills) {
+        if (extraSkills == null || extraSkills.isEmpty()) {
+            return base;
+        }
+        List<Skill> skills = new ArrayList<>(base.getCandidateSkills() != null ? base.getCandidateSkills() : List.of());
+        List<String> technologies = new ArrayList<>(
+                base.getCandidateTechnologies() != null ? base.getCandidateTechnologies() : List.of());
+        for (Skill extra : extraSkills) {
+            skills.add(extra);
+            technologies.add(extra.getCanonicalName());
+        }
+        return ScoringInput.builder()
+                .candidateSkills(skills)
+                .candidateTotalYears(base.getCandidateTotalYears())
+                .candidateEducationLevel(base.getCandidateEducationLevel())
+                .candidateTechnologies(technologies)
+                .resumeStructuredData(base.getResumeStructuredData())
+                .jdRequiredSkills(base.getJdRequiredSkills())
+                .jdPreferredSkills(base.getJdPreferredSkills())
+                .jdMinYears(base.getJdMinYears())
+                .jdEducationLevel(base.getJdEducationLevel())
+                .rawSemanticScore(base.getRawSemanticScore())
+                .semanticComponentOverride(base.getSemanticComponentOverride())
                 .build();
     }
 

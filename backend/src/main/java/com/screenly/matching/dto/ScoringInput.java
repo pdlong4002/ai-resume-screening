@@ -30,4 +30,10 @@ public class ScoringInput {
 
     // Semantic Similarity
     private Double rawSemanticScore;
+
+    /**
+     * Điểm semantic (0-100) đã tính sẵn. Nếu khác null thì dùng thay cho rawSemanticScore.
+     * Dùng khi mô phỏng (What-If) để không phải gọi lại embedding.
+     */
+    private Double semanticComponentOverride;
 }
