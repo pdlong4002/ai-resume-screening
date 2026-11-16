@@ -434,10 +434,10 @@ Quy ước:
 - **Xác thực:**
   - Khi gặp 401, chỉ 1 request gọi `/auth/refresh`. Các request khác xếp hàng trong `failedQueue` và tự gửi lại với token mới.
   - Phiên đăng nhập được khôi phục từ localStorage.
-- **Data fetching** dùng TanStack Query. Polling nên dùng `refetchInterval` thay vì `setInterval` (P7).
+- **Data fetching** dùng TanStack Query (`QueryClientProvider` trong `main.tsx`). Polling task dùng hook `useTaskPolling` (`refetchInterval`, tự dừng khi DONE/FAILED); đừng viết `setInterval` tay. `ResumeUploadModal` vẫn dùng `taskService.pollUntilDone`, nên chuyển dần sang hook này.
 - **Form** dùng React Hook Form + Zod (`z.infer`).
 - **UI:** toast bằng Sonner, loading dạng Skeleton, ConfirmModal đóng được bằng ESC, biểu đồ bằng Recharts, icon bằng Lucide.
-- **Route** nên lazy load (P6).
+- **Route** được lazy load (`React.lazy` + `Suspense`, P6). Trang lớn nên tách thành component theo khối (ví dụ `components/Screening/detail`), và bọc `React.memo` cho các khối nặng.
 
 ## 13. Chiến lược test
 

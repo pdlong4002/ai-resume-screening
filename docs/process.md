@@ -38,6 +38,7 @@ _Không có._
 - [x] **G29 + G30** (F6 + P5 batch screening), 2026-11-16
 - [x] **G33 + G34 + G35** (P4 + F5: phân trang SQL, talent pool), 2026-11-16
 - [x] **G40** (A6a fuzzy skill), **G44** (A8a chất lượng text), **G36 + G37** (F7 audit log), 2026-11-16
+- [x] **G47 + G48** (P7: tách ScreeningDetailPage, React Query polling, memo), 2026-11-16
 
 ## Cách ghi Nhật ký
 
@@ -55,6 +56,25 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-16: G47 + G48 (tách ScreeningDetailPage, React Query, memo)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~10 phút.
+- **G47 (P7a):**
+  - Tách 4 khối thành component trong `components/Screening/detail/`: `BatchUploadPanel`, `ScreeningKpiSection`, `CandidateRankingTable`, `CandidateDetailDrawer`.
+  - JSX được chép nguyên văn. Đã kiểm tra bằng script: toàn bộ 1.002 dòng JSX gốc có mặt y nguyên trong các component mới. State và handler vẫn nằm ở trang.
+  - `formatExperience` chuyển thành helper có kiểu (`Translations` thay cho `any`).
+  - `ScreeningDetailPage`: **1.575 → 598 dòng**.
+- **G48 (P7b):**
+  - Dựng `QueryClientProvider` (`lib/queryClient.ts`: retry 1 lần, không tự refetch khi focus lại cửa sổ).
+  - Hook `useTaskPolling` dùng `refetchInterval`: tự dừng khi task DONE/FAILED, tự hủy khi unmount, gọi `onFinished` đúng một lần. Thay cho `setInterval` viết tay; trạng thái và tiến độ task giờ lấy thẳng từ query.
+  - `CandidateRankingTable` và `ScreeningKpiSection` được bọc `React.memo`. Các handler truyền vào dùng `useCallback` (cập nhật decision không còn phụ thuộc `selectedCandidate`), nên gõ ghi chú trong drawer không còn render lại bảng.
+- Kiểm tra:
+  - `tsc -b` và `npm run build` OK.
+  - Lint vẫn 22 warning như trước. Có lúc phát sinh thêm 1 warning (setState trong effect) và đã được xử lý bằng cách đưa `onFinished` vào hook.
+  - ⚠️ Chưa click thử trên trình duyệt (cần chạy app).
+- Commit: `873d7be` (G47), `cec47a5` (G48).
+- Còn lại: `ResumeUploadModal` vẫn dùng `taskService.pollUntilDone`, nên chuyển sang `useTaskPolling` khi có dịp. `CandidateDetailDrawer` vẫn dài 543 dòng, có thể tách tiếp các tab CV nếu cần.
 
 ### 2026-11-16: Sửa CI (Maven wrapper)
 
