@@ -351,6 +351,8 @@ export const vi: Translations = {
     semanticRelevance: 'Độ tương đồng ngữ nghĩa',
     experienceHistory: 'Kinh nghiệm làm việc',
     educationLevel: 'Trình độ học vấn',
+    notApplicable: 'Không áp dụng',
+    notApplicableHint: 'Chưa đủ dữ liệu cho thành phần này nên nó được loại khỏi công thức, các trọng số còn lại được chia lại.',
   },
 
   newScreening: {

@@ -349,6 +349,8 @@ export const en = {
     semanticRelevance: 'Semantic Relevance',
     experienceHistory: 'Experience & History',
     educationLevel: 'Education Level',
+    notApplicable: 'N/A',
+    notApplicableHint: 'Not enough data for this component, so it is excluded and the other weights are rebalanced.',
   },
 
   newScreening: {

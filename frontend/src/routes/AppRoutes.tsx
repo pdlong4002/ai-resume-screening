@@ -1,59 +1,66 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import {
-  LoginPage,
-  RegisterPage,
-  MyResumePage,
-  NewMatchPage,
-  MatchResultPage,
-  MatchHistoryPage,
-  ScreeningsPage,
-  NewScreeningPage,
-  ScreeningDetailPage,
-  JobOpeningsPage,
-  TalentPoolPage,
-  ExploreJobsPage,
-  SettingsPage,
-} from '../pages';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RoleRoute } from './RoleRoute';
 import { MainLayout } from '../layouts/MainLayout';
 import { useAuthStore } from '../store';
+import { PageFallback } from '../common';
+
+// Lazy load từng page (P6): mỗi page là một chunk riêng, chỉ tải khi vào route đó.
+// Import trực tiếp file page (không qua barrel '../pages') để bundler tách chunk được.
+const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() => import('../pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const MyResumePage = lazy(() => import('../pages/MyResumePage').then((m) => ({ default: m.MyResumePage })));
+const NewMatchPage = lazy(() => import('../pages/NewMatchPage').then((m) => ({ default: m.NewMatchPage })));
+const MatchResultPage = lazy(() => import('../pages/MatchResultPage').then((m) => ({ default: m.MatchResultPage })));
+const MatchHistoryPage = lazy(() => import('../pages/MatchHistoryPage').then((m) => ({ default: m.MatchHistoryPage })));
+const ScreeningsPage = lazy(() => import('../pages/ScreeningsPage').then((m) => ({ default: m.ScreeningsPage })));
+const NewScreeningPage = lazy(() => import('../pages/NewScreeningPage').then((m) => ({ default: m.NewScreeningPage })));
+const ScreeningDetailPage = lazy(() =>
+  import('../pages/ScreeningDetailPage').then((m) => ({ default: m.ScreeningDetailPage }))
+);
+const JobOpeningsPage = lazy(() => import('../pages/JobOpeningsPage').then((m) => ({ default: m.JobOpeningsPage })));
+const TalentPoolPage = lazy(() => import('../pages/TalentPoolPage').then((m) => ({ default: m.TalentPoolPage })));
+const ExploreJobsPage = lazy(() => import('../pages/ExploreJobsPage').then((m) => ({ default: m.ExploreJobsPage })));
+const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 export const AppRoutes: React.FC = () => {
   const { user } = useAuthStore();
   const isRecruiter = user?.role === 'RECRUITER' || user?.role === 'ADMIN';
 
   return (
-    <Routes>
-      {/* Public Routes */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
-      {/* Protected Routes (Authentication Required) */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<Navigate to={isRecruiter ? '/screenings' : '/my-resume'} replace />} />
-          <Route path="/my-resume" element={<MyResumePage />} />
-          <Route path="/explore-jobs" element={<ExploreJobsPage />} />
-          <Route path="/new-match" element={<NewMatchPage />} />
-          <Route path="/matches/:id" element={<MatchResultPage />} />
-          <Route path="/history" element={<MatchHistoryPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+        {/* Protected Routes (Authentication Required) */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<MainLayout />}>
+            <Route path="/" element={<Navigate to={isRecruiter ? '/screenings' : '/my-resume'} replace />} />
+            <Route path="/my-resume" element={<MyResumePage />} />
+            <Route path="/explore-jobs" element={<ExploreJobsPage />} />
+            <Route path="/new-match" element={<NewMatchPage />} />
+            <Route path="/matches/:id" element={<MatchResultPage />} />
+            <Route path="/history" element={<MatchHistoryPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
 
-          {/* Recruiter / Admin Only Routes */}
-          <Route element={<RoleRoute allowedRoles={['RECRUITER', 'ADMIN']} />}>
-            <Route path="/screenings" element={<ScreeningsPage />} />
-            <Route path="/screenings/new" element={<NewScreeningPage />} />
-            <Route path="/screenings/:id" element={<ScreeningDetailPage />} />
-            <Route path="/talent-pool" element={<TalentPoolPage />} />
-            <Route path="/jobs" element={<JobOpeningsPage />} />
+            {/* Recruiter / Admin Only Routes */}
+            <Route element={<RoleRoute allowedRoles={['RECRUITER', 'ADMIN']} />}>
+              <Route path="/screenings" element={<ScreeningsPage />} />
+              <Route path="/screenings/new" element={<NewScreeningPage />} />
+              <Route path="/screenings/:id" element={<ScreeningDetailPage />} />
+              <Route path="/talent-pool" element={<TalentPoolPage />} />
+              <Route path="/jobs" element={<JobOpeningsPage />} />
+            </Route>
           </Route>
         </Route>
-      </Route>
 
-      {/* Fallback 404 Route */}
-      <Route path="*" element={<Navigate to="/my-resume" replace />} />
-    </Routes>
+        {/* Fallback 404 Route */}
+        <Route path="*" element={<Navigate to="/my-resume" replace />} />
+      </Routes>
+    </Suspense>
   );
 };
 

@@ -39,6 +39,7 @@ import org.springframework.util.StringUtils;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @Slf4j
 @Service
@@ -178,7 +179,7 @@ public class MatchingServiceImpl implements MatchingService {
             matchResult = matchResultRepository.save(matchResult);
             log.info("Persisted new MatchResult: id={}, score={}, resumeId={}, jdId={}",
                     matchResult.getId(), matchResult.getScore(), resume.getId(), jd.getId());
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+        } catch (DataIntegrityViolationException ex) {
             log.info("Concurrent insert detected for resumeId={}, jdId={}, formulaVersion={}. Retrieving existing match.",
                     resume.getId(), jd.getId(), formulaVersion);
             matchResult = matchResultRepository.findByResumeIdAndJdIdAndFormulaVersion(
@@ -263,8 +264,9 @@ public class MatchingServiceImpl implements MatchingService {
 
         assertCanAccessPair(securityUtils.getAuthenticatedUser(), resume, jd, "compare this resume");
 
+        // null = chưa có vector cho CV/JD: trả về null thay vì điểm giả (F1a)
         Double rawScore = vectorStoreService.calculateSimilarity(resumeId, jd.getRawText());
-        int calibratedScore = (int) Math.round(rawScore * 100);
+        Integer calibratedScore = rawScore != null ? (int) Math.round(rawScore * 100) : null;
 
         return SemanticSimilarityResponse.builder()
                 .resumeId(resumeId)
