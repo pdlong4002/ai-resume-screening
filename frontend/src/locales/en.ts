@@ -665,7 +665,18 @@ export const en = {
     scoreWithClaimsHint: 'The official score stays the same. Recruiters see which skills you self-declared.',
     claimHint: 'AI missed a skill you have? Declare it here.',
   },
+  batchStatus: {
+    completed: 'Completed',
+    partial: 'Completed with errors',
+    failed: 'Failed',
+    processing: 'Processing',
+    progress: '{done}/{total} resumes processed',
+    progressFailed: '{failed} failed',
+    partialToast: 'Batch finished: {failed} of {total} resumes could not be processed',
+    partialHint: 'Some resumes could not be processed. Upload them again or check the file format.',
+  },
 };
+
 
 
 export type Translations = typeof en;

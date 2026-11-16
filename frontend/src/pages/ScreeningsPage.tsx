@@ -8,7 +8,6 @@ import {
   Calendar,
   Download,
   Trash2,
-  CheckCircle2,
   Clock,
   ChevronRight,
   FileCheck2,
@@ -21,6 +20,7 @@ import { screeningService } from '../services';
 import type { ScreeningResponse } from '../types';
 import { ConfirmModal, EmptyState, Skeleton } from '../common';
 import { JobDescriptionModal } from '../components/JD';
+import { ScreeningStatusBadge } from '../components/Screening';
 import { useLanguageStore } from '../store';
 
 export const ScreeningsPage: React.FC = () => {
@@ -97,7 +97,10 @@ export const ScreeningsPage: React.FC = () => {
       const matchSearch =
         s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.jdTitle.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchStatus = statusFilter === 'ALL' || s.status === statusFilter;
+      // Tab "Hoàn thành" gồm mọi phiên đã chạy xong, kể cả PARTIAL / FAILED (G29)
+      const matchStatus =
+        statusFilter === 'ALL' ||
+        (statusFilter === 'PENDING' ? s.status === 'PENDING' : s.status !== 'PENDING');
       return matchSearch && matchStatus;
     });
   }, [screenings, searchQuery, statusFilter]);
@@ -289,8 +292,6 @@ export const ScreeningsPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 gap-3.5">
           {filteredScreenings.map((s) => {
-            const isCompleted = s.status === 'COMPLETED';
-
             return (
               <div
                 key={s.id}
@@ -306,17 +307,7 @@ export const ScreeningsPage: React.FC = () => {
                       </h3>
 
                       {/* Status Badge */}
-                      {isCompleted ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>{t.screeningPage.completed}</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
-                          <Clock className="w-3 h-3" />
-                          <span>{t.screeningPage.processing}</span>
-                        </span>
-                      )}
+                      <ScreeningStatusBadge status={s.status} />
                     </div>
 
                     {/* JD Title */}

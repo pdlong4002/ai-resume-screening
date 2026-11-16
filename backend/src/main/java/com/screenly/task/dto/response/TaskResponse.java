@@ -21,6 +21,10 @@ public class TaskResponse {
     private TaskStatus status;
     private int attempts;
     private String errorMessage;
+    /** Tiến độ batch: tổng / đã xử lý / lỗi (null với task đơn lẻ) */
+    private Integer progressTotal;
+    private Integer progressDone;
+    private Integer progressFailed;
     private Instant createdAt;
     private Instant updatedAt;
 }

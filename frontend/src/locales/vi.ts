@@ -667,6 +667,17 @@ export const vi: Translations = {
     scoreWithClaimsHint: 'Điểm chính thức giữ nguyên. Nhà tuyển dụng thấy rõ skill nào là bạn tự xác nhận.',
     claimHint: 'AI bỏ sót skill bạn có? Xác nhận tại đây.',
   },
+  batchStatus: {
+    completed: 'Hoàn thành',
+    partial: 'Hoàn thành, có CV lỗi',
+    failed: 'Thất bại',
+    processing: 'Đang xử lý',
+    progress: 'Đã xử lý {done}/{total} CV',
+    progressFailed: '{failed} lỗi',
+    partialToast: 'Đã xong: {failed}/{total} CV không xử lý được',
+    partialHint: 'Một số CV không xử lý được. Hãy upload lại hoặc kiểm tra định dạng file.',
+  },
 };
+
 
 

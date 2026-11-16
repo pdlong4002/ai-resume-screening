@@ -84,6 +84,16 @@ public class TaskTrackingServiceImpl implements TaskTrackingService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateProgress(Long taskId, int done, int failed, int total) {
+        ProcessingTask task = getTask(taskId);
+        task.setProgressTotal(total);
+        task.setProgressDone(done);
+        task.setProgressFailed(failed);
+        taskRepository.save(task);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void incrementAttempts(Long taskId) {
         ProcessingTask task = getTask(taskId);
         task.setAttempts(task.getAttempts() + 1);

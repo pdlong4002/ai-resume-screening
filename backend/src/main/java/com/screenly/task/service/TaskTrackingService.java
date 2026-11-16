@@ -19,6 +19,9 @@ public interface TaskTrackingService {
 
     void incrementAttempts(Long taskId);
 
+    /** Cập nhật tiến độ batch (transaction riêng để frontend polling thấy ngay). */
+    void updateProgress(Long taskId, int done, int failed, int total);
+
     ProcessingTask getTask(Long taskId);
 
     TaskResponse getTaskResponse(Long taskId);

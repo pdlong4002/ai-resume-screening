@@ -9,6 +9,10 @@ export interface TaskResponse {
   status: TaskStatus;
   attempts: number;
   errorMessage?: string;
+  /** Tiến độ batch (null với task đơn lẻ) */
+  progressTotal?: number | null;
+  progressDone?: number | null;
+  progressFailed?: number | null;
   createdAt: string;
   updatedAt: string;
 }
