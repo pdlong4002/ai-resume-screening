@@ -33,6 +33,7 @@ _Không có._
 - [x] **G04** (P6 + F1a), 2026-11-16
 - [x] **G06** (P1a), 2026-11-16
 - [x] **G09** (A4), 2026-11-16. Chế độ `response_format` chưa thử với Gemini thật, sẽ làm trong G03.
+- [x] **G15–G18** (N1 What-If Simulator + claim skill), 2026-11-16
 
 ## Cách ghi Nhật ký
 
@@ -50,6 +51,31 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-16: G15–G18 (N1 What-If Simulator + claim skill)
+
+- Thời gian: ước lượng ~155 phút / thực tế ~15 phút.
+- Quyết định: **claim không đổi điểm chính thức** (lựa chọn của Claude, bạn đã đồng ý). Hệ thống lưu `claimed_skills` và `claimed_score` ("điểm nếu tính skill tự xác nhận"), recruiter thấy rõ skill nào là tự xác nhận.
+- Đã làm:
+  - **G15 (N1a):** `POST /api/matches/{id}/simulate {skills}`. Trả về điểm hiện tại, điểm mô phỏng, delta, breakdown, và mức tăng điểm của từng skill bắt buộc/ưu tiên chưa khớp, sắp theo mức tăng giảm dần.
+    - Chỉ dùng `ScoringEngine`, **không gọi LLM hay embedding**. Điểm semantic lấy lại từ breakdown đã lưu, có test xác nhận điều này.
+    - Skill mô phỏng được thêm vào cả danh sách skill lẫn technologies, giống như khi ứng viên ghi skill đó vào CV.
+  - **G16 (N1b):** migration **V5** thêm cột `claimed_skills` (JSON) và `claimed_score` vào `match_results`. Endpoint `PUT /api/matches/{id}/claimed-skills {skills}` chỉ dành cho chủ CV hoặc admin. `MatchResponse` có thêm `claimedSkills` và `scoreWithClaims`.
+  - Refactor: tách `MatchAccessPolicy` (quy tắc quyền dùng chung) và `MatchScoringInputLoader` (nạp skill CV/JD dùng chung). Nhờ vậy `MatchingServiceImpl` không còn gọi thẳng repository skill/resume_skill/jd_skill (giảm vi phạm F12).
+  - Thêm helper `JsonColumns` để đọc cột JSON, dù driver trả JSON thô (MySQL) hay JSON bọc trong chuỗi (H2). Helper này sửa luôn lỗi đọc breakdown/explanation trong test.
+  - **G17 (N1c):** component `WhatIfSimulator` trên trang Match Result: tick skill để xem điểm mô phỏng (số chạy animation), mỗi skill hiện "+N điểm", có gợi ý "Nên học trước".
+  - **G18 (N1d):** nút "+ / Tôi có kỹ năng này" ở cột Còn thiếu và trong simulator. Skill đã xác nhận có badge "Tự xác nhận". Thêm thẻ "Điểm nếu tính skill tự xác nhận" dưới ScoreCircle (dùng `AnimatedNumber`, có hỗ trợ `prefers-reduced-motion`). Có đủ chuỗi EN/VI.
+- File chính:
+  - Backend: `matching/service/MatchSimulationService(Impl).java`, `MatchAccessPolicy.java`, `MatchScoringInputLoader.java`, `ScoringEngine.java` (`withAdditionalSkills`, `semanticComponentOverride`), `matching/controller/MatchingController.java`, `db/migration/V5__add_match_skill_claims.sql`, `common/utils/JsonColumns.java`
+  - Frontend: `components/Match/WhatIfSimulator.tsx`, `AnimatedNumber.tsx`, `SkillsComparisonColumns.tsx`, `pages/MatchResultPage.tsx`, `services/matching.service.ts`, `types/match.type.ts`, `locales/en.ts`, `locales/vi.ts`
+- Kiểm tra:
+  - `./mvnw clean test` cho **160 test, 0 lỗi**. Có 6 test mới trong `MatchSimulationServiceTest`: baseline tái tạo đúng điểm chính thức; xếp hạng mức tăng; không gọi embedding/LLM; từ chối skill không thuộc JD; claim không đổi điểm chính thức và xóa được; candidate khác bị chặn; recruiter có ứng viên apply mô phỏng được nhưng không claim hộ được.
+  - `npm run build` OK. `npm run lint` vẫn 22 warning như trước, không có warning mới.
+  - ⚠️ **Chưa chạy thử trên trình duyệt**, vì chạy app cần MySQL (Docker). Migration V5 cũng chưa chạy trên MySQL thật (test dùng H2 và tắt Flyway). Cả hai sẽ chạy lần đầu khi bạn bật app.
+- Commit: `3d3258f` (backend G15–G16), `6db8710` (frontend G17–G18).
+- Phát hiện mới (đã thêm nhóm **G02d**):
+  - **F16:** cột "Khớp một phần" hiện tên trống do FE đọc sai tên field.
+  - **F17:** khi JD có ít skill ưu tiên, một skill ưu tiên có thể đáng điểm hơn một skill bắt buộc (simulator cho thấy +15 so với +12). Cần bạn chọn cách sửa.
 
 ### 2026-11-16: Dọn FQN + G04 + G06 + G09
 

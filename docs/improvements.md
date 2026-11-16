@@ -59,6 +59,12 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F15 🟡 ⏱~20p `GET /jds/{id}` không kiểm tra quyền** (phát hiện khi làm G02)
   - Vấn đề: `JobDescriptionServiceImpl.getJobDescription` không kiểm tra gì, nên ai cũng đọc được JD riêng tư (JD candidate tự dán để match, JD đã CLOSED, JD gắn với screening của recruiter khác).
   - Cách sửa: cho phép khi user là chủ JD hoặc ADMIN, hoặc JD đang OPEN / là JD mẫu, hoặc user đã apply vào JD đó.
+- [ ] **F16 🟡 ⏱~10p Cột "Khớp một phần" hiển thị tên trống** (phát hiện khi làm G15–G18)
+  - Vấn đề: backend trả `PartialMatch{jd, candidateHas}`, nhưng `types/match.type.ts` và `SkillsComparisonColumns` lại đọc `jdSkill`/`candidateSkill`, nên các dòng partial hiện trống.
+  - Cách sửa: sửa type phía FE cho đúng tên field của backend.
+- [ ] **F17 🟡 ⏱~30p Skill ưu tiên có thể nặng hơn skill bắt buộc** (phát hiện khi làm G15–G18, nhờ simulator)
+  - Vấn đề: thành phần Skill = 70% × tỉ lệ skill bắt buộc + 30% × tỉ lệ skill ưu tiên. Nếu JD có 4 skill bắt buộc và chỉ 1 skill ưu tiên, thì thêm skill ưu tiên đó được **+15 điểm**, còn thêm 1 skill bắt buộc chỉ được **+12 điểm**. Kết quả này ngược với trực giác.
+  - Cách sửa (cần bạn chọn): (a) chia điểm theo từng skill, mỗi skill bắt buộc nặng gấp N lần skill ưu tiên; (b) giới hạn phần ưu tiên khi JD có ít skill ưu tiên; (c) giữ nguyên và ghi rõ trong README. Đổi công thức thì phải bump `formula-version`.
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -69,7 +75,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 
 ## 2. Tính năng mới
 
-- [ ] **N1 🔴 ⏱~150p What-If Simulator và nút "Tôi có kỹ năng này"**: chỉ tính lại bằng `ScoringEngine`, không tốn token Gemini và phản hồi tức thì.
+- [x] **N1 🔴 ⏱~150p What-If Simulator và nút "Tôi có kỹ năng này"**: chỉ tính lại bằng `ScoringEngine`, không tốn token Gemini và phản hồi tức thì.
   - Lý do cần: LLM hoặc từ điển alias có thể bỏ sót kỹ năng (khoảng 5–10%, ví dụ `RESTful APIs` với `REST API`), khiến kỹ năng ứng viên thật sự có bị xếp vào Missing. Ứng viên cũng muốn biết học thêm kỹ năng nào thì tăng nhiều điểm nhất.
   - **Claim:** trên `MatchResultPage`, mỗi tag ở cột Missing có nút `+ Tôi có kỹ năng này`. Bấm vào thì kỹ năng chuyển sang Matched, `ScoreCircle` và `ScoreBreakdownBars` chạy animation điểm mới, và lựa chọn override được lưu vào match.
   - **Simulator:** cho tick nhiều kỹ năng đang thiếu, mỗi kỹ năng hiện số điểm sẽ tăng thêm (ví dụ `[x] PostgreSQL (+5)`). Hiển thị `50 → 68 (+18)` và sắp các kỹ năng thiếu theo mức tăng điểm giảm dần.
@@ -186,6 +192,7 @@ Cách dùng:
 | [x] | G02 | **F4** recruiter chỉ xem/xóa match thuộc screening/JD của mình · **A2** bỏ log raw response của LLM | 40 | |
 | [x] | G02b | **F14** recruiter chỉ xem/tải CV của mình hoặc của ứng viên đã apply | 30 | |
 | [x] | G02c | **F15** kiểm tra quyền xem JD | 20 | |
+| [ ] | G02d | **F16** sửa tên field `PartialMatch` ở FE · **F17** sửa trọng số skill ưu tiên/bắt buộc (cần bạn chọn phương án a/b/c) | 40 | |
 | [ ] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
 | [x] | G04 | **P6** lazy load route · **F1a** gỡ điểm giả 0.5/0.7, thiếu vector thì đánh dấu semantic "không áp dụng" | 20 | |
 
@@ -208,10 +215,10 @@ Cách dùng:
 
 | ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
 | --- | --- | --- | --- | --- |
-| [ ] | G15 | **N1a** `POST /matches/{id}/simulate` (gọi ScoringEngine) + test | 45 | |
-| [ ] | G16 | **N1b** migration lưu override + `PATCH /matches/{id}/claim-skill` | 40 | G15 |
-| [ ] | G17 | **N1c** FE widget simulator (tick skill, hiện điểm cộng thêm, sắp theo mức tăng điểm) | 45 | G15 |
-| [ ] | G18 | **N1d** FE nút "Tôi có kỹ năng này" + animation điểm + i18n | 25 | G16 |
+| [x] | G15 | **N1a** `POST /matches/{id}/simulate` (gọi ScoringEngine) + test | 45 | |
+| [x] | G16 | **N1b** migration lưu override + `PATCH /matches/{id}/claim-skill` | 40 | G15 |
+| [x] | G17 | **N1c** FE widget simulator (tick skill, hiện điểm cộng thêm, sắp theo mức tăng điểm) | 45 | G15 |
+| [x] | G18 | **N1d** FE nút "Tôi có kỹ năng này" + animation điểm + i18n | 25 | G16 |
 | [ ] | G19 | **N9a** schema parse thêm `evidence`, prompt, kiểm tra đoạn trích có nằm trong `raw_text` | 45 | G09 |
 | [ ] | G20 | **N9b** độ mạnh bằng chứng (liệt kê / dự án / công việc), lưu vào breakdown | 45 | G19 |
 | [ ] | G21 | **N9c** FE hiển thị bằng chứng ở cột skill | 45 | G20 |

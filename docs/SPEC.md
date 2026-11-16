@@ -294,7 +294,7 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | `job_descriptions` | id, owner_id, title, raw_text, source_type (`TEXT/SAMPLE/URL`), parsed_json, min_years, education_level, status (`OPEN/CLOSED`) | index(owner_id) |
 | `jd_skills` | jd_id, skill_id, type (`REQUIRED/PREFERRED`) | PK(jd_id, skill_id) |
 | `job_applications` | id, jd_id, candidate_id, resume_id, note, status (`APPLIED/REVIEWING/SHORTLISTED/REJECTED`) | index theo jd, candidate, resume; FK cascade |
-| `match_results` | id, resume_id, jd_id, score, breakdown (JSON), explanation (JSON), formula_version | **unique(resume_id, jd_id, formula_version)**, index(jd_id, score DESC) |
+| `match_results` | id, resume_id, jd_id, score, breakdown (JSON), explanation (JSON), claimed_skills (JSON, V5), claimed_score (V5), formula_version | **unique(resume_id, jd_id, formula_version)**, index(jd_id, score DESC) |
 | `screenings` | id, recruiter_id, jd_id, name, status (`PENDING/COMPLETED`) | index(recruiter_id) |
 | `screening_items` | id, screening_id, resume_id, decision (`PENDING/SHORTLISTED/REJECTED`), note, decided_at | unique(screening_id, resume_id) |
 | `processing_tasks` | id, type (`PARSE_RESUME/PARSE_JD/MATCH_PAIR/SCREENING_BATCH`), ref_id, owner_id, status (`PENDING/RUNNING/DONE/FAILED`), attempts, error_message | index(owner_id, status) |
@@ -348,8 +348,8 @@ GET    /matches/{id} | /matches/me          (⚠️ /me chưa phân trang, P4)
 DELETE /matches/{id}
 POST   /matches/semantic-search             {query, topK≤50, threshold} (chỉ recruiter/admin; recruiter chỉ thấy CV của mình)
 GET    /matches/similarity?resumeId=&jdId= (cùng quy tắc quyền với xem match)
-POST   /matches/{id}/simulate               (dự kiến, N1)
-PATCH  /matches/{id}/claim-skill            (dự kiến, N1)
+POST   /matches/{id}/simulate               {skills} → điểm mô phỏng + mức tăng của từng skill còn thiếu (chỉ engine, không gọi LLM)
+PUT    /matches/{id}/claimed-skills         {skills} → lưu skill tự xác nhận; điểm chính thức không đổi (chỉ chủ CV/admin)
 
 # Screening (recruiter/admin)
 POST   /screenings                          {name, jdId | sampleJdId | jdTitle + jdRawText}
