@@ -12,7 +12,7 @@ export interface ScreeningKpiSectionProps {
 }
 
 /** 4 thẻ KPI và biểu đồ analytics của phiên screening. Tách từ ScreeningDetailPage (G47). */
-export const ScreeningKpiSection: React.FC<ScreeningKpiSectionProps> = ({
+const ScreeningKpiSectionBase: React.FC<ScreeningKpiSectionProps> = ({
   screening,
   items,
   totalElements,
@@ -87,5 +87,8 @@ export const ScreeningKpiSection: React.FC<ScreeningKpiSectionProps> = ({
     </div>
   );
 };
+
+/** React.memo (G48): không render lại khi state không liên quan của trang đổi (ví dụ gõ ghi chú trong drawer). */
+export const ScreeningKpiSection = React.memo(ScreeningKpiSectionBase);
 
 export default ScreeningKpiSection;

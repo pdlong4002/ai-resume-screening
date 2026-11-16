@@ -29,7 +29,7 @@ export interface CandidateRankingTableProps {
 }
 
 /** Thanh lọc (decision, tìm kiếm, sắp xếp, điểm tối thiểu), bảng xếp hạng ứng viên và phân trang. Tách từ ScreeningDetailPage (G47). */
-export const CandidateRankingTable: React.FC<CandidateRankingTableProps> = ({
+const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
   screening,
   displayedItems,
   loadingItems,
@@ -379,5 +379,8 @@ export const CandidateRankingTable: React.FC<CandidateRankingTableProps> = ({
     </div>
   );
 };
+
+/** React.memo (G48): không render lại khi state không liên quan của trang đổi (ví dụ gõ ghi chú trong drawer). */
+export const CandidateRankingTable = React.memo(CandidateRankingTableBase);
 
 export default CandidateRankingTable;

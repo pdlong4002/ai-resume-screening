@@ -12,12 +12,13 @@ import {
 } from 'lucide-react';
 
 import { toast } from 'sonner';
-import { screeningService, taskService } from '../services';
+import { screeningService } from '../services';
 import type {
   ScreeningResponse,
   ScreeningItemResponse,
   ScreeningDecision,
   ResumeResponse,
+  TaskResponse,
 } from '../types';
 import { Skeleton } from '../common';
 import { ParsedResumeModal } from '../components/Resume';
@@ -33,6 +34,7 @@ import {
 import type { CandidateCvSubTab, CandidateDrawerTab, RankingSortOption } from '../components/Screening';
 
 import { useLanguageStore } from '../store';
+import { useTaskPolling } from '../hooks';
 
 export const ScreeningDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -59,8 +61,6 @@ export const ScreeningDetailPage: React.FC = () => {
   const [uploadFiles, setUploadFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<number | null>(null);
-  const [taskStatus, setTaskStatus] = useState<string | null>(null);
-  const [taskProgress, setTaskProgress] = useState<{ done: number; failed: number; total: number } | null>(null);
   const [showUploadZone, setShowUploadZone] = useState(false);
 
   // Candidate Detail Drawer state
@@ -136,56 +136,40 @@ export const ScreeningDetailPage: React.FC = () => {
     fetchResults();
   }, [fetchResults]);
 
-  // Polling active background batch task
-  useEffect(() => {
-    if (!activeTaskId) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const task = await taskService.getTaskById(activeTaskId);
-        setTaskStatus(task.status);
-        if (task.progressTotal != null) {
-          setTaskProgress({
-            done: task.progressDone ?? 0,
-            failed: task.progressFailed ?? 0,
-            total: task.progressTotal,
-          });
-        }
-
-        if (task.status === 'DONE') {
-          clearInterval(interval);
-          setActiveTaskId(null);
-          setIsUploading(false);
-          setTaskProgress(null);
-          const failed = task.progressFailed ?? 0;
-          if (failed > 0) {
-            // G29: batch xong nhưng có CV lỗi -> cảnh báo thay vì báo thành công
-            toast.warning(
-              t.batchStatus.partialToast
-                .replace('{failed}', String(failed))
-                .replace('{total}', String(task.progressTotal ?? failed))
-            );
-          } else {
-            toast.success('Batch processing and matching completed!');
-          }
-          fetchScreeningInfo();
-          fetchResults();
-        } else if (task.status === 'FAILED') {
-          clearInterval(interval);
-          setActiveTaskId(null);
-          setIsUploading(false);
-          setTaskProgress(null);
-          toast.error(task.errorMessage || 'Batch processing encountered errors');
-          fetchScreeningInfo();
-          fetchResults();
-        }
-      } catch {
-        // Continue polling
+  // Khi batch task kết thúc: thông báo một lần, tắt polling, tải lại dữ liệu
+  const handleTaskFinished = useCallback((task: TaskResponse) => {
+    if (task.status === 'DONE') {
+      const failed = task.progressFailed ?? 0;
+      if (failed > 0) {
+        // G29: batch xong nhưng có CV lỗi -> cảnh báo thay vì báo thành công
+        toast.warning(
+          t.batchStatus.partialToast
+            .replace('{failed}', String(failed))
+            .replace('{total}', String(task.progressTotal ?? failed))
+        );
+      } else {
+        toast.success('Batch processing and matching completed!');
       }
-    }, 2500);
+    } else {
+      toast.error(task.errorMessage || 'Batch processing encountered errors');
+    }
+    setActiveTaskId(null);
+    setIsUploading(false);
+    fetchScreeningInfo();
+    fetchResults();
+  }, [fetchScreeningInfo, fetchResults, t.batchStatus.partialToast]);
 
-    return () => clearInterval(interval);
-  }, [activeTaskId, fetchScreeningInfo, fetchResults, t.batchStatus.partialToast]);
+  // G48: theo dõi batch task bằng React Query (refetchInterval, tự dừng khi DONE/FAILED)
+  const { data: activeTask } = useTaskPolling(activeTaskId, { onFinished: handleTaskFinished });
+  const taskStatus = activeTask?.status ?? null;
+  const taskProgress =
+    activeTask?.progressTotal != null
+      ? {
+          done: activeTask.progressDone ?? 0,
+          failed: activeTask.progressFailed ?? 0,
+          total: activeTask.progressTotal,
+        }
+      : null;
 
   // Auto-refresh candidate list if any item is still waiting for match score calculation
   useEffect(() => {
@@ -286,7 +270,6 @@ export const ScreeningDetailPage: React.FC = () => {
 
       if (res.batchTaskId) {
         setActiveTaskId(res.batchTaskId);
-        setTaskStatus('RUNNING');
       } else {
         setIsUploading(false);
         fetchScreeningInfo();
@@ -300,7 +283,8 @@ export const ScreeningDetailPage: React.FC = () => {
   };
 
   // Update candidate decision directly
-  const handleUpdateDecision = async (
+  // useCallback: truyền vào CandidateRankingTable (React.memo) nên cần giữ tham chiếu ổn định (G48)
+  const handleUpdateDecision = useCallback(async (
     candidateId: number,
     newDecision: ScreeningDecision
   ) => {
@@ -315,16 +299,17 @@ export const ScreeningDetailPage: React.FC = () => {
         prev.map((item) => (item.id === candidateId ? { ...item, decision: updated.decision } : item))
       );
 
-      if (selectedCandidate && selectedCandidate.id === candidateId) {
-        setSelectedCandidate((prev) => (prev ? { ...prev, decision: updated.decision } : null));
-      }
+      // Cập nhật drawer nếu đang mở đúng ứng viên này (functional update: không phụ thuộc selectedCandidate)
+      setSelectedCandidate((prev) =>
+        prev && prev.id === candidateId ? { ...prev, decision: updated.decision } : prev
+      );
 
       fetchScreeningInfo();
       toast.success(`Candidate marked as ${newDecision}`);
     } catch {
       toast.error('Failed to update decision');
     }
-  };
+  }, [screeningId, fetchScreeningInfo]);
 
   // Save Recruiter Note
   const handleSaveNote = async () => {
@@ -351,15 +336,15 @@ export const ScreeningDetailPage: React.FC = () => {
   };
 
   // Open Drawer for a Candidate
-  const openCandidateDrawer = (
+  const openCandidateDrawer = useCallback((
     candidate: ScreeningItemResponse,
-    defaultTab: 'match' | 'cv' = 'cv'
+    defaultTab: CandidateDrawerTab = 'cv'
   ) => {
     setSelectedCandidate(candidate);
     setDrawerTab(defaultTab);
     setCvSubTab('experience');
     setCandidateNote(candidate.note || '');
-  };
+  }, []);
 
   // Modal data adapter for ParsedResumeModal
   const resumeModalData: ResumeResponse | null = useMemo(() => {
