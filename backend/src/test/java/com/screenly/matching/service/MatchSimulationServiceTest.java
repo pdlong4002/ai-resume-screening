@@ -150,11 +150,12 @@ class MatchSimulationServiceTest {
         assertThat(docker.getRequirement()).isEqualTo("REQUIRED");
         assertThat(docker.getCurrentStatus()).isEqualTo("MISSING");
         assertThat(redis.getRequirement()).isEqualTo("PREFERRED");
-        assertThat(docker.getGain()).isPositive();
-        // Theo công thức hiện tại, JD chỉ có 1 skill ưu tiên nên Redis gánh trọn 30% của thành phần Skill
-        // và tăng nhiều điểm hơn 1 trong 4 skill bắt buộc. Simulator chỉ phản ánh đúng engine.
-        assertThat(redis.getGain()).isGreaterThan(docker.getGain());
+        assertThat(redis.getGain()).isPositive();
+        // F17 (công thức v2): một skill bắt buộc luôn đáng giá hơn một skill ưu tiên,
+        // kể cả khi JD chỉ có 1 skill ưu tiên (ở v1 Redis +15 > Docker +12)
+        assertThat(docker.getGain()).isGreaterThan(redis.getGain());
         assertThat(impact(r, "Kubernetes").getGain()).isEqualTo(docker.getGain());
+        assertThat(r.getSkillImpacts().get(r.getSkillImpacts().size() - 1).getSkill()).isEqualTo("Redis");
     }
 
     @Test

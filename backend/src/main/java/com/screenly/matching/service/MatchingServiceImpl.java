@@ -91,7 +91,7 @@ public class MatchingServiceImpl implements MatchingService {
         JobDescription jd = jdRepository.findById(jdId)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
-        String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v1";
+        String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v2";
 
         // 3. Check Redis cache first (Graceful degradation: fallback if miss or Redis offline)
         Optional<MatchResponse> cachedOpt = matchCacheService.get(resume.getId(), jd.getId(), formulaVersion);
@@ -187,7 +187,12 @@ public class MatchingServiceImpl implements MatchingService {
     @Transactional(readOnly = true)
     public List<MatchResponse> getMyMatches() {
         User currentUser = securityUtils.getAuthenticatedUser();
-        List<MatchResult> matches = matchResultRepository.findByResumeOwnerIdOrderByCreatedAtDesc(currentUser.getId());
+        // Một cặp (CV, JD) có thể có nhiều kết quả khi công thức đổi phiên bản (F17): chỉ giữ kết quả mới nhất
+        Set<String> seenPairs = new HashSet<>();
+        List<MatchResult> matches = matchResultRepository.findByResumeOwnerIdOrderByCreatedAtDesc(currentUser.getId())
+                .stream()
+                .filter(m -> seenPairs.add(m.getResumeId() + ":" + m.getJdId()))
+                .toList();
         if (matches.isEmpty()) {
             return Collections.emptyList();
         }

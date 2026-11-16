@@ -74,9 +74,9 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
                 key={idx}
                 className="p-2 rounded-xl bg-white border border-amber-200 text-xs shadow-2xs flex items-center justify-between"
               >
-                <span className="font-semibold text-amber-900">{p.jdSkill}</span>
+                <span className="font-semibold text-amber-900">{p.jd}</span>
                 <span className="text-[10px] text-slate-500 font-medium bg-amber-50 px-2 py-0.5 rounded-md">
-                  via {p.candidateSkill}
+                  via {p.candidateHas}
                 </span>
               </div>
             ))}

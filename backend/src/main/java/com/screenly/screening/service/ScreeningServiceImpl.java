@@ -423,7 +423,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
 
         Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
-                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), (first, second) -> first));
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         // 3. Chuyển đổi sang ScreeningItemResponse
         List<ScreeningItemResponse> responses = new ArrayList<>(items.size());
@@ -495,7 +495,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         Resume resume = resumeRepository.findById(item.getResumeId()).orElse(null);
         MatchResult match = matchResultRepository.findByResumeIdInAndJdId(
                 List.of(item.getResumeId()), screening.getJdId()
-        ).stream().findFirst().orElse(null);
+        ).stream().reduce(ScreeningServiceImpl::newerMatch).orElse(null);
 
         return toItemResponse(item, resume, match);
     }
@@ -512,7 +512,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
 
         Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
-                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), (first, second) -> first));
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         List<ScreeningItemResponse> itemResponses = new ArrayList<>();
         for (ScreeningItem item : items) {
@@ -759,5 +759,13 @@ public class ScreeningServiceImpl implements ScreeningService {
         }
 
         return asc ? comparator : comparator.reversed();
+    }
+
+    /**
+     * Một cặp (CV, JD) có thể có nhiều MatchResult khi công thức đổi phiên bản (v1 -> v2, F17).
+     * Luôn lấy kết quả mới nhất (id lớn hơn).
+     */
+    private static MatchResult newerMatch(MatchResult a, MatchResult b) {
+        return a.getId() >= b.getId() ? a : b;
     }
 }

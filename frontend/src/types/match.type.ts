@@ -5,9 +5,10 @@ export interface ScoreBreakdown {
   education?: number | null;
 }
 
+/** Khớp một phần: JD cần `jd`, ứng viên có skill liên quan `candidateHas`. Tên field khớp với backend (F16). */
 export interface PartialMatch {
-  jdSkill: string;
-  candidateSkill: string;
+  jd: string;
+  candidateHas: string;
 }
 
 export interface MatchExplanation {

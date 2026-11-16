@@ -158,7 +158,8 @@ public class ScoringEngine {
     /**
      * Calculates the Skill component score (0 - 100).
      * Exact match = 1.0, Partial match = 0.5, Missing = 0.0.
-     * Skill = 0.7 * (required match ratio) + 0.3 * (preferred match ratio).
+     * Skill (v2) = sum(points_i * w_i) / sum(w_i) * 100, w = requiredSkillWeight (3) for each required skill,
+     * preferredSkillWeight (1) for each preferred skill.
      */
     public SkillScoreResult calculateSkillComponent(
             List<Skill> candidateSkills,
@@ -230,15 +231,18 @@ public class ScoringEngine {
             preferredRatio = preferredPoints / preferredSkills.size();
         }
 
-        double skillScore;
-        if (requiredRatio != null && preferredRatio != null) {
-            skillScore = (properties.getSkill().getRequiredWeight() * requiredRatio
-                    + properties.getSkill().getPreferredWeight() * preferredRatio) * 100.0;
-        } else if (requiredRatio != null) {
-            skillScore = requiredRatio * 100.0;
-        } else {
-            skillScore = preferredRatio * 100.0;
-        }
+        // Công thức v2 (F17): trung bình có trọng số theo TỪNG skill. Mỗi skill bắt buộc nặng
+        // requiredSkillWeight, mỗi skill ưu tiên nặng preferredSkillWeight, nên một skill bắt buộc
+        // luôn đáng giá hơn một skill ưu tiên, dù JD có bao nhiêu skill mỗi loại.
+        // (v1 chia 70/30 theo NHÓM: JD chỉ có 1 skill ưu tiên thì skill đó gánh cả 30%.)
+        double requiredWeight = properties.getSkill().getRequiredSkillWeight();
+        double preferredWeight = properties.getSkill().getPreferredSkillWeight();
+        int requiredCount = hasRequired ? requiredSkills.size() : 0;
+        int preferredCount = hasPreferred ? preferredSkills.size() : 0;
+        double totalWeight = requiredCount * requiredWeight + preferredCount * preferredWeight;
+        double weightedPoints = (requiredRatio != null ? requiredRatio * requiredCount * requiredWeight : 0.0)
+                + (preferredRatio != null ? preferredRatio * preferredCount * preferredWeight : 0.0);
+        double skillScore = totalWeight > 0.0 ? weightedPoints / totalWeight * 100.0 : 0.0;
 
         return new SkillScoreResult(skillScore, matched, partial, missing);
     }
