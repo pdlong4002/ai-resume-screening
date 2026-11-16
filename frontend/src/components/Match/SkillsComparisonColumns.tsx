@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, XCircle, Plus, BadgeCheck } from 'lucide-react';
 import type { PartialMatch } from '../../types';
 import { useLanguageStore } from '../../store';
 
@@ -7,14 +7,23 @@ export interface SkillsComparisonColumnsProps {
   matchedSkills: string[];
   partialSkills: PartialMatch[];
   missingSkills: string[];
+  /** Skill ứng viên tự xác nhận (N1d) */
+  claimedSkills?: string[];
+  /** Hiện nút "Tôi có kỹ năng này" (chỉ chủ CV) */
+  canClaim?: boolean;
+  onToggleClaim?: (skill: string) => void;
 }
 
 export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = ({
   matchedSkills = [],
   partialSkills = [],
   missingSkills = [],
+  claimedSkills = [],
+  canClaim = false,
+  onToggleClaim,
 }) => {
   const { t } = useLanguageStore();
+  const claimedSet = new Set(claimedSkills.map((s) => s.toLowerCase()));
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -91,17 +100,41 @@ export const SkillsComparisonColumns: React.FC<SkillsComparisonColumnsProps> = (
 
         {missingSkills.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
-            {missingSkills.map((skill, idx) => (
-              <span
-                key={idx}
-                className="px-2.5 py-1 rounded-xl bg-white text-rose-700 border border-rose-200 text-xs font-semibold shadow-2xs"
-              >
-                {skill}
-              </span>
-            ))}
+            {missingSkills.map((skill, idx) => {
+              const isClaimed = claimedSet.has(skill.toLowerCase());
+              const showButton = canClaim && onToggleClaim;
+              return (
+                <span
+                  key={idx}
+                  className={`inline-flex items-center gap-1 pl-2.5 ${showButton ? 'pr-1' : 'pr-2.5'} py-1 rounded-xl bg-white border text-xs font-semibold shadow-2xs ${
+                    isClaimed ? 'text-sky-700 border-sky-200' : 'text-rose-700 border-rose-200'
+                  }`}
+                >
+                  {isClaimed && <BadgeCheck className="w-3 h-3" aria-label={t.whatIf.claimed} />}
+                  {skill}
+                  {showButton && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleClaim(skill)}
+                      className={`ml-0.5 rounded-lg p-0.5 transition-colors ${
+                        isClaimed ? 'hover:bg-sky-50' : 'hover:bg-rose-50'
+                      }`}
+                      title={isClaimed ? t.whatIf.unclaimAction : t.whatIf.claimAction}
+                      aria-label={`${isClaimed ? t.whatIf.unclaimAction : t.whatIf.claimAction}: ${skill}`}
+                    >
+                      {isClaimed ? <XCircle className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                    </button>
+                  )}
+                </span>
+              );
+            })}
           </div>
         ) : (
           <p className="text-xs text-slate-400 italic">{t.screening.noMissingSkills}</p>
+        )}
+
+        {canClaim && missingSkills.length > 0 && (
+          <p className="text-[11px] text-slate-400">{t.whatIf.claimHint}</p>
         )}
       </div>
     </div>

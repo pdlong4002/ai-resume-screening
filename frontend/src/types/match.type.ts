@@ -28,6 +28,10 @@ export interface MatchResponse {
   partialSkills: PartialMatch[];
   missingSkills: string[];
   weightsUsed?: Record<string, number>;
+  /** Skill ứng viên tự xác nhận; không làm đổi điểm chính thức */
+  claimedSkills?: string[];
+  /** Điểm nếu tính skill tự xác nhận; null khi chưa xác nhận skill nào */
+  scoreWithClaims?: number | null;
   formulaVersion: string;
   createdAt: string;
   updatedAt?: string;
@@ -36,4 +40,29 @@ export interface MatchResponse {
 export interface MatchRequest {
   resumeId: number;
   jdId: number;
+}
+
+export type SkillRequirement = 'REQUIRED' | 'PREFERRED';
+export type SkillGapStatus = 'MISSING' | 'PARTIAL';
+
+export interface SkillImpact {
+  skill: string;
+  requirement: SkillRequirement;
+  currentStatus: SkillGapStatus;
+  /** Số điểm tổng tăng thêm nếu có skill này */
+  gain: number;
+  claimed: boolean;
+}
+
+export interface SimulationResponse {
+  matchId: number;
+  officialScore: number;
+  currentScore: number;
+  simulatedScore: number;
+  delta: number;
+  selectedSkills: string[];
+  simulatedBreakdown?: ScoreBreakdown;
+  weightsUsed?: Record<string, number>;
+  skillImpacts: SkillImpact[];
+  claimedSkills: string[];
 }

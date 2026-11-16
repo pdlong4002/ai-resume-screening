@@ -1,6 +1,6 @@
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../constants';
-import type { ApiResponse, MatchRequest, MatchResponse } from '../types';
+import type { ApiResponse, MatchRequest, MatchResponse, SimulationResponse } from '../types';
 
 export const matchingService = {
   /**
@@ -43,5 +43,29 @@ export const matchingService = {
    */
   deleteMatch: async (id: number | string): Promise<void> => {
     await apiClient.delete(API_ENDPOINTS.MATCHES.DETAIL(id));
+  },
+
+  /**
+   * What-If: điểm nếu ứng viên có thêm các skill (tên lấy từ JD). Chỉ engine tính, không gọi AI.
+   * Endpoint: POST /api/matches/{id}/simulate
+   */
+  simulate: async (matchId: number | string, skills: string[]): Promise<SimulationResponse> => {
+    const response = await apiClient.post<ApiResponse<SimulationResponse>>(
+      API_ENDPOINTS.MATCHES.SIMULATE(matchId),
+      { skills }
+    );
+    return response.data.result;
+  },
+
+  /**
+   * Ghi đè danh sách skill ứng viên tự xác nhận. Điểm chính thức không đổi.
+   * Endpoint: PUT /api/matches/{id}/claimed-skills
+   */
+  updateClaimedSkills: async (matchId: number | string, skills: string[]): Promise<SimulationResponse> => {
+    const response = await apiClient.put<ApiResponse<SimulationResponse>>(
+      API_ENDPOINTS.MATCHES.CLAIMED_SKILLS(matchId),
+      { skills }
+    );
+    return response.data.result;
   },
 };

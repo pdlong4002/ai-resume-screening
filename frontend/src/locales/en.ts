@@ -643,6 +643,29 @@ export const en = {
     helpSupportDesc: 'Our AI team and technical support are available 24/7.',
     contactSupport: 'Contact Technical Support',
   },
+  whatIf: {
+    title: 'What-If Simulator',
+    subtitle: 'Tick missing skills to see how your score would change. Calculated by the scoring engine, no AI guessing.',
+    currentScore: 'Current',
+    simulatedScore: 'If you had them',
+    points: 'pts',
+    learnFirst: 'Learn first',
+    required: 'Required',
+    preferred: 'Preferred',
+    missing: 'Missing',
+    partial: 'Partial',
+    noGaps: 'You already match every skill in this job description.',
+    loadFailed: 'Could not run the simulation',
+    claimAction: 'I have this skill',
+    unclaimAction: 'Undo',
+    claimed: 'Self-declared',
+    claimSaved: 'Saved. Your official score is unchanged.',
+    claimFailed: 'Could not save the self-declared skill',
+    scoreWithClaims: 'Score incl. self-declared skills',
+    scoreWithClaimsHint: 'The official score stays the same. Recruiters see which skills you self-declared.',
+    claimHint: 'AI missed a skill you have? Declare it here.',
+  },
 };
+
 
 export type Translations = typeof en;
