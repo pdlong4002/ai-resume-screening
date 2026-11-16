@@ -148,7 +148,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 - [x] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
 - [x] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
 - [x] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
-- [ ] **P7 🟢 ⏱~90p `ScreeningDetailPage.tsx` dài 1569 dòng**: tách component, thêm `useMemo`/`memo`, đổi `setInterval` sang `refetchInterval` của React Query.
+- [x] **P7 🟢 ⏱~90p `ScreeningDetailPage.tsx` dài 1569 dòng**: tách component, thêm `useMemo`/`memo`, đổi `setInterval` sang `refetchInterval` của React Query.
 
 ## 4. Còn lại từ roadmap cũ (Phase 8–9)
 
@@ -252,8 +252,8 @@ Cách dùng:
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
-| [ ] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
-| [ ] | G48 | **P7b** `refetchInterval` + memo cho `ScreeningDetailPage` | 45 | G47 |
+| [x] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
+| [x] | G48 | **P7b** `refetchInterval` + memo cho `ScreeningDetailPage` | 45 | G47 |
 
 ### Giai đoạn 5: Trợ lý RAG, ~635p (cần G02, G05, G14)
 
