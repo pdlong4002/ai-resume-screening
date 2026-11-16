@@ -61,8 +61,14 @@ public class MatchingServiceImpl implements MatchingService {
     private final MatchCacheService matchCacheService;
     private final JobDescriptionService jobDescriptionService;
 
+    /*
+     * Lưu ý về transaction (P1a): matchResumeWithJd / matchResumeWithJdInternal / getSemanticSimilarity
+     * CỐ Ý không có @Transactional. Các bước gọi embedding (VectorStore) và LLM (explanation) mất vài giây;
+     * nếu chạy trong transaction thì mỗi request giữ 1 connection DB suốt thời gian đó (pool chỉ có 10).
+     * Mỗi lời gọi repository tự chạy trong transaction ngắn của riêng nó; bước ghi duy nhất (save MatchResult)
+     * là atomic và đã xử lý tranh chấp ghi đồng thời qua unique constraint.
+     */
     @Override
-    @Transactional
     public MatchResponse matchResumeWithJd(MatchRequest request) {
         log.info("Initiating match calculation: resumeId={}, jdId={}", request.getResumeId(), request.getJdId());
 
@@ -80,7 +86,6 @@ public class MatchingServiceImpl implements MatchingService {
     }
 
     @Override
-    @Transactional
     public MatchResponse matchResumeWithJdInternal(Long resumeId, Long jdId) {
         log.info("Initiating internal match calculation: resumeId={}, jdId={}", resumeId, jdId);
 
@@ -255,7 +260,6 @@ public class MatchingServiceImpl implements MatchingService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId) {
         Resume resume = resumeRepository.findById(resumeId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));

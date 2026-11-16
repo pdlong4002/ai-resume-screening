@@ -36,6 +36,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -173,6 +175,30 @@ public class MatchingServiceTest {
                         List.of("Strong fit for the backend team", "Prepare for system design questions")
                 )
         );
+    }
+
+    // ===== P1a: không giữ transaction DB khi gọi embedding / LLM =====
+
+    @Test
+    void matchResumeWithJd_AiCallsRunOutsideTransaction() {
+        AtomicBoolean similarityInTx = new AtomicBoolean(true);
+        AtomicBoolean explanationInTx = new AtomicBoolean(true);
+        when(vectorStoreService.calculateSimilarity(anyLong(), anyString())).thenAnswer(inv -> {
+            similarityInTx.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return 0.85;
+        });
+        when(matchExplanationService.generateExplanation(anyString(), any())).thenAnswer(inv -> {
+            explanationInTx.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return new MatchExplanationDto("Summary", List.of("Suggestion"));
+        });
+
+        matchingService.matchResumeWithJd(MatchRequest.builder()
+                .resumeId(readyResume.getId())
+                .jdId(testJd.getId())
+                .build());
+
+        assertFalse(similarityInTx.get(), "Embedding/similarity call must not hold a DB transaction");
+        assertFalse(explanationInTx.get(), "LLM explanation call must not hold a DB transaction");
     }
 
     // ===== Phân quyền theo cặp (CV, JD): F4 + F13 =====
