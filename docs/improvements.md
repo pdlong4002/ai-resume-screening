@@ -32,7 +32,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [ ] **F5 🟡 ⏱~60p Talent Pool chưa đúng**
   - Vấn đề: recruiter chỉ thấy CV mình tự upload, không thấy CV của ứng viên đã apply vào JD của mình. Semantic search lấy top 50 trên toàn hệ thống rồi mới lọc owner, nên dễ ra rỗng. Lọc kỹ năng dùng `contains` trên JSON.
   - Cách sửa: truy vấn theo `resume_skills` kèm filter owner và ứng viên đã apply ngay trong lúc tìm kiếm.
-- [ ] **F6 🟡 ⏱~45p Batch screening**
+- [x] **F6 🟡 ⏱~45p Batch screening**
   - Vấn đề: chạy tuần tự, không báo tiến độ x/N, luôn set `COMPLETED` dù có CV lỗi.
   - Cách sửa: lưu `processed/failed` vào task, thêm trạng thái `PARTIAL`.
 - [ ] **F7 🟡 ⏱~60p Audit log chưa dùng**
@@ -59,10 +59,10 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F15 🟡 ⏱~20p `GET /jds/{id}` không kiểm tra quyền** (phát hiện khi làm G02)
   - Vấn đề: `JobDescriptionServiceImpl.getJobDescription` không kiểm tra gì, nên ai cũng đọc được JD riêng tư (JD candidate tự dán để match, JD đã CLOSED, JD gắn với screening của recruiter khác).
   - Cách sửa: cho phép khi user là chủ JD hoặc ADMIN, hoặc JD đang OPEN / là JD mẫu, hoặc user đã apply vào JD đó.
-- [ ] **F16 🟡 ⏱~10p Cột "Khớp một phần" hiển thị tên trống** (phát hiện khi làm G15–G18)
+- [x] **F16 🟡 ⏱~10p Cột "Khớp một phần" hiển thị tên trống** (phát hiện khi làm G15–G18)
   - Vấn đề: backend trả `PartialMatch{jd, candidateHas}`, nhưng `types/match.type.ts` và `SkillsComparisonColumns` lại đọc `jdSkill`/`candidateSkill`, nên các dòng partial hiện trống.
   - Cách sửa: sửa type phía FE cho đúng tên field của backend.
-- [ ] **F17 🟡 ⏱~30p Skill ưu tiên có thể nặng hơn skill bắt buộc** (phát hiện khi làm G15–G18, nhờ simulator)
+- [x] **F17 🟡 ⏱~30p Skill ưu tiên có thể nặng hơn skill bắt buộc** (phát hiện khi làm G15–G18, nhờ simulator)
   - Vấn đề: thành phần Skill = 70% × tỉ lệ skill bắt buộc + 30% × tỉ lệ skill ưu tiên. Nếu JD có 4 skill bắt buộc và chỉ 1 skill ưu tiên, thì thêm skill ưu tiên đó được **+15 điểm**, còn thêm 1 skill bắt buộc chỉ được **+12 điểm**. Kết quả này ngược với trực giác.
   - Cách sửa (cần bạn chọn): (a) chia điểm theo từng skill, mỗi skill bắt buộc nặng gấp N lần skill ưu tiên; (b) giới hạn phần ưu tiên khi JD có ít skill ưu tiên; (c) giữ nguyên và ghi rõ trong README. Đổi công thức thì phải bump `formula-version`.
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
@@ -146,7 +146,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 - [ ] **P2 🟡 ⏱~45p Embed lại JD mỗi lần match**: batch 50 CV thì embed cùng một JD 50 lần. Cách sửa: lưu vector JD và dùng lại.
 - [ ] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
 - [ ] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
-- [ ] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
+- [x] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
 - [x] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
 - [ ] **P7 🟢 ⏱~90p `ScreeningDetailPage.tsx` dài 1569 dòng**: tách component, thêm `useMemo`/`memo`, đổi `setInterval` sang `refetchInterval` của React Query.
 
@@ -192,7 +192,7 @@ Cách dùng:
 | [x] | G02 | **F4** recruiter chỉ xem/xóa match thuộc screening/JD của mình · **A2** bỏ log raw response của LLM | 40 | |
 | [x] | G02b | **F14** recruiter chỉ xem/tải CV của mình hoặc của ứng viên đã apply | 30 | |
 | [x] | G02c | **F15** kiểm tra quyền xem JD | 20 | |
-| [ ] | G02d | **F16** sửa tên field `PartialMatch` ở FE · **F17** sửa trọng số skill ưu tiên/bắt buộc (cần bạn chọn phương án a/b/c) | 40 | |
+| [x] | G02d | **F16** sửa tên field `PartialMatch` ở FE · **F17** sửa trọng số skill ưu tiên/bắt buộc (cần bạn chọn phương án a/b/c) | 40 | |
 | [ ] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
 | [x] | G04 | **P6** lazy load route · **F1a** gỡ điểm giả 0.5/0.7, thiếu vector thì đánh dấu semantic "không áp dụng" | 20 | |
 
@@ -234,8 +234,8 @@ Cách dùng:
 
 | ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
 | --- | --- | --- | --- | --- |
-| [ ] | G29 | **F6** batch báo tiến độ x/N + trạng thái `PARTIAL` | 25 | |
-| [ ] | G30 | **P5** executor riêng cho batch, chạy song song 2–4 | 25 | G29 |
+| [x] | G29 | **F6** batch báo tiến độ x/N + trạng thái `PARTIAL` | 25 | |
+| [x] | G30 | **P5** executor riêng cho batch, chạy song song 2–4 | 25 | G29 |
 | [ ] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
 | [ ] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
 | [ ] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |

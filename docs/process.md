@@ -34,6 +34,8 @@ _Không có._
 - [x] **G06** (P1a), 2026-11-16
 - [x] **G09** (A4), 2026-11-16. Chế độ `response_format` chưa thử với Gemini thật, sẽ làm trong G03.
 - [x] **G15–G18** (N1 What-If Simulator + claim skill), 2026-11-16
+- [x] **G02d** (F16 + F17), 2026-11-16
+- [x] **G29 + G30** (F6 + P5 batch screening), 2026-11-16
 
 ## Cách ghi Nhật ký
 
@@ -51,6 +53,25 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-16: G02d + G29 + G30 (sửa partial, công thức v2, batch screening)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~10 phút.
+- **F16:** frontend đọc đúng field `PartialMatch{jd, candidateHas}` của backend, nên cột "Khớp một phần" (cả ở Match Result lẫn Screening Detail) không còn hiện tên trống.
+- **F17 (phương án a, công thức v2):**
+  - Điểm Skill = trung bình có trọng số theo từng skill, bắt buộc = 3, ưu tiên = 1.
+  - Bump `formula-version` lên `v2`. Lịch sử match, bảng kết quả screening và export CSV luôn lấy kết quả mới nhất khi một cặp (CV, JD) có cả dòng v1 lẫn v2.
+  - Test hồi quy: tỉ lệ mức tăng điểm giữa skill bắt buộc và skill ưu tiên đúng bằng 3:1; trong simulator, skill bắt buộc luôn tăng điểm nhiều hơn skill ưu tiên.
+- **G29 (F6) + G30 (P5):**
+  - Migration **V6**: thêm `processing_tasks.progress_total/done/failed`, và mở rộng `screenings.status` thêm `PARTIAL` và `FAILED`.
+  - Processor chạy song song trên `screeningItemExecutor` riêng (`SCREENING_PARALLELISM`, mặc định 3). Tiến độ được ghi sau mỗi CV và không bao giờ lùi. Trạng thái cuối phản ánh đúng kết quả thật (trước đây luôn là COMPLETED).
+  - Frontend: component `ScreeningStatusBadge` dùng chung; khi đang chạy hiện "Đã xử lý x/N CV · y lỗi"; xong mà có CV lỗi thì hiện toast cảnh báo thay vì báo thành công; tab "Hoàn thành" gồm cả PARTIAL và FAILED.
+- Kiểm tra:
+  - `./mvnw clean test` cho **167 test, 0 lỗi**. Test mới: 6 test cho `ScreeningBatchAsyncProcessorTest` (COMPLETED/PARTIAL/FAILED, retry, thứ tự tiến độ, số luồng song song tối đa, CV chưa READY được parse trước) và 1 test cho `ScoringEngineTest`.
+  - `npm run build` OK. Lint vẫn 22 warning như trước.
+  - ⚠️ Migration V5/V6 và giao diện chưa chạy thử với MySQL thật (cần Docker).
+- Commit: `9dd567c` (G02d), `256f8e3` (G29 + G30).
+- Lưu ý: `ScreeningServiceImpl` dùng một method chung để chọn kết quả match mới nhất. Kết quả match cũ theo công thức v1 vẫn còn trong DB; khi ứng viên match lại, hệ thống tạo dòng v2.
 
 ### 2026-11-16: G15–G18 (N1 What-If Simulator + claim skill)
 

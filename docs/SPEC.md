@@ -213,16 +213,17 @@ CV và JD là **dữ liệu không tin cậy**.
 
 ## 6. Thuật toán matching
 
-Toàn bộ cấu hình nằm trong `screenly.matching.*` (`application.yml`), kèm `formula-version` (hiện là `v1`). **Đổi ngữ nghĩa công thức thì phải bump version**, vì version nằm trong cache key và trong unique key của DB.
+Toàn bộ cấu hình nằm trong `screenly.matching.*` (`application.yml`), kèm `formula-version` (hiện là `v2`). **Đổi ngữ nghĩa công thức thì phải bump version**, vì version nằm trong cache key và trong unique key của DB.
 
 ```text
 Final = wSkill·Skill + wSem·Semantic + wExp·Experience + wEdu·Education
 mặc định: 0.45 / 0.25 / 0.20 / 0.10
 ```
 
-- **Skill** = `0.7 · (required khớp / required) + 0.3 · (preferred khớp / preferred)`
-  - Khớp hoàn toàn = 1; **partial** (skill liên quan trong `skill_relations`) = 0.5; thiếu = 0.
-  - JD không có preferred thì chỉ dùng required.
+- **Skill (v2)** = `Σ(điểm từng skill × trọng số) / Σ trọng số × 100`. Mỗi skill bắt buộc có trọng số **3**, mỗi skill ưu tiên có trọng số **1** (`required-skill-weight`, `preferred-skill-weight`).
+  - Điểm từng skill: khớp hoàn toàn = 1; **partial** (skill liên quan trong `skill_relations`) = 0.5; thiếu = 0.
+  - Nhờ vậy một skill bắt buộc luôn đáng giá gấp 3 lần một skill ưu tiên, dù JD có bao nhiêu skill mỗi loại.
+  - Công thức `v1` cũ chia 70/30 theo **nhóm**: nếu JD chỉ có 1 skill ưu tiên thì skill đó gánh trọn 30% (F17). Khi một cặp (CV, JD) có cả dòng v1 lẫn v2, hệ thống dùng dòng mới nhất.
 - **Semantic** = similarity score lấy từ Spring AI VectorStore giữa CV và JD, chuẩn hóa về 0–100 theo khoảng `[lo=0.50, hi=0.90]`.
   - Khi không có vector, **không** được tự gán số. `calculateSimilarity` trả về `null`, thành phần này được tính là "không áp dụng" và giao diện hiển thị "N/A". ⚠️ Vector store hiện vẫn nằm trong RAM nên sau mỗi lần restart sẽ không có vector nào (F1b/F1c).
 - **Experience** = `0.5 · yearsRatio + 0.5 · projectRelevance`
@@ -295,9 +296,9 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | `jd_skills` | jd_id, skill_id, type (`REQUIRED/PREFERRED`) | PK(jd_id, skill_id) |
 | `job_applications` | id, jd_id, candidate_id, resume_id, note, status (`APPLIED/REVIEWING/SHORTLISTED/REJECTED`) | index theo jd, candidate, resume; FK cascade |
 | `match_results` | id, resume_id, jd_id, score, breakdown (JSON), explanation (JSON), claimed_skills (JSON, V5), claimed_score (V5), formula_version | **unique(resume_id, jd_id, formula_version)**, index(jd_id, score DESC) |
-| `screenings` | id, recruiter_id, jd_id, name, status (`PENDING/COMPLETED`) | index(recruiter_id) |
+| `screenings` | id, recruiter_id, jd_id, name, status (`PENDING/COMPLETED/PARTIAL/FAILED`, V6) | index(recruiter_id) |
 | `screening_items` | id, screening_id, resume_id, decision (`PENDING/SHORTLISTED/REJECTED`), note, decided_at | unique(screening_id, resume_id) |
-| `processing_tasks` | id, type (`PARSE_RESUME/PARSE_JD/MATCH_PAIR/SCREENING_BATCH`), ref_id, owner_id, status (`PENDING/RUNNING/DONE/FAILED`), attempts, error_message | index(owner_id, status) |
+| `processing_tasks` | id, type (`PARSE_RESUME/PARSE_JD/MATCH_PAIR/SCREENING_BATCH`), ref_id, owner_id, status (`PENDING/RUNNING/DONE/FAILED`), attempts, error_message, progress_total/done/failed (V6) | index(owner_id, status) |
 | `audit_logs` | id, actor_id, action, entity_type, entity_id, metadata (JSON) | index(actor_id), index(entity_type, entity_id). ⚠️ Chưa có code ghi vào (F7) |
 
 ### 7.3 Vector & so khớp ngữ nghĩa
@@ -363,7 +364,7 @@ GET    /screenings/{id}/export.csv
 DELETE /screenings/{id}
 
 # Task
-GET    /tasks/{id}                          {status, error, ...}   (chỉ chủ sở hữu/admin)
+GET    /tasks/{id}                          {status, error, progressTotal, progressDone, progressFailed}   (chỉ chủ sở hữu/admin)
 POST   /tasks/{id}/retry
 
 # Ops
@@ -373,6 +374,9 @@ GET    /actuator/health
 ## 9. Xử lý bất đồng bộ
 
 - `@Async("taskExecutor")` chạy trên `ThreadPoolTaskExecutor` riêng (core 4, max 10, queue 50, chính sách `CallerRunsPolicy`).
+- **Batch screening** chạy các CV song song trên `screeningItemExecutor` riêng, số luồng theo `screenly.screening.parallelism` (mặc định 3, để không dính rate limit Gemini).
+  - Sau mỗi CV, tiến độ (đã xử lý / lỗi / tổng) được ghi vào task.
+  - Khi kết thúc, phiên screening chuyển sang `COMPLETED` (không CV nào lỗi), `PARTIAL` (có CV lỗi) hoặc `FAILED` (tất cả đều lỗi).
 - Mỗi việc nền có một bản ghi `processing_tasks`. Event chỉ được publish **sau khi transaction commit**.
 - Lỗi tạm thời của LLM (timeout, 429, 5xx) được **retry có backoff** qua `LlmRetryExecutor` (cấu hình ở `screenly.ai.retry.*`). Hết lượt thì task `FAILED` kèm `error_message`.
 - **Idempotent:** chạy lại một task không tạo dữ liệu trùng, nhờ unique constraint.
