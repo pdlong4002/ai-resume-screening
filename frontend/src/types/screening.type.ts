@@ -1,7 +1,8 @@
 import type { ScoreBreakdown, PartialMatch } from './match.type';
 import type { ResumeStatus, ResumeStructuredData } from './resume.type';
 
-export type ScreeningStatus = 'PENDING' | 'COMPLETED';
+/** PARTIAL = có CV lỗi, FAILED = tất cả CV lỗi (G29) */
+export type ScreeningStatus = 'PENDING' | 'COMPLETED' | 'PARTIAL' | 'FAILED';
 
 export type ScreeningDecision = 'PENDING' | 'SHORTLISTED' | 'REJECTED';
 

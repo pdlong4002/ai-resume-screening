@@ -21,7 +21,7 @@ import {
 import { toast } from 'sonner';
 import { resumeService, screeningService } from '../services';
 import type { ResumeResponse, ScreeningResponse } from '../types';
-import { Skeleton, EmptyState } from '../common';
+import { Skeleton, EmptyState, LoadMoreButton } from '../common';
 import { ParsedResumeModal } from '../components/Resume';
 import { useLanguageStore } from '../store';
 import { formatYearsExperience } from '../utils';
@@ -39,11 +39,18 @@ const POPULAR_SKILLS = [
   'AWS',
 ];
 
+/** Số CV mỗi lần tải (backend giới hạn tối đa 100). */
+const TALENT_PAGE_SIZE = 30;
+
 export const TalentPoolPage: React.FC = () => {
   const { t, lang } = useLanguageStore();
 
   const [candidates, setCandidates] = useState<ResumeResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  // G35: talent pool phân trang ở backend
+  const [poolPage, setPoolPage] = useState(1);
+  const [poolTotal, setPoolTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // Search & Filter state
   const [aiQuery, setAiQuery] = useState('');
@@ -174,19 +181,26 @@ export const TalentPoolPage: React.FC = () => {
     }
   };
 
-  const fetchCandidates = useCallback(async (queryText?: string, skillTag?: string) => {
-    setLoading(true);
+  const fetchCandidates = useCallback(async (queryText?: string, skillTag?: string, page = 1) => {
+    const append = page > 1;
+    if (append) setLoadingMore(true);
+    else setLoading(true);
     try {
       const data = await resumeService.getTalentPool({
         query: queryText || undefined,
         skill: skillTag || undefined,
+        page,
+        size: TALENT_PAGE_SIZE,
       });
-      setCandidates(data || []);
+      setCandidates((prev) => (append ? [...prev, ...data.items] : data.items));
+      setPoolPage(page);
+      setPoolTotal(data.totalElements);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to load talent pool';
       toast.error(msg);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, []);
 
@@ -219,7 +233,7 @@ export const TalentPoolPage: React.FC = () => {
 
   // Quick stats
   const stats = useMemo(() => {
-    const total = candidates.length;
+    const total = Math.max(poolTotal, candidates.length);
     const exps = candidates
       .map((c) => c.parsedData?.totalYearsExperience)
       .filter((e): e is number => e != null);
@@ -228,7 +242,7 @@ export const TalentPoolPage: React.FC = () => {
     const seniors = exps.filter((e) => e >= 3).length;
 
     return { total, avg, seniors };
-  }, [candidates]);
+  }, [candidates, poolTotal]);
 
   return (
     <div className="space-y-6">
@@ -607,6 +621,15 @@ export const TalentPoolPage: React.FC = () => {
             );
           })}
         </div>
+      )}
+
+      {!loading && candidates.length > 0 && (
+        <LoadMoreButton
+          shown={candidates.length}
+          total={poolTotal}
+          loading={loadingMore}
+          onClick={() => fetchCandidates(activeQuery, selectedSkill || undefined, poolPage + 1)}
+        />
       )}
 
       {/* Floating Selection Bar */}

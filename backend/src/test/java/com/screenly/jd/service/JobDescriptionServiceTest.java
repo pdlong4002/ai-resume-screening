@@ -23,9 +23,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 
+import com.screenly.common.exception.AppException;
+import com.screenly.common.exception.ErrorCode;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import com.screenly.jd.enums.JdStatus;
+import com.screenly.jd.repository.JdSkillRepository;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -38,7 +42,7 @@ public class JobDescriptionServiceTest {
     private JobDescriptionRepository jdRepository;
 
     @Autowired
-    private com.screenly.jd.repository.JdSkillRepository jdSkillRepository;
+    private JdSkillRepository jdSkillRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -132,5 +136,62 @@ public class JobDescriptionServiceTest {
         assertNotNull(response);
         assertEquals(saved.getId(), response.getId());
         assertEquals("DevOps Engineer", response.getTitle());
+    }
+
+    // ===== F15: quyền xem JD =====
+
+    private User saveUserAndLogin(String email, Role role) {
+        User user = userRepository.save(User.builder()
+                .email(email)
+                .passwordHash("hashed")
+                .fullName("User " + role.name())
+                .role(role)
+                .build());
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities())
+        );
+        return user;
+    }
+
+    private JobDescription saveJd(Long ownerId, String title, JdStatus status) {
+        return jdRepository.save(JobDescription.builder()
+                .ownerId(ownerId)
+                .title(title)
+                .rawText(title + " needed")
+                .sourceType(JdSourceType.TEXT)
+                .status(status)
+                .build());
+    }
+
+    @Test
+    void getJobDescription_OpenRecruiterJob_VisibleToCandidate() {
+        JobDescription posted = saveJd(recruiter.getId(), "Posted Job", JdStatus.OPEN);
+        saveUserAndLogin("candidate_viewer@example.com", Role.CANDIDATE);
+
+        assertEquals(posted.getId(), jdService.getJobDescription(posted.getId()).getId());
+    }
+
+    @Test
+    void getJobDescription_ClosedRecruiterJob_HiddenFromOthers() {
+        JobDescription closed = saveJd(recruiter.getId(), "Closed Job", JdStatus.CLOSED);
+        saveUserAndLogin("candidate_closed@example.com", Role.CANDIDATE);
+
+        AppException ex = assertThrows(AppException.class, () -> jdService.getJobDescription(closed.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+    }
+
+    @Test
+    void getJobDescription_CandidatePrivateJd_HiddenFromOtherUsers_AndFromExplore() {
+        User owner = saveUserAndLogin("candidate_owner_jd@example.com", Role.CANDIDATE);
+        JobDescription privateJd = saveJd(owner.getId(), "My Pasted JD", JdStatus.OPEN);
+
+        // Chủ JD vẫn xem được
+        assertEquals(privateJd.getId(), jdService.getJobDescription(privateJd.getId()).getId());
+
+        // Recruiter khác thì không, và JD này không xuất hiện trong Explore Jobs
+        saveUserAndLogin("recruiter_other_jd@example.com", Role.RECRUITER);
+        AppException ex = assertThrows(AppException.class, () -> jdService.getJobDescription(privateJd.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+        assertTrue(jdService.getExploreJobs(null).stream().noneMatch(j -> j.getId().equals(privateJd.getId())));
     }
 }

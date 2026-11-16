@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -18,7 +18,7 @@ import { toast } from 'sonner';
 import { useAuthStore, useLanguageStore } from '../store';
 import { authService } from '../services';
 import { TOAST_MESSAGES } from '../constants';
-import { LanguageSwitcher } from '../common';
+import { LanguageSwitcher, PageFallback } from '../common';
 
 export const MainLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -223,7 +223,10 @@ export const MainLayout: React.FC = () => {
         <main className="flex-1 bg-white rounded-[22px] md:rounded-[26px] shadow-[0_10px_40px_rgba(40,100,60,0.08)] flex flex-col overflow-hidden min-h-0">
           <div className="flex-1 overflow-y-auto p-6 md:p-8 lg:p-9">
             <div key={location.pathname} className="animate-fade-in-soft">
-              <Outlet />
+              {/* Suspense riêng để sidebar/topbar không biến mất khi page đang tải (P6) */}
+              <Suspense fallback={<PageFallback />}>
+                <Outlet />
+              </Suspense>
             </div>
           </div>
         </main>

@@ -46,8 +46,9 @@ export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({
   const fetchTalentPool = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await resumeService.getTalentPool();
-      setCandidates(data || []);
+      // Tối đa 100 CV gần nhất (giới hạn page size của backend)
+      const data = await resumeService.getTalentPool({ page: 1, size: 100 });
+      setCandidates(data?.items || []);
     } catch {
       toast.error('Failed to load candidate talent pool');
     } finally {

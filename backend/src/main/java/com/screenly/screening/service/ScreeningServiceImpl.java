@@ -1,5 +1,7 @@
 package com.screenly.screening.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.opencsv.CSVWriter;
 import com.screenly.ai.dto.MatchExplanationDto;
@@ -67,6 +69,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ScreeningServiceImpl implements ScreeningService {
 
+    /** Giới hạn kích thước trang để tránh request kéo toàn bộ dữ liệu (P4). */
+    static final int MAX_PAGE_SIZE = 100;
+
     private final ScreeningRepository screeningRepository;
     private final ScreeningItemRepository screeningItemRepository;
     private final JobDescriptionRepository jdRepository;
@@ -78,6 +83,7 @@ public class ScreeningServiceImpl implements ScreeningService {
     private final TaskTrackingService taskTrackingService;
     private final ScreeningBatchAsyncProcessor screeningBatchAsyncProcessor;
     private final FindAuthenticatedUser securityUtils;
+    private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -260,6 +266,8 @@ public class ScreeningServiceImpl implements ScreeningService {
 
         log.info("Batch upload completed for screeningId={}: submitted={}, accepted={}, failed={}, batchTaskId={}",
                 screeningId, files.size(), acceptedCount, failedCount, batchTaskId);
+        auditLogService.record(AuditAction.SCREENING_BATCH_UPLOADED, "SCREENING", screening.getId(),
+                Map.of("source", "UPLOAD", "submitted", files.size(), "accepted", acceptedCount));
 
         return BatchUploadResponse.builder()
                 .screeningId(screening.getId())
@@ -373,6 +381,8 @@ public class ScreeningServiceImpl implements ScreeningService {
 
         log.info("Import from talent pool completed for screeningId={}: submitted={}, accepted={}, failed={}, batchTaskId={}",
                 screeningId, resumeIds.size(), acceptedCount, failedCount, batchTaskId);
+        auditLogService.record(AuditAction.SCREENING_BATCH_UPLOADED, "SCREENING", screening.getId(),
+                Map.of("source", "TALENT_POOL", "submitted", resumeIds.size(), "accepted", acceptedCount));
 
         return BatchUploadResponse.builder()
                 .screeningId(screening.getId())
@@ -397,6 +407,49 @@ public class ScreeningServiceImpl implements ScreeningService {
             Integer maxScore
     ) {
         Screening screening = getScreeningAndCheckOwnership(screeningId);
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        int safePage = Math.max(page, 1);
+
+        // Sắp xếp theo tên ứng viên: tên nằm trong JSON đã parse nên không sort bằng SQL được -> xử lý trong bộ nhớ
+        if ("candidateName".equalsIgnoreCase(sort)) {
+            return getScreeningResultsInMemory(screening, safePage, safeSize, sort, direction, decision, minScore, maxScore);
+        }
+
+        // P4a (G33): lọc + sắp xếp + phân trang trong DB, chỉ nạp CV/match của trang hiện tại
+        boolean asc = "asc".equalsIgnoreCase(direction);
+        String sortKey = ("createdAt".equalsIgnoreCase(sort) ? "created_" : "score_") + (asc ? "asc" : "desc");
+        Page<ScreeningItem> itemPage = screeningItemRepository.searchResults(
+                screeningId, screening.getJdId(),
+                decision != null ? decision.name() : null,
+                minScore, maxScore, sortKey,
+                PageRequest.of(safePage - 1, safeSize));
+
+        List<ScreeningItem> items = itemPage.getContent();
+        List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
+        Map<Long, Resume> resumeMap = resumeIds.isEmpty() ? Map.of() : resumeRepository.findAllById(resumeIds).stream()
+                .collect(Collectors.toMap(Resume::getId, Function.identity()));
+        Map<Long, MatchResult> matchMap = resumeIds.isEmpty() ? Map.of()
+                : matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
+
+        List<ScreeningItemResponse> pageItems = items.stream()
+                .map(item -> toItemResponse(item, resumeMap.get(item.getResumeId()), matchMap.get(item.getResumeId())))
+                .toList();
+
+        return PageResponse.<ScreeningItemResponse>builder()
+                .page(safePage)
+                .size(safeSize)
+                .totalElements(itemPage.getTotalElements())
+                .totalPages(itemPage.getTotalPages())
+                .items(pageItems)
+                .build();
+    }
+
+    /** Đường cũ (lọc/sắp xếp trong bộ nhớ), chỉ còn dùng khi sắp xếp theo tên ứng viên. */
+    private PageResponse<ScreeningItemResponse> getScreeningResultsInMemory(
+            Screening screening, int page, int size, String sort, String direction,
+            ScreeningDecision decision, Integer minScore, Integer maxScore) {
+        Long screeningId = screening.getId();
 
         // 1. Lấy danh sách item theo screeningId và lọc theo decision nếu có
         List<ScreeningItem> items;
@@ -423,7 +476,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
 
         Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
-                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), (first, second) -> first));
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         // 3. Chuyển đổi sang ScreeningItemResponse
         List<ScreeningItemResponse> responses = new ArrayList<>(items.size());
@@ -480,8 +533,14 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .orElseThrow(() -> new AppException(ErrorCode.SCREENING_ITEM_NOT_FOUND, "Screening item not found"));
 
         if (request.getDecision() != null) {
+            ScreeningDecision previousDecision = item.getDecision();
             item.setDecision(request.getDecision());
             item.setDecidedAt(Instant.now());
+            if (previousDecision != request.getDecision()) {
+                auditLogService.record(AuditAction.SCREENING_DECISION_CHANGED, "SCREENING_ITEM", item.getId(),
+                        Map.of("screeningId", screening.getId(), "resumeId", item.getResumeId(),
+                                "from", String.valueOf(previousDecision), "to", request.getDecision().name()));
+            }
         }
 
         if (request.getNote() != null) {
@@ -495,7 +554,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         Resume resume = resumeRepository.findById(item.getResumeId()).orElse(null);
         MatchResult match = matchResultRepository.findByResumeIdInAndJdId(
                 List.of(item.getResumeId()), screening.getJdId()
-        ).stream().findFirst().orElse(null);
+        ).stream().reduce(ScreeningServiceImpl::newerMatch).orElse(null);
 
         return toItemResponse(item, resume, match);
     }
@@ -512,7 +571,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
 
         Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
-                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), (first, second) -> first));
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         List<ScreeningItemResponse> itemResponses = new ArrayList<>();
         for (ScreeningItem item : items) {
@@ -587,6 +646,8 @@ public class ScreeningServiceImpl implements ScreeningService {
                 csvWriter.flush();
             }
 
+            auditLogService.record(AuditAction.SCREENING_EXPORTED, "SCREENING", screeningId,
+                    Map.of("format", "CSV"));
             return baos.toByteArray();
         } catch (Exception e) {
             log.error("Failed to generate screening CSV for screeningId={}: {}", screeningId, e.getMessage(), e);
@@ -600,6 +661,8 @@ public class ScreeningServiceImpl implements ScreeningService {
         Screening screening = getScreeningAndCheckOwnership(id);
         screeningItemRepository.deleteByScreeningId(screening.getId());
         screeningRepository.delete(screening);
+        auditLogService.record(AuditAction.SCREENING_DELETED, "SCREENING", screening.getId(),
+                Map.of("jdId", screening.getJdId()));
         log.info("Deleted screening campaign id={} and all associated screening items", id);
     }
 
@@ -759,5 +822,13 @@ public class ScreeningServiceImpl implements ScreeningService {
         }
 
         return asc ? comparator : comparator.reversed();
+    }
+
+    /**
+     * Một cặp (CV, JD) có thể có nhiều MatchResult khi công thức đổi phiên bản (v1 -> v2, F17).
+     * Luôn lấy kết quả mới nhất (id lớn hơn).
+     */
+    private static MatchResult newerMatch(MatchResult a, MatchResult b) {
+        return a.getId() >= b.getId() ? a : b;
     }
 }

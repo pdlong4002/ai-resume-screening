@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -21,8 +22,32 @@ import java.util.function.Function;
 @Service
 public class JwtServiceImpl implements JwtService {
 
-    @Value("${app.auth.tokenSecret:${screenly.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}}")
+    /** HS256 cần khóa tối thiểu 256 bit. */
+    private static final int MIN_SECRET_BYTES = 32;
+
+    @Value("${app.auth.tokenSecret:${screenly.jwt.secret:}}")
     private String secretKey;
+
+    /**
+     * Fail-fast khi thiếu hoặc sai JWT_SECRET: không bao giờ chạy với secret mặc định (F10).
+     */
+    @PostConstruct
+    void validateSecretKey() {
+        String hint = "Set JWT_SECRET to a Base64 string of at least " + MIN_SECRET_BYTES
+                + " bytes, e.g. generate one with: openssl rand -base64 32";
+        if (secretKey == null || secretKey.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET is not configured. " + hint);
+        }
+        byte[] decoded;
+        try {
+            decoded = Decoders.BASE64.decode(secretKey.trim());
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("JWT_SECRET is not valid Base64. " + hint, e);
+        }
+        if (decoded.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException("JWT_SECRET is too short (" + decoded.length + " bytes). " + hint);
+        }
+    }
 
     @Value("${app.auth.tokenExpiration:${screenly.jwt.access-expiration-ms:900000}}")
     private long jwtExpiration;

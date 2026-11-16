@@ -1,20 +1,18 @@
 package com.screenly.matching.controller;
 
-import com.screenly.ai.service.VectorStoreService;
 import com.screenly.common.dto.ApiResponse;
+import com.screenly.common.dto.PageResponse;
 import com.screenly.common.ratelimit.RateLimit;
-import com.screenly.common.exception.AppException;
-import com.screenly.common.exception.ErrorCode;
-import com.screenly.jd.entity.JobDescription;
-import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.matching.dto.request.SemanticSearchRequest;
 import com.screenly.matching.dto.response.SemanticSearchResultDto;
 import com.screenly.matching.dto.response.SemanticSimilarityResponse;
-import com.screenly.resume.entity.Resume;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeService;
 import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
 import com.screenly.matching.service.MatchingService;
+import com.screenly.matching.service.MatchSimulationService;
+import com.screenly.matching.dto.request.SkillListRequest;
+import com.screenly.matching.dto.response.SimulationResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,9 +32,8 @@ import java.util.List;
 public class MatchingController {
 
     private final MatchingService matchingService;
-    private final VectorStoreService vectorStoreService;
-    private final JobDescriptionRepository jdRepository;
-    private final ResumeRepository resumeRepository;
+    private final ResumeService resumeService;
+    private final MatchSimulationService matchSimulationService;
 
     @RateLimit(limit = 15, durationInSeconds = 60, key = "match.calculate")
     @PostMapping
@@ -58,9 +55,11 @@ public class MatchingController {
 
     @GetMapping("/me")
     @Operation(summary = "Get all match results belonging to the currently authenticated candidate")
-    public ResponseEntity<ApiResponse<List<MatchResponse>>> getMyMatches() {
-        log.info("REST request to get all match results for current candidate");
-        List<MatchResponse> responses = matchingService.getMyMatches();
+    public ResponseEntity<ApiResponse<PageResponse<MatchResponse>>> getMyMatches(
+            @RequestParam(value = "page", defaultValue = "1") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        log.info("REST request to get match results for current user: page={}, size={}", page, size);
+        PageResponse<MatchResponse> responses = matchingService.getMyMatches(page, size);
         return ResponseEntity.ok(ApiResponse.success(responses));
     }
 
@@ -72,14 +71,33 @@ public class MatchingController {
         return ResponseEntity.ok(ApiResponse.success("Match result deleted successfully", null));
     }
 
+    @PostMapping("/{id}/simulate")
+    @Operation(summary = "What-If: score if the candidate also had the given JD skills (deterministic engine, no LLM)")
+    public ResponseEntity<ApiResponse<SimulationResponse>> simulate(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody SkillListRequest request) {
+        SimulationResponse response = matchSimulationService.simulate(id, request.getSkills());
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PutMapping("/{id}/claimed-skills")
+    @Operation(summary = "Set the skills the candidate self-declares. Official score is unchanged; 'scoreWithClaims' is stored")
+    public ResponseEntity<ApiResponse<SimulationResponse>> updateClaimedSkills(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody SkillListRequest request) {
+        log.info("REST request to update claimed skills on match id={} ({} skills)", id, request.getSkills().size());
+        SimulationResponse response = matchSimulationService.updateClaimedSkills(id, request.getSkills());
+        return ResponseEntity.ok(ApiResponse.success("Claimed skills updated", response));
+    }
+
     @PostMapping("/semantic-search")
-    @Operation(summary = "Search similar resumes using Spring AI VectorStore semantic similarity")
+    @Operation(summary = "Search similar resumes (RECRUITER/ADMIN only; recruiters only see their own resumes)")
     public ResponseEntity<ApiResponse<List<SemanticSearchResultDto>>> searchSimilarResumes(
             @Valid @RequestBody SemanticSearchRequest request) {
-        log.info("Executing semantic search for query: '{}', topK={}, threshold={}",
-                request.getQuery(), request.getTopK(), request.getThreshold());
+        // Không log nội dung query: có thể chứa dữ liệu cá nhân
+        log.info("Executing semantic search: topK={}, threshold={}", request.getTopK(), request.getThreshold());
 
-        List<SemanticSearchResultDto> results = vectorStoreService.searchSimilar(
+        List<SemanticSearchResultDto> results = resumeService.semanticSearch(
                 request.getQuery(),
                 request.getTopK() != null ? request.getTopK() : 5,
                 request.getThreshold() != null ? request.getThreshold() : 0.0
@@ -94,25 +112,8 @@ public class MatchingController {
             @RequestParam("resumeId") Long resumeId,
             @RequestParam("jdId") Long jdId) {
         log.info("Computing semantic similarity between resumeId={} and jdId={}", resumeId, jdId);
-
-        Resume resume = resumeRepository.findById(resumeId)
-                .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));
-
-        JobDescription jd = jdRepository.findById(jdId)
-                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
-
-        Double rawScore = vectorStoreService.calculateSimilarity(resumeId, jd.getRawText());
-        int calibratedScore = (int) Math.round(rawScore * 100);
-
-        SemanticSimilarityResponse response = SemanticSimilarityResponse.builder()
-                .resumeId(resumeId)
-                .jdId(jdId)
-                .jdTitle(jd.getTitle())
-                .resumeFilename(resume.getOriginalFilename())
-                .rawSimilarityScore(rawScore)
-                .calibratedScore(calibratedScore)
-                .build();
-
+        // Kiểm tra quyền truy cập cặp (CV, JD) nằm trong service (F13)
+        SemanticSimilarityResponse response = matchingService.getSemanticSimilarity(resumeId, jdId);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 }

@@ -48,6 +48,9 @@ public interface VectorStoreService {
     /**
      * Tính toán điểm tương đồng ngữ nghĩa (Cosine similarity score: 0.0 - 1.0)
      * giữa Resume đã index và văn bản JD thông qua Spring AI VectorStore similaritySearch.
+     *
+     * @return điểm trong [0, 1], hoặc {@code null} nếu không tính được. Khi đó thành phần semantic
+     *         "không áp dụng" và bị loại khỏi công thức; không bao giờ trả về điểm giả.
      */
     Double calculateSimilarity(Long resumeId, String jdContent);
 

@@ -7,6 +7,8 @@ import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import com.screenly.matching.dto.response.SemanticSearchResultDto;
 
 import java.util.*;
 
@@ -102,7 +104,7 @@ public class VectorStoreServiceImpl implements VectorStoreService {
     }
 
     @Override
-    public List<com.screenly.matching.dto.response.SemanticSearchResultDto> searchSimilar(String queryText, int topK, double threshold) {
+    public List<SemanticSearchResultDto> searchSimilar(String queryText, int topK, double threshold) {
         List<Document> documents = searchSimilarResumes(queryText, topK, threshold);
         return documents.stream().map(doc -> {
             Long resumeId = null;
@@ -123,7 +125,7 @@ public class VectorStoreServiceImpl implements VectorStoreService {
             String text = doc.getText();
             String snippet = text != null ? (text.length() > 250 ? text.substring(0, 250) + "..." : text) : "";
 
-            return com.screenly.matching.dto.response.SemanticSearchResultDto.builder()
+            return SemanticSearchResultDto.builder()
                     .documentId(doc.getId())
                     .resumeId(resumeId)
                     .similarityScore(score)
@@ -133,16 +135,22 @@ public class VectorStoreServiceImpl implements VectorStoreService {
         }).toList();
     }
 
+    /**
+     * Trả về similarity trong [0, 1], hoặc {@code null} khi không tính được
+     * (thiếu dữ liệu, VectorStore không khả dụng, CV chưa được index, hoặc lỗi).
+     * {@code null} nghĩa là thành phần semantic "không áp dụng": ScoringEngine sẽ bỏ nó và chuẩn hóa lại trọng số.
+     * Không bao giờ tự gán điểm giả (trước đây là 0.5 / 0.7, F1a).
+     */
     @Override
     public Double calculateSimilarity(Long resumeId, String jdContent) {
-        if (resumeId == null || !org.springframework.util.StringUtils.hasText(jdContent)) {
-            return 0.0;
+        if (resumeId == null || !StringUtils.hasText(jdContent)) {
+            return null;
         }
 
         VectorStore vectorStore = getVectorStore();
         if (vectorStore == null) {
-            log.warn("VectorStore unavailable, returning fallback similarity score 0.7");
-            return 0.7;
+            log.warn("VectorStore unavailable: semantic score not applicable for resumeId={}", resumeId);
+            return null;
         }
 
         try {
@@ -158,19 +166,16 @@ public class VectorStoreServiceImpl implements VectorStoreService {
                 Object metaResumeId = doc.getMetadata().get("resumeId");
                 boolean matches = targetDocId.equals(doc.getId()) ||
                         (metaResumeId != null && resumeId.toString().equals(metaResumeId.toString()));
-                if (matches) {
-                    Double score = doc.getScore();
-                    if (score != null) {
-                        return Math.max(0.0, Math.min(1.0, score));
-                    }
+                if (matches && doc.getScore() != null) {
+                    return Math.max(0.0, Math.min(1.0, doc.getScore()));
                 }
             }
 
-            log.info("Resume {} not found in top 100 similarity results for query, returning baseline score 0.5", resumeId);
-            return 0.5;
+            log.warn("Resume {} not found in VectorStore results: semantic score not applicable", resumeId);
+            return null;
         } catch (Exception e) {
-            log.error("Failed to compute similarity score for resumeId={}", resumeId, e);
-            return 0.5;
+            log.error("Failed to compute similarity score for resumeId={}: semantic score not applicable", resumeId, e);
+            return null;
         }
     }
 

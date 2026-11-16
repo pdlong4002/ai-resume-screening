@@ -54,6 +54,14 @@ public class MatchResponse {
     @Schema(description = "Normalized weights applied after renormalization")
     private Map<String, Double> weightsUsed;
 
+    @Schema(description = "Skills the candidate self-declared (claimed). They do NOT change the official score",
+            example = "[\"Docker\"]")
+    private List<String> claimedSkills;
+
+    @Schema(description = "Score if the claimed skills are counted; null when nothing is claimed. Official score stays in 'score'",
+            example = "78")
+    private Integer scoreWithClaims;
+
     @Schema(description = "Version of the scoring formula used", example = "v1")
     private String formulaVersion;
 

@@ -2,6 +2,8 @@ import type { Translations } from './en';
 
 export const vi: Translations = {
   common: {
+    loadMore: 'Tải thêm',
+    showingCount: 'Đang hiện {shown}/{total}',
     appName: 'screenly.',
     save: 'Lưu',
     cancel: 'Hủy',
@@ -351,6 +353,8 @@ export const vi: Translations = {
     semanticRelevance: 'Độ tương đồng ngữ nghĩa',
     experienceHistory: 'Kinh nghiệm làm việc',
     educationLevel: 'Trình độ học vấn',
+    notApplicable: 'Không áp dụng',
+    notApplicableHint: 'Chưa đủ dữ liệu cho thành phần này nên nó được loại khỏi công thức, các trọng số còn lại được chia lại.',
   },
 
   newScreening: {
@@ -643,5 +647,39 @@ export const vi: Translations = {
     helpSupportDesc: 'Đội ngũ Screenly luôn sẵn sàng đồng hành cùng bạn 24/7.',
     contactSupport: 'Liên hệ hỗ trợ kỹ thuật',
   },
+  whatIf: {
+    title: 'Mô phỏng What-If',
+    subtitle: 'Tick các skill còn thiếu để xem điểm thay đổi thế nào. Điểm do engine tính, không phải AI đoán.',
+    currentScore: 'Hiện tại',
+    simulatedScore: 'Nếu có thêm',
+    points: 'điểm',
+    learnFirst: 'Nên học trước',
+    required: 'Bắt buộc',
+    preferred: 'Ưu tiên',
+    missing: 'Còn thiếu',
+    partial: 'Một phần',
+    noGaps: 'Bạn đã khớp mọi skill trong JD này.',
+    loadFailed: 'Không chạy được mô phỏng',
+    claimAction: 'Tôi có kỹ năng này',
+    unclaimAction: 'Bỏ xác nhận',
+    claimed: 'Tự xác nhận',
+    claimSaved: 'Đã lưu. Điểm chính thức không thay đổi.',
+    claimFailed: 'Không lưu được skill tự xác nhận',
+    scoreWithClaims: 'Điểm nếu tính skill tự xác nhận',
+    scoreWithClaimsHint: 'Điểm chính thức giữ nguyên. Nhà tuyển dụng thấy rõ skill nào là bạn tự xác nhận.',
+    claimHint: 'AI bỏ sót skill bạn có? Xác nhận tại đây.',
+  },
+  batchStatus: {
+    completed: 'Hoàn thành',
+    partial: 'Hoàn thành, có CV lỗi',
+    failed: 'Thất bại',
+    processing: 'Đang xử lý',
+    progress: 'Đã xử lý {done}/{total} CV',
+    progressFailed: '{failed} lỗi',
+    partialToast: 'Đã xong: {failed}/{total} CV không xử lý được',
+    partialHint: 'Một số CV không xử lý được. Hãy upload lại hoặc kiểm tra định dạng file.',
+  },
 };
+
+
 

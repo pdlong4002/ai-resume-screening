@@ -6,9 +6,7 @@ import {
   Users,
   Briefcase,
   FileCheck2,
-  Clock,
   UploadCloud,
-  CheckCircle2,
   Loader2,
   Search,
   X,
@@ -44,7 +42,7 @@ import {
 import { ParsedResumeModal } from '../components/Resume';
 import { JobDescriptionModal } from '../components/JD';
 import { ScreeningAnalyticsCard } from '../components/Analytics';
-import { ImportTalentModal } from '../components/Screening';
+import { ImportTalentModal, ScreeningStatusBadge } from '../components/Screening';
 
 import { useLanguageStore } from '../store';
 
@@ -87,6 +85,7 @@ export const ScreeningDetailPage: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<number | null>(null);
   const [taskStatus, setTaskStatus] = useState<string | null>(null);
+  const [taskProgress, setTaskProgress] = useState<{ done: number; failed: number; total: number } | null>(null);
   const [showUploadZone, setShowUploadZone] = useState(false);
 
   // Candidate Detail Drawer state
@@ -170,18 +169,37 @@ export const ScreeningDetailPage: React.FC = () => {
       try {
         const task = await taskService.getTaskById(activeTaskId);
         setTaskStatus(task.status);
+        if (task.progressTotal != null) {
+          setTaskProgress({
+            done: task.progressDone ?? 0,
+            failed: task.progressFailed ?? 0,
+            total: task.progressTotal,
+          });
+        }
 
         if (task.status === 'DONE') {
           clearInterval(interval);
           setActiveTaskId(null);
           setIsUploading(false);
-          toast.success('Batch processing and matching completed!');
+          setTaskProgress(null);
+          const failed = task.progressFailed ?? 0;
+          if (failed > 0) {
+            // G29: batch xong nhưng có CV lỗi -> cảnh báo thay vì báo thành công
+            toast.warning(
+              t.batchStatus.partialToast
+                .replace('{failed}', String(failed))
+                .replace('{total}', String(task.progressTotal ?? failed))
+            );
+          } else {
+            toast.success('Batch processing and matching completed!');
+          }
           fetchScreeningInfo();
           fetchResults();
         } else if (task.status === 'FAILED') {
           clearInterval(interval);
           setActiveTaskId(null);
           setIsUploading(false);
+          setTaskProgress(null);
           toast.error(task.errorMessage || 'Batch processing encountered errors');
           fetchScreeningInfo();
           fetchResults();
@@ -192,7 +210,7 @@ export const ScreeningDetailPage: React.FC = () => {
     }, 2500);
 
     return () => clearInterval(interval);
-  }, [activeTaskId, fetchScreeningInfo, fetchResults]);
+  }, [activeTaskId, fetchScreeningInfo, fetchResults, t.batchStatus.partialToast]);
 
   // Auto-refresh candidate list if any item is still waiting for match score calculation
   useEffect(() => {
@@ -404,27 +422,7 @@ export const ScreeningDetailPage: React.FC = () => {
                 {loadingScreening ? <Skeleton className="h-6 w-48 inline-block" /> : screening?.name}
               </h1>
 
-              {screening && (
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                    screening.status === 'COMPLETED'
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border border-amber-200 animate-pulse'
-                  }`}
-                >
-                  {screening.status === 'COMPLETED' ? (
-                    <>
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>{t.screening.completed}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Clock className="w-3 h-3" />
-                      <span>{t.screeningDetail.processingBatch}</span>
-                    </>
-                  )}
-                </span>
-              )}
+              {screening && <ScreeningStatusBadge status={screening.status} />}
             </div>
 
             <div className="flex items-center gap-2 flex-wrap mt-0.5">
@@ -513,8 +511,16 @@ export const ScreeningDetailPage: React.FC = () => {
               </p>
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-white text-[#174726] text-[11px] font-bold border border-emerald-200 shadow-2xs">
-            {taskStatus || 'RUNNING'}
+          <span className="px-2.5 py-1 rounded-full bg-white text-[#174726] text-[11px] font-bold border border-emerald-200 shadow-2xs" aria-live="polite">
+            {taskProgress
+              ? `${t.batchStatus.progress
+                  .replace('{done}', String(taskProgress.done))
+                  .replace('{total}', String(taskProgress.total))}${
+                  taskProgress.failed > 0
+                    ? ` · ${t.batchStatus.progressFailed.replace('{failed}', String(taskProgress.failed))}`
+                    : ''
+                }`
+              : taskStatus || 'RUNNING'}
           </span>
         </div>
       )}

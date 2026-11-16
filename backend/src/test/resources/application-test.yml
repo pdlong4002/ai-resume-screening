@@ -61,7 +61,7 @@ screenly:
   storage:
     upload-dir: ./target/test-uploads
   matching:
-    formula-version: v1
+    formula-version: v2
     weights:
       skill: 0.45
       semantic: 0.25
@@ -71,8 +71,9 @@ screenly:
       lo: 0.50
       hi: 0.90
     skill:
-      required-weight: 0.7
-      preferred-weight: 0.3
+      # v2 (F17): trọng số theo từng skill; 1 skill bắt buộc = 3 skill ưu tiên
+      required-skill-weight: 3.0
+      preferred-skill-weight: 1.0
       exact-match-score: 1.0
       partial-match-score: 0.5
       missing-score: 0.0

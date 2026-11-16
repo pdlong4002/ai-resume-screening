@@ -28,6 +28,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
+import com.screenly.jd.entity.JobApplication;
+import com.screenly.jd.entity.JobDescription;
+import com.screenly.jd.repository.JobApplicationRepository;
+import com.screenly.jd.repository.JobDescriptionRepository;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -145,6 +149,71 @@ public class ResumeServiceTest {
         // Authenticated as candidate, should not be able to view otherUser's resume
         AppException ex = assertThrows(AppException.class, () -> resumeService.getResumeById(resume.getId()));
         assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+    }
+
+    // ===== F14: recruiter chỉ xem CV của mình hoặc của ứng viên đã apply vào JD của mình =====
+
+    @Autowired
+    private JobDescriptionRepository jdRepository;
+
+    @Autowired
+    private JobApplicationRepository jobApplicationRepository;
+
+    private User saveRecruiterAndLogin(String email) {
+        User recruiter = userRepository.save(User.builder()
+                .email(email)
+                .passwordHash("hashed")
+                .fullName("Recruiter")
+                .role(Role.RECRUITER)
+                .build());
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(recruiter, null, recruiter.getAuthorities())
+        );
+        return recruiter;
+    }
+
+    private Resume saveCandidateResume() {
+        return resumeRepository.save(Resume.builder()
+                .ownerId(candidate.getId())
+                .originalFilename("candidate_cv.pdf")
+                .storageKey("candidate_cv.pdf")
+                .contentType("application/pdf")
+                .sizeBytes(1024L)
+                .status(ResumeStatus.READY)
+                .build());
+    }
+
+    @Test
+    void getResumeById_UnrelatedRecruiter_ThrowsUnauthorized() {
+        Resume resume = saveCandidateResume();
+        saveRecruiterAndLogin("recruiter_unrelated_cv@example.com");
+
+        AppException ex = assertThrows(AppException.class, () -> resumeService.getResumeById(resume.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+        AppException fileEx = assertThrows(AppException.class, () -> resumeService.getResumeResource(resume.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, fileEx.getErrorCode());
+    }
+
+    @Test
+    void getResumeById_RecruiterWithApplicationToOwnJd_CanView() {
+        Resume resume = saveCandidateResume();
+        User recruiter = saveRecruiterAndLogin("recruiter_applied_cv@example.com");
+        var jd = jdRepository.save(JobDescription.builder()
+                .ownerId(recruiter.getId())
+                .title("Backend Developer")
+                .rawText("Java")
+                .build());
+        jobApplicationRepository.save(JobApplication.builder()
+                .jdId(jd.getId())
+                .candidateId(candidate.getId())
+                .resumeId(resume.getId())
+                .build());
+
+        ResumeResponse response = resumeService.getResumeById(resume.getId());
+
+        assertEquals(resume.getId(), response.getId());
+        jobApplicationRepository.deleteAll();
+        jdRepository.deleteAll();
     }
 
     @Test

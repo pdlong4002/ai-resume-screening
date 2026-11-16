@@ -28,7 +28,8 @@ public enum ErrorCode {
     INVALID_INPUT(1019, "Invalid request input", HttpStatus.BAD_REQUEST),
     MATCH_NOT_FOUND(1020, "Match result not found", HttpStatus.NOT_FOUND),
     APPLICATION_NOT_FOUND(1021, "Job application not found", HttpStatus.NOT_FOUND),
-    INCORRECT_PASSWORD(1022, "Current password is incorrect", HttpStatus.BAD_REQUEST);
+    INCORRECT_PASSWORD(1022, "Current password is incorrect", HttpStatus.BAD_REQUEST),
+    RESUME_TEXT_UNREADABLE(1023, "Could not read usable text from the resume file", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final int code;
     private final String message;

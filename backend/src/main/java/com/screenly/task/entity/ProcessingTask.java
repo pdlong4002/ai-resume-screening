@@ -40,6 +40,18 @@ public class ProcessingTask extends BaseEntity {
     @Builder.Default
     private int attempts = 0;
 
+    /** Tổng số mục cần xử lý (batch); null với task đơn lẻ (G29) */
+    @Column(name = "progress_total")
+    private Integer progressTotal;
+
+    /** Số mục đã xử lý xong, gồm cả mục lỗi */
+    @Column(name = "progress_done")
+    private Integer progressDone;
+
+    /** Số mục bị lỗi */
+    @Column(name = "progress_failed")
+    private Integer progressFailed;
+
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 }

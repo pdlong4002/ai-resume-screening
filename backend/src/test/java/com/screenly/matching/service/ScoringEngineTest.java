@@ -99,11 +99,34 @@ public class ScoringEngineTest {
         );
 
         assertNotNull(result);
-        // Formula: 0.7 * 0.5 + 0.3 * 1.0 = 0.35 + 0.30 = 0.65 -> 65.0
-        assertEquals(65.0, result.score(), 0.001);
+        // Formula v2 (per-skill weights, required = 3, preferred = 1):
+        // (3 * 1.0 [Java] + 3 * 0.0 [Docker] + 1 * 1.0 [Redis]) / (3 + 3 + 1) = 4 / 7 -> 57.14
+        assertEquals(400.0 / 7.0, result.score(), 0.001);
         assertTrue(result.matched().contains("Java"));
         assertTrue(result.matched().contains("Redis"));
         assertTrue(result.missing().contains("Docker"));
+    }
+
+    @Test
+    void calculateSkillComponent_OneRequiredSkillAlwaysOutweighsOnePreferredSkill() {
+        // F17: JD có 4 skill bắt buộc và chỉ 1 skill ưu tiên. Ở v1, skill ưu tiên duy nhất gánh cả 30%
+        // nên đáng giá hơn 1 skill bắt buộc. Ở v2 điều này không còn xảy ra.
+        Skill java = Skill.builder().id(1L).canonicalName("Java").build();
+        Skill spring = Skill.builder().id(2L).canonicalName("Spring Boot").build();
+        Skill docker = Skill.builder().id(3L).canonicalName("Docker").build();
+        Skill k8s = Skill.builder().id(4L).canonicalName("Kubernetes").build();
+        Skill redis = Skill.builder().id(5L).canonicalName("Redis").build();
+        List<Skill> required = List.of(java, spring, docker, k8s);
+        List<Skill> preferred = List.of(redis);
+
+        double base = scoringEngine.calculateSkillComponent(List.of(java, spring), required, preferred).score();
+        double withDocker = scoringEngine.calculateSkillComponent(List.of(java, spring, docker), required, preferred).score();
+        double withRedis = scoringEngine.calculateSkillComponent(List.of(java, spring, redis), required, preferred).score();
+
+        assertTrue(withDocker - base > withRedis - base,
+                "Adding a required skill must gain more than adding a preferred skill");
+        // Tỉ lệ đúng bằng trọng số: 3 : 1
+        assertEquals(3.0, (withDocker - base) / (withRedis - base), 0.001);
     }
 
     @Test
@@ -193,7 +216,7 @@ public class ScoringEngineTest {
         // Final score: 0.45 * 100 + 0.25 * 50 + 0.20 * 100 + 0.10 * 100
         // = 45 + 12.5 + 20 + 10 = 87.5 -> 88
         assertEquals(88, result.getScore());
-        assertEquals("v1", result.getFormulaVersion());
+        assertEquals("v2", result.getFormulaVersion());
         assertEquals(1, result.getMatched().size());
         assertTrue(result.getMatched().contains("Java"));
     }

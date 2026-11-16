@@ -34,6 +34,8 @@ export const API_ENDPOINTS = {
     BASE: '/matches',
     DETAIL: (id: number | string) => `/matches/${id}`,
     MY: '/matches/me',
+    SIMULATE: (id: number | string) => `/matches/${id}/simulate`,
+    CLAIMED_SKILLS: (id: number | string) => `/matches/${id}/claimed-skills`,
     SEARCH: '/matches/search',
   },
   TASKS: {

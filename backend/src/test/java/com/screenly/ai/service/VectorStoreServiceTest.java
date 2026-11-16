@@ -31,7 +31,8 @@ public class VectorStoreServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(vectorStoreProvider.getIfAvailable()).thenReturn(vectorStore);
+        // lenient: có test (JD rỗng) trả về sớm, không cần tới VectorStore
+        lenient().when(vectorStoreProvider.getIfAvailable()).thenReturn(vectorStore);
         vectorStoreService = new VectorStoreServiceImpl(vectorStoreProvider);
     }
 
@@ -89,16 +90,26 @@ public class VectorStoreServiceTest {
     }
 
     @Test
-    void calculateSimilarity_NotFound_ReturnsDefaultBaseline() {
+    void calculateSimilarity_NotFound_ReturnsNullInsteadOfFakeScore() {
         Long resumeId = 999L;
         String jdContent = "Need a C++ developer";
 
         when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
 
-        Double score = vectorStoreService.calculateSimilarity(resumeId, jdContent);
+        // Không còn điểm giả 0.5: null = semantic "không áp dụng" (F1a)
+        assertNull(vectorStoreService.calculateSimilarity(resumeId, jdContent));
+    }
 
-        assertNotNull(score);
-        assertEquals(0.5, score);
+    @Test
+    void calculateSimilarity_SearchFails_ReturnsNull() {
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenThrow(new RuntimeException("Redis down"));
+
+        assertNull(vectorStoreService.calculateSimilarity(1L, "Need a Java developer"));
+    }
+
+    @Test
+    void calculateSimilarity_BlankJd_ReturnsNull() {
+        assertNull(vectorStoreService.calculateSimilarity(1L, "   "));
     }
 
     @Test

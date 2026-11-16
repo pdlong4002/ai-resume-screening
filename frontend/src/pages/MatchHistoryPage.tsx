@@ -16,8 +16,11 @@ import {
 import { toast } from 'sonner';
 import { matchingService } from '../services';
 import type { MatchResponse } from '../types';
-import { EmptyState, CardSkeleton, ConfirmModal } from '../common';
+import { EmptyState, CardSkeleton, ConfirmModal, LoadMoreButton } from '../common';
 import { useLanguageStore } from '../store';
+
+/** Số kết quả mỗi lần tải (backend giới hạn tối đa 100). */
+const HISTORY_PAGE_SIZE = 50;
 
 export const MatchHistoryPage: React.FC = () => {
   const navigate = useNavigate();
@@ -25,6 +28,10 @@ export const MatchHistoryPage: React.FC = () => {
 
   const [matches, setMatches] = useState<MatchResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // G35: lịch sử match phân trang ở backend
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [matchToDelete, setMatchToDelete] = useState<MatchResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -37,8 +44,10 @@ export const MatchHistoryPage: React.FC = () => {
     const fetchMatches = async () => {
       try {
         setIsLoading(true);
-        const data = await matchingService.getMyMatches();
-        setMatches(data);
+        const data = await matchingService.getMyMatches(1, HISTORY_PAGE_SIZE);
+        setMatches(data.items);
+        setHistoryPage(1);
+        setHistoryTotal(data.totalElements);
       } catch (err: any) {
         toast.error(err.message || 'Failed to load match history');
       } finally {
@@ -49,12 +58,27 @@ export const MatchHistoryPage: React.FC = () => {
     fetchMatches();
   }, []);
 
+  const handleLoadMore = async () => {
+    try {
+      setLoadingMore(true);
+      const data = await matchingService.getMyMatches(historyPage + 1, HISTORY_PAGE_SIZE);
+      setMatches((prev) => [...prev, ...data.items]);
+      setHistoryPage(historyPage + 1);
+      setHistoryTotal(data.totalElements);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to load match history');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const handleDeleteMatch = async () => {
     if (!matchToDelete) return;
     try {
       setIsDeleting(true);
       await matchingService.deleteMatch(matchToDelete.id);
       setMatches((prev) => prev.filter((item) => item.id !== matchToDelete.id));
+      setHistoryTotal((total) => Math.max(0, total - 1));
       toast.success(t.matchHistory.deleteSuccess);
       setMatchToDelete(null);
     } catch (err: any) {
@@ -254,6 +278,15 @@ export const MatchHistoryPage: React.FC = () => {
             );
           })}
         </div>
+      )}
+
+      {!isLoading && matches.length > 0 && (
+        <LoadMoreButton
+          shown={matches.length}
+          total={historyTotal}
+          loading={loadingMore}
+          onClick={handleLoadMore}
+        />
       )}
 
       {/* Empty Filter Result */}

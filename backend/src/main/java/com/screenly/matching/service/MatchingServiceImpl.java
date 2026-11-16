@@ -1,18 +1,18 @@
 package com.screenly.matching.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.dto.MatchExplanationDto;
 import com.screenly.ai.service.VectorStoreService;
 import com.screenly.auth.entity.User;
-import com.screenly.auth.enums.Role;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
-import com.screenly.jd.entity.JdSkill;
+import com.screenly.common.utils.JsonColumns;
 import com.screenly.jd.entity.JobDescription;
-import com.screenly.jd.enums.SkillRequirementType;
-import com.screenly.jd.repository.JdSkillRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 import com.screenly.matching.config.MatchingProperties;
 import com.screenly.matching.dto.ScoringInput;
 import com.screenly.matching.dto.request.MatchRequest;
@@ -22,14 +22,13 @@ import com.screenly.matching.dto.response.ScoringResult;
 import com.screenly.matching.entity.MatchResult;
 import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.entity.Resume;
-import com.screenly.resume.entity.ResumeSkill;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
-import com.screenly.resume.repository.ResumeSkillRepository;
-import com.screenly.skill.entity.Skill;
-import com.screenly.skill.repository.SkillRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.screenly.common.dto.PageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -37,18 +36,19 @@ import org.springframework.util.StringUtils;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class MatchingServiceImpl implements MatchingService {
 
+    /** Giới hạn kích thước trang (P4b). */
+    static final int MAX_PAGE_SIZE = 100;
+
     private final MatchResultRepository matchResultRepository;
     private final ResumeRepository resumeRepository;
     private final JobDescriptionRepository jdRepository;
-    private final ResumeSkillRepository resumeSkillRepository;
-    private final JdSkillRepository jdSkillRepository;
-    private final SkillRepository skillRepository;
     private final VectorStoreService vectorStoreService;
     private final ScoringEngine scoringEngine;
     private final MatchExplanationService matchExplanationService;
@@ -56,29 +56,35 @@ public class MatchingServiceImpl implements MatchingService {
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
     private final MatchCacheService matchCacheService;
+    private final MatchAccessPolicy accessPolicy;
+    private final MatchScoringInputLoader scoringInputLoader;
+    private final AuditLogService auditLogService;
 
+    /*
+     * Lưu ý về transaction (P1a): matchResumeWithJd / matchResumeWithJdInternal / getSemanticSimilarity
+     * CỐ Ý không có @Transactional. Các bước gọi embedding (VectorStore) và LLM (explanation) mất vài giây;
+     * nếu chạy trong transaction thì mỗi request giữ 1 connection DB suốt thời gian đó (pool chỉ có 10).
+     * Mỗi lời gọi repository tự chạy trong transaction ngắn của riêng nó; bước ghi duy nhất (save MatchResult)
+     * là atomic và đã xử lý tranh chấp ghi đồng thời qua unique constraint.
+     */
     @Override
-    @Transactional
     public MatchResponse matchResumeWithJd(MatchRequest request) {
         log.info("Initiating match calculation: resumeId={}, jdId={}", request.getResumeId(), request.getJdId());
 
         User currentUser = securityUtils.getAuthenticatedUser();
 
-        // 1. Verify candidate resume and ownership
+        // 1. Verify resume, JD and access to the (resume, JD) pair
         Resume resume = resumeRepository.findById(request.getResumeId())
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + request.getResumeId()));
+        JobDescription jd = jdRepository.findById(request.getJdId())
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + request.getJdId()));
 
-        if (currentUser.getRole() == Role.CANDIDATE && !resume.getOwnerId().equals(currentUser.getId())) {
-            log.warn("Access denied: Candidate userId={} attempted to match resumeId={} owned by userId={}",
-                    currentUser.getId(), resume.getId(), resume.getOwnerId());
-            throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to match this resume");
-        }
+        accessPolicy.assertCanAccessPair(currentUser, resume, jd, "match this resume");
 
         return matchResumeWithJdInternal(request.getResumeId(), request.getJdId());
     }
 
     @Override
-    @Transactional
     public MatchResponse matchResumeWithJdInternal(Long resumeId, Long jdId) {
         log.info("Initiating internal match calculation: resumeId={}, jdId={}", resumeId, jdId);
 
@@ -94,7 +100,7 @@ public class MatchingServiceImpl implements MatchingService {
         JobDescription jd = jdRepository.findById(jdId)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
-        String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v1";
+        String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v2";
 
         // 3. Check Redis cache first (Graceful degradation: fallback if miss or Redis offline)
         Optional<MatchResponse> cachedOpt = matchCacheService.get(resume.getId(), jd.getId(), formulaVersion);
@@ -119,27 +125,8 @@ public class MatchingServiceImpl implements MatchingService {
         // 4. Calculate semantic similarity via Spring AI VectorStore
         Double rawSemanticScore = vectorStoreService.calculateSimilarity(resume.getId(), jd.getRawText());
 
-        // 5. Fetch candidate normalized skills
-        List<ResumeSkill> resumeSkills = resumeSkillRepository.findByResumeId(resume.getId());
-        List<Long> skillIds = resumeSkills.stream().map(ResumeSkill::getSkillId).toList();
-        List<Skill> candidateSkills = skillIds.isEmpty() ? Collections.emptyList() : skillRepository.findAllById(skillIds);
-
-        // 6. Fetch JD required and preferred skills
-        List<JdSkill> jdSkills = jdSkillRepository.findByJdId(jd.getId());
-        List<Long> reqIds = jdSkills.stream()
-                .filter(js -> js.getType() == SkillRequirementType.REQUIRED)
-                .map(JdSkill::getSkillId)
-                .toList();
-        List<Skill> jdReqSkills = reqIds.isEmpty() ? Collections.emptyList() : skillRepository.findAllById(reqIds);
-
-        List<Long> prefIds = jdSkills.stream()
-                .filter(js -> js.getType() == SkillRequirementType.PREFERRED)
-                .map(JdSkill::getSkillId)
-                .toList();
-        List<Skill> jdPrefSkills = prefIds.isEmpty() ? Collections.emptyList() : skillRepository.findAllById(prefIds);
-
-        // 7. Deterministic 4-component calculation via ScoringEngine
-        ScoringInput input = scoringEngine.buildInput(resume, jd, rawSemanticScore, candidateSkills, jdReqSkills, jdPrefSkills);
+        // 5. Load normalized candidate / JD skills and build the deterministic scoring input
+        ScoringInput input = scoringInputLoader.load(resume, jd, rawSemanticScore);
         ScoringResult scoringResult = scoringEngine.calculateScore(input);
 
         // 8. Generate transparent, anti-hallucination explanation via LLM with guardrail protection
@@ -177,7 +164,7 @@ public class MatchingServiceImpl implements MatchingService {
             matchResult = matchResultRepository.save(matchResult);
             log.info("Persisted new MatchResult: id={}, score={}, resumeId={}, jdId={}",
                     matchResult.getId(), matchResult.getScore(), resume.getId(), jd.getId());
-        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+        } catch (DataIntegrityViolationException ex) {
             log.info("Concurrent insert detected for resumeId={}, jdId={}, formulaVersion={}. Retrieving existing match.",
                     resume.getId(), jd.getId(), formulaVersion);
             matchResult = matchResultRepository.findByResumeIdAndJdIdAndFormulaVersion(
@@ -200,24 +187,26 @@ public class MatchingServiceImpl implements MatchingService {
         JobDescription jd = jdRepository.findById(matchResult.getJdId()).orElse(null);
 
         User currentUser = securityUtils.getAuthenticatedUser();
-        if (currentUser.getRole() == Role.CANDIDATE) {
-            if (resume == null || !resume.getOwnerId().equals(currentUser.getId())) {
-                log.warn("Access denied: Candidate userId={} attempted to view matchId={} not owned by candidate",
-                        currentUser.getId(), id);
-                throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to view this match result");
-            }
-        }
+        accessPolicy.assertCanAccessPair(currentUser, resume, jd, "view this match result");
 
         return toMatchResponse(matchResult, resume, jd);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<MatchResponse> getMyMatches() {
+    public PageResponse<MatchResponse> getMyMatches(int page, int size) {
         User currentUser = securityUtils.getAuthenticatedUser();
-        List<MatchResult> matches = matchResultRepository.findByResumeOwnerIdOrderByCreatedAtDesc(currentUser.getId());
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        int safePage = Math.max(page, 1);
+        // P4b: phân trang + chọn kết quả mới nhất mỗi cặp (CV, JD) ngay trong DB
+        Page<MatchResult> matchPage = matchResultRepository.findLatestByResumeOwner(
+                currentUser.getId(), PageRequest.of(safePage - 1, safeSize));
+        List<MatchResult> matches = matchPage.getContent();
         if (matches.isEmpty()) {
-            return Collections.emptyList();
+            return PageResponse.<MatchResponse>builder()
+                    .page(safePage).size(safeSize)
+                    .totalElements(matchPage.getTotalElements()).totalPages(matchPage.getTotalPages())
+                    .items(List.of()).build();
         }
 
         // Batch fetch Resumes and JDs to avoid N+1 queries
@@ -229,9 +218,16 @@ public class MatchingServiceImpl implements MatchingService {
         Map<Long, JobDescription> jdMap = jdRepository.findAllById(jdIds).stream()
                 .collect(Collectors.toMap(JobDescription::getId, Function.identity()));
 
-        return matches.stream()
+        List<MatchResponse> items = matches.stream()
                 .map(m -> toMatchResponse(m, resumeMap.get(m.getResumeId()), jdMap.get(m.getJdId())))
                 .toList();
+        return PageResponse.<MatchResponse>builder()
+                .page(safePage)
+                .size(safeSize)
+                .totalElements(matchPage.getTotalElements())
+                .totalPages(matchPage.getTotalPages())
+                .items(items)
+                .build();
     }
 
     @Override
@@ -240,28 +236,48 @@ public class MatchingServiceImpl implements MatchingService {
         MatchResult matchResult = matchResultRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_NOT_FOUND, "Match result not found with id: " + id));
 
+        // Chỉ chủ sở hữu CV hoặc ADMIN được xóa (recruiter xem được match của ứng viên đã apply nhưng không được xóa)
         User currentUser = securityUtils.getAuthenticatedUser();
-        if (currentUser.getRole() == Role.CANDIDATE) {
-            Resume resume = resumeRepository.findById(matchResult.getResumeId()).orElse(null);
-            if (resume == null || !resume.getOwnerId().equals(currentUser.getId())) {
-                log.warn("Access denied: Candidate userId={} attempted to delete matchId={} not owned by candidate",
-                        currentUser.getId(), id);
-                throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to delete this match result");
-            }
-        }
+        Resume resume = resumeRepository.findById(matchResult.getResumeId()).orElse(null);
+        accessPolicy.assertResumeOwnerOrAdmin(currentUser, resume, null, "delete this match result");
 
         // Invalidate Redis cache for this match
         matchCacheService.evict(matchResult.getResumeId(), matchResult.getJdId(), matchResult.getFormulaVersion());
 
         matchResultRepository.delete(matchResult);
+        auditLogService.record(AuditAction.MATCH_DELETED, "MATCH_RESULT", matchResult.getId(),
+                Map.of("resumeId", matchResult.getResumeId(), "jdId", matchResult.getJdId()));
         log.info("Deleted match result id={} and evicted cache by userId={}", id, currentUser.getId());
+    }
+
+    @Override
+    public SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId) {
+        Resume resume = resumeRepository.findById(resumeId)
+                .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));
+        JobDescription jd = jdRepository.findById(jdId)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
+
+        accessPolicy.assertCanAccessPair(securityUtils.getAuthenticatedUser(), resume, jd, "compare this resume");
+
+        // null = chưa có vector cho CV/JD: trả về null thay vì điểm giả (F1a)
+        Double rawScore = vectorStoreService.calculateSimilarity(resumeId, jd.getRawText());
+        Integer calibratedScore = rawScore != null ? (int) Math.round(rawScore * 100) : null;
+
+        return SemanticSimilarityResponse.builder()
+                .resumeId(resumeId)
+                .jdId(jdId)
+                .jdTitle(jd.getTitle())
+                .resumeFilename(resume.getOriginalFilename())
+                .rawSimilarityScore(rawScore)
+                .calibratedScore(calibratedScore)
+                .build();
     }
 
     private MatchResponse toMatchResponse(MatchResult match, Resume resume, JobDescription jd) {
         MatchBreakdownDto breakdownDto = null;
         if (StringUtils.hasText(match.getBreakdown())) {
             try {
-                breakdownDto = objectMapper.readValue(match.getBreakdown(), MatchBreakdownDto.class);
+                breakdownDto = JsonColumns.read(objectMapper, match.getBreakdown(), MatchBreakdownDto.class);
             } catch (Exception e) {
                 log.warn("Failed to deserialize breakdown JSON for match id: {}", match.getId(), e);
             }
@@ -270,7 +286,7 @@ public class MatchingServiceImpl implements MatchingService {
         MatchExplanationDto explanationDto = null;
         if (StringUtils.hasText(match.getExplanation())) {
             try {
-                explanationDto = objectMapper.readValue(match.getExplanation(), MatchExplanationDto.class);
+                explanationDto = JsonColumns.read(objectMapper, match.getExplanation(), MatchExplanationDto.class);
             } catch (Exception e) {
                 log.warn("Failed to deserialize explanation JSON for match id: {}", match.getId(), e);
             }
@@ -294,9 +310,24 @@ public class MatchingServiceImpl implements MatchingService {
                 .partialSkills(breakdown != null && breakdown.getPartial() != null ? breakdown.getPartial() : Collections.emptyList())
                 .missingSkills(breakdown != null && breakdown.getMissing() != null ? breakdown.getMissing() : Collections.emptyList())
                 .weightsUsed(breakdown != null && breakdown.getWeightsUsed() != null ? breakdown.getWeightsUsed() : Collections.emptyMap())
+                .claimedSkills(readClaimedSkills(match))
+                .scoreWithClaims(match.getClaimedScore())
                 .formulaVersion(match.getFormulaVersion())
                 .createdAt(match.getCreatedAt())
                 .updatedAt(match.getUpdatedAt())
                 .build();
+    }
+
+    private List<String> readClaimedSkills(MatchResult match) {
+        if (!StringUtils.hasText(match.getClaimedSkills())) {
+            return Collections.emptyList();
+        }
+        try {
+            return JsonColumns.read(objectMapper, match.getClaimedSkills(),
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, String.class));
+        } catch (Exception e) {
+            log.warn("Failed to deserialize claimed skills for match id: {}", match.getId(), e);
+            return Collections.emptyList();
+        }
     }
 }

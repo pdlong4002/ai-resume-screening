@@ -19,9 +19,11 @@ import {
   ScoreBreakdownBars,
   SkillsComparisonColumns,
   AiExplanationCard,
+  WhatIfSimulator,
+  AnimatedNumber,
 } from '../components/Match';
 import { CardSkeleton, ConfirmModal } from '../common';
-import { useLanguageStore } from '../store';
+import { useAuthStore, useLanguageStore } from '../store';
 
 export const MatchResultPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +35,11 @@ export const MatchResultPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [simulatorRefreshKey, setSimulatorRefreshKey] = useState(0);
+  const [isSavingClaim, setIsSavingClaim] = useState(false);
+  const { user } = useAuthStore();
+  // Chỉ ứng viên (chủ CV) mới tự xác nhận skill; backend vẫn kiểm tra quyền
+  const canClaim = user?.role === 'CANDIDATE';
 
   useEffect(() => {
     if (!id) return;
@@ -53,6 +60,31 @@ export const MatchResultPage: React.FC = () => {
 
     fetchMatch();
   }, [id]);
+
+  // N1d: bật / tắt một skill tự xác nhận. Điểm chính thức không đổi, chỉ cập nhật "điểm nếu tính skill tự xác nhận".
+  const handleToggleClaim = async (skill: string) => {
+    if (!match || isSavingClaim) return;
+    const current = match.claimedSkills ?? [];
+    const isClaimed = current.some((s) => s.toLowerCase() === skill.toLowerCase());
+    const next = isClaimed
+      ? current.filter((s) => s.toLowerCase() !== skill.toLowerCase())
+      : [...current, skill];
+    try {
+      setIsSavingClaim(true);
+      const res = await matchingService.updateClaimedSkills(match.id, next);
+      setMatch({
+        ...match,
+        claimedSkills: res.claimedSkills,
+        scoreWithClaims: res.claimedSkills.length > 0 ? res.simulatedScore : null,
+      });
+      setSimulatorRefreshKey((k) => k + 1);
+      if (!isClaimed) toast.success(t.whatIf.claimSaved);
+    } catch (err: any) {
+      toast.error(err.message || t.whatIf.claimFailed);
+    } finally {
+      setIsSavingClaim(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!match) return;
@@ -201,6 +233,20 @@ export const MatchResultPage: React.FC = () => {
           <p className="text-[11px] text-slate-400 max-w-[200px] leading-relaxed">
             {t.matchResult.compositeScoreDesc}
           </p>
+          {match.scoreWithClaims != null && (
+            <div
+              className="w-full rounded-2xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-left"
+              title={t.whatIf.scoreWithClaimsHint}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                {t.whatIf.scoreWithClaims}
+              </div>
+              <div className="text-lg font-extrabold text-sky-800">
+                <AnimatedNumber value={match.scoreWithClaims} /> / 100
+              </div>
+              <div className="text-[10px] text-sky-700/80 leading-snug">{t.whatIf.scoreWithClaimsHint}</div>
+            </div>
+          )}
         </div>
 
         {/* Right: 4-Component Breakdown Bars */}
@@ -241,8 +287,20 @@ export const MatchResultPage: React.FC = () => {
           matchedSkills={match.matchedSkills || []}
           partialSkills={match.partialSkills || []}
           missingSkills={match.missingSkills || []}
+          claimedSkills={match.claimedSkills || []}
+          canClaim={canClaim}
+          onToggleClaim={handleToggleClaim}
         />
       </div>
+
+      {/* What-If Simulator (N1): engine tính lại điểm, không gọi AI */}
+      <WhatIfSimulator
+        matchId={match.id}
+        claimedSkills={match.claimedSkills || []}
+        canClaim={canClaim}
+        onToggleClaim={handleToggleClaim}
+        refreshKey={simulatorRefreshKey}
+      />
 
       {/* AI Grounded Explanation Card */}
       <AiExplanationCard explanation={match.explanation} />

@@ -1,5 +1,7 @@
 export const en = {
   common: {
+    loadMore: 'Load more',
+    showingCount: 'Showing {shown} of {total}',
     appName: 'screenly.',
     save: 'Save',
     cancel: 'Cancel',
@@ -349,6 +351,8 @@ export const en = {
     semanticRelevance: 'Semantic Relevance',
     experienceHistory: 'Experience & History',
     educationLevel: 'Education Level',
+    notApplicable: 'N/A',
+    notApplicableHint: 'Not enough data for this component, so it is excluded and the other weights are rebalanced.',
   },
 
   newScreening: {
@@ -641,6 +645,40 @@ export const en = {
     helpSupportDesc: 'Our AI team and technical support are available 24/7.',
     contactSupport: 'Contact Technical Support',
   },
+  whatIf: {
+    title: 'What-If Simulator',
+    subtitle: 'Tick missing skills to see how your score would change. Calculated by the scoring engine, no AI guessing.',
+    currentScore: 'Current',
+    simulatedScore: 'If you had them',
+    points: 'pts',
+    learnFirst: 'Learn first',
+    required: 'Required',
+    preferred: 'Preferred',
+    missing: 'Missing',
+    partial: 'Partial',
+    noGaps: 'You already match every skill in this job description.',
+    loadFailed: 'Could not run the simulation',
+    claimAction: 'I have this skill',
+    unclaimAction: 'Undo',
+    claimed: 'Self-declared',
+    claimSaved: 'Saved. Your official score is unchanged.',
+    claimFailed: 'Could not save the self-declared skill',
+    scoreWithClaims: 'Score incl. self-declared skills',
+    scoreWithClaimsHint: 'The official score stays the same. Recruiters see which skills you self-declared.',
+    claimHint: 'AI missed a skill you have? Declare it here.',
+  },
+  batchStatus: {
+    completed: 'Completed',
+    partial: 'Completed with errors',
+    failed: 'Failed',
+    processing: 'Processing',
+    progress: '{done}/{total} resumes processed',
+    progressFailed: '{failed} failed',
+    partialToast: 'Batch finished: {failed} of {total} resumes could not be processed',
+    partialHint: 'Some resumes could not be processed. Upload them again or check the file format.',
+  },
 };
+
+
 
 export type Translations = typeof en;

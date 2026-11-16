@@ -103,6 +103,25 @@ public class SkillServiceTest {
     }
 
     @Test
+    void normalizeSkill_Typo_FuzzyMatchesExistingSkill_InsteadOfCreatingUnmapped() {
+        long skillsBefore = skillRepository.count();
+
+        Skill result = skillService.normalizeSkill("Postgress");
+
+        assertEquals(postgresSkill.getId(), result.getId());
+        assertEquals(skillsBefore, skillRepository.count());
+    }
+
+    @Test
+    void normalizeSkill_TypoOfUnmappedSkill_DoesNotMatchIt() {
+        skillService.normalizeSkill("QuantumHyperComputing101");
+
+        // Một lỗi chính tả khác không được gắn vào skill "Unmapped" ở trên: tạo skill riêng
+        Skill other = skillService.normalizeSkill("QuantumHyperComputing102");
+        assertEquals("QuantumHyperComputing102", other.getCanonicalName());
+    }
+
+    @Test
     void normalizeSkill_UnmappedFallback_CreatesSafeEntry() {
         String novelSkill = "QuantumHyperComputing101";
         Skill result = skillService.normalizeSkill(novelSkill);

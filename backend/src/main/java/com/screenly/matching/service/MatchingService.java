@@ -4,6 +4,8 @@ import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
 
 import java.util.List;
+import com.screenly.common.dto.PageResponse;
+import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 
 public interface MatchingService {
 
@@ -36,7 +38,7 @@ public interface MatchingService {
      *
      * @return List of match responses ordered by createdAt DESC
      */
-    List<MatchResponse> getMyMatches();
+    PageResponse<MatchResponse> getMyMatches(int page, int size);
 
     /**
      * Deletes a match result by ID with strict ownership authorization.
@@ -44,4 +46,9 @@ public interface MatchingService {
      * @param id Match result ID
      */
     void deleteMatch(Long id);
+
+    /**
+     * Tính semantic similarity giữa một CV và một JD, có kiểm tra quyền giống như xem match.
+     */
+    SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId);
 }

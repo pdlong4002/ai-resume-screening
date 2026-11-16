@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "screenly.matching")
 public class MatchingProperties {
 
-    private String formulaVersion = "v1";
+    private String formulaVersion = "v2";
     private Weights weights = new Weights();
     private SemanticCalibration semanticCalibration = new SemanticCalibration();
     private SkillConfig skill = new SkillConfig();
@@ -32,8 +32,10 @@ public class MatchingProperties {
 
     @Data
     public static class SkillConfig {
-        private double requiredWeight = 0.7;
-        private double preferredWeight = 0.3;
+        /** Trọng số của MỖI skill bắt buộc trong thành phần Skill (công thức v2, F17). */
+        private double requiredSkillWeight = 3.0;
+        /** Trọng số của MỖI skill ưu tiên trong thành phần Skill. */
+        private double preferredSkillWeight = 1.0;
         private double exactMatchScore = 1.0;
         private double partialMatchScore = 0.5;
         private double missingScore = 0.0;

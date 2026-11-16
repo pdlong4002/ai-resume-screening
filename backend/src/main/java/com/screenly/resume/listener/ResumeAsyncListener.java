@@ -9,6 +9,7 @@ import com.screenly.ai.service.VectorStoreService;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeTextQuality;
 import com.screenly.resume.service.TikaExtractionService;
 import com.screenly.storage.FileStorage;
 import com.screenly.task.service.TaskTrackingService;
@@ -90,6 +91,9 @@ public class ResumeAsyncListener {
             resume.setRawText(rawText);
             resumeRepository.save(resume);
 
+            // A8a (G44): PDF scan / font lỗi -> dừng sớm với thông báo rõ ràng, không gửi rác cho LLM
+            ResumeTextQuality.requireReadable(rawText);
+
             // 3. LLM trích xuất JSON theo schema chống Prompt Injection
             String systemPrompt = PromptTemplates.RESUME_EXTRACTION_SYSTEM_PROMPT;
             String userPrompt = PromptTemplates.buildResumeExtractionUserPrompt(rawText);
@@ -100,6 +104,7 @@ public class ResumeAsyncListener {
             ResumeStructuredData sanitized = structuredDataValidator.validateAndSanitize(rawExtracted);
             String json = objectMapper.writeValueAsString(sanitized);
             resume.setParsedJson(json);
+            resume.setTotalYearsExperience(sanitized.totalYearsExperience());
 
             // 5. Chuẩn hóa danh sách kỹ năng qua SkillService và lưu vào bảng nối resume_skills
             List<String> rawSkillsList = new ArrayList<>();

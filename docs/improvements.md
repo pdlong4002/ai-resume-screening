@@ -1,0 +1,312 @@
+# Screenly: Danh sách cải thiện
+
+Danh sách này lấy từ lần review toàn dự án ngày 2026-11-16. Làm xong mục nào thì tick `[x]` và ghi lại vào `docs/process.md`.
+
+Mã mục: `F` tính năng chưa ổn · `N` tính năng mới · `A` chất lượng AI screening · `C` trợ lý RAG · `P` hiệu năng · `R` roadmap còn lại.
+
+Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
+
+⏱ là thời gian ước lượng để Claude làm xong một mục, gồm đọc code, viết code, viết test và chạy `mvnw test` / `npm run build`.
+- Sai số khoảng ±50%.
+- Chưa tính thời gian bạn review, cũng như thời gian bạn tự chuẩn bị (CV mẫu, tài khoản cloud, API key).
+- Mục có ➕ cần bạn chuẩn bị thêm những thứ đó.
+
+---
+
+## 1. Tính năng chưa ổn
+
+- [ ] **F1 🔴 ⏱~90p Điểm semantic dễ sai**
+  - Vấn đề: `VectorStoreServiceImpl.calculateSimilarity` chỉ tìm top 100 tài liệu gần nhất. CV không nằm trong top đó thì nhận **0.5**, không có vector store thì nhận **0.7**. `SimpleVectorStore` lưu trong RAM nên restart là mất hết embedding, và điểm sai bị lưu vào DB và cache như kết quả hợp lệ.
+  - Cách sửa: lưu embedding của CV/JD bền vững và tính similarity trực tiếp giữa đúng 2 tài liệu (CV, JD). Thiếu vector thì báo lỗi hoặc gắn cờ, không tự gán số.
+  - ⚠️ Mục 0 của spec cấm tự viết hàm cosine và yêu cầu dùng Redis VectorStore của Spring AI. Hướng ưu tiên vì vậy là bật Redis VectorStore (Redis Stack đã có trong docker-compose) rồi search có filter `resumeId`. Nếu muốn tự tính cosine thì phải đổi spec trước.
+- [ ] **F2 🟢 ⏱~30p So khớp "project relevance" quá lỏng**
+  - Logic đúng theo spec: `ScoringEngine` (khoảng dòng 288–306) đã lấy `technologies` từ experience/project.
+  - Vấn đề: so khớp bằng `contains` hai chiều trên chuỗi, nên `java` khớp nhầm với `javascript`, và một chuỗi ngắn như `c` khớp với hầu hết mọi thứ.
+  - Cách sửa: chuẩn hóa `technologies` qua `SkillService` (alias → canonical) rồi so sánh bằng ID. Bump `formula-version` khi đổi.
+- [x] **F3 🔴 ⏱~20p `POST /api/matches/semantic-search` lộ CV người khác**
+  - Vấn đề: CANDIDATE gọi được và nhận snippet CV của người khác.
+  - Cách sửa: giới hạn cho RECRUITER/ADMIN và lọc theo owner. Bỏ việc log nguyên query.
+- [x] **F4 🔴 ⏱~30p Recruiter xem được mọi match**
+  - Vấn đề: `getMatchById` và `deleteMatch` chỉ kiểm tra quyền với CANDIDATE.
+  - Cách sửa: recruiter chỉ được xem match thuộc screening hoặc JD của mình (Phase 8.1 của roadmap cũ).
+- [x] **F5 🟡 ⏱~60p Talent Pool chưa đúng**
+  - Vấn đề: recruiter chỉ thấy CV mình tự upload, không thấy CV của ứng viên đã apply vào JD của mình. Semantic search lấy top 50 trên toàn hệ thống rồi mới lọc owner, nên dễ ra rỗng. Lọc kỹ năng dùng `contains` trên JSON.
+  - Cách sửa: truy vấn theo `resume_skills` kèm filter owner và ứng viên đã apply ngay trong lúc tìm kiếm.
+- [x] **F6 🟡 ⏱~45p Batch screening**
+  - Vấn đề: chạy tuần tự, không báo tiến độ x/N, luôn set `COMPLETED` dù có CV lỗi.
+  - Cách sửa: lưu `processed/failed` vào task, thêm trạng thái `PARTIAL`.
+- [x] **F7 🟡 ⏱~60p Audit log chưa dùng**
+  - Vấn đề: bảng `audit_logs` đã có trong V1 nhưng chưa có entity hay service ghi vào.
+  - Cách sửa: ghi log khi upload, xóa, shortlist/reject, export CSV.
+- [ ] **F8 🟡 ⏱~20p Lệch giữa schema và migration**
+  - Vấn đề: bật cả `ddl-auto: update` lẫn Flyway.
+  - Cách sửa: đổi `ddl-auto` sang `validate`.
+- [ ] **F9 🟢 ⏱~30p Tài liệu và file thiếu**
+  - Vấn đề: `README.md` trống, `docker-compose.yml` mount tới `data/init.sql` nhưng file không tồn tại.
+  - Cách sửa: viết README (xem R4), tạo `init.sql` hoặc bỏ dòng mount.
+- [x] **F10 🔴 ⏱~20p Bí mật trong repo**
+  - Vấn đề: `db/seed/admin.sql` chứa email thật và mật khẩu `123456`, JWT secret có giá trị mặc định trong `application.yml`.
+  - Cách sửa: chuyển sang biến môi trường, prod không có giá trị mặc định.
+- [ ] **F11 🟡 ⏱~90p Migration không được test**
+  - Vấn đề: test chạy H2 và tắt Flyway.
+  - Cách sửa: thêm integration test với Testcontainers (MySQL + Redis).
+- [x] **F13 🔴 ⏱~20p `GET /api/matches/similarity` không kiểm tra quyền** (phát hiện khi làm G01)
+  - Vấn đề: bất kỳ user nào đã đăng nhập cũng có thể truyền `resumeId`/`jdId` tùy ý và nhận về tên file CV, tiêu đề JD và điểm similarity của người khác. Có thể dò lần lượt từng ID.
+  - Cách sửa: lấy CV qua `ResumeService.getResumeEntity` (đã có kiểm tra quyền), và kiểm tra quyền xem JD theo cách tương tự. Có thể gộp vào cùng service với F4.
+- [x] **F14 🔴 ⏱~30p Recruiter xem và tải được CV của bất kỳ ai** (phát hiện khi làm G02)
+  - Vấn đề: `ResumeServiceImpl.getResumeAndCheckViewPermission` cho mọi RECRUITER xem mọi CV. Nhờ đó `GET /resumes/{id}` (dữ liệu đã parse: tên, email…) và `GET /resumes/{id}/file` (file gốc) đều mở với bất kỳ recruiter nào chỉ cần dò ID.
+  - Cách sửa: dùng chung quy tắc với F4. Recruiter chỉ xem được CV do mình sở hữu, hoặc CV đã apply vào JD của mình. Nên tách quy tắc này thành một component dùng chung cho resume và matching.
+- [x] **F15 🟡 ⏱~20p `GET /jds/{id}` không kiểm tra quyền** (phát hiện khi làm G02)
+  - Vấn đề: `JobDescriptionServiceImpl.getJobDescription` không kiểm tra gì, nên ai cũng đọc được JD riêng tư (JD candidate tự dán để match, JD đã CLOSED, JD gắn với screening của recruiter khác).
+  - Cách sửa: cho phép khi user là chủ JD hoặc ADMIN, hoặc JD đang OPEN / là JD mẫu, hoặc user đã apply vào JD đó.
+- [x] **F16 🟡 ⏱~10p Cột "Khớp một phần" hiển thị tên trống** (phát hiện khi làm G15–G18)
+  - Vấn đề: backend trả `PartialMatch{jd, candidateHas}`, nhưng `types/match.type.ts` và `SkillsComparisonColumns` lại đọc `jdSkill`/`candidateSkill`, nên các dòng partial hiện trống.
+  - Cách sửa: sửa type phía FE cho đúng tên field của backend.
+- [x] **F17 🟡 ⏱~30p Skill ưu tiên có thể nặng hơn skill bắt buộc** (phát hiện khi làm G15–G18, nhờ simulator)
+  - Vấn đề: thành phần Skill = 70% × tỉ lệ skill bắt buộc + 30% × tỉ lệ skill ưu tiên. Nếu JD có 4 skill bắt buộc và chỉ 1 skill ưu tiên, thì thêm skill ưu tiên đó được **+15 điểm**, còn thêm 1 skill bắt buộc chỉ được **+12 điểm**. Kết quả này ngược với trực giác.
+  - Cách sửa (cần bạn chọn): (a) chia điểm theo từng skill, mỗi skill bắt buộc nặng gấp N lần skill ưu tiên; (b) giới hạn phần ưu tiên khi JD có ít skill ưu tiên; (c) giữ nguyên và ghi rõ trong README. Đổi công thức thì phải bump `formula-version`.
+- [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
+  - Vấn đề:
+    - `matching` gọi thẳng repository của resume, jd và skill.
+    - `screening` gọi thẳng repository của jd, matching và resume.
+    - `jd` gọi thẳng repository của auth, resume và screening.
+    - `task` gọi thẳng repository của screening.
+  - Cách sửa: không cần refactor cả loạt ngay. Khi sửa module nào thì chuyển các lời gọi đó sang service tương ứng. Code mới không được thêm vi phạm.
+
+## 2. Tính năng mới
+
+- [x] **N1 🔴 ⏱~150p What-If Simulator và nút "Tôi có kỹ năng này"**: chỉ tính lại bằng `ScoringEngine`, không tốn token Gemini và phản hồi tức thì.
+  - Lý do cần: LLM hoặc từ điển alias có thể bỏ sót kỹ năng (khoảng 5–10%, ví dụ `RESTful APIs` với `REST API`), khiến kỹ năng ứng viên thật sự có bị xếp vào Missing. Ứng viên cũng muốn biết học thêm kỹ năng nào thì tăng nhiều điểm nhất.
+  - **Claim:** trên `MatchResultPage`, mỗi tag ở cột Missing có nút `+ Tôi có kỹ năng này`. Bấm vào thì kỹ năng chuyển sang Matched, `ScoreCircle` và `ScoreBreakdownBars` chạy animation điểm mới, và lựa chọn override được lưu vào match.
+  - **Simulator:** cho tick nhiều kỹ năng đang thiếu, mỗi kỹ năng hiện số điểm sẽ tăng thêm (ví dụ `[x] PostgreSQL (+5)`). Hiển thị `50 → 68 (+18)` và sắp các kỹ năng thiếu theo mức tăng điểm giảm dần.
+  - Backend: `POST /api/matches/{id}/simulate` nhận `simulatedSkillIds` và trả về score cùng breakdown mới. `PATCH /api/matches/{id}/claim-skill` lưu override vào `match_results` (cần migration mới).
+  - Frontend: sửa `SkillsComparisonColumns.tsx`, thêm widget hoặc drawer vào `MatchResultPage.tsx`.
+- [ ] **N2 🟡 ⏱~90p Gợi ý viết lại CV theo JD**: LLM viết lại từng bullet dựa trên danh sách kỹ năng còn thiếu mà engine đã tính.
+- [ ] **N3 🟡 ⏱~120p Recruiter tự chỉnh trọng số theo từng JD**: lưu weights riêng cho mỗi JD và đưa vào formula version.
+- [ ] **N4 🟡 ⏱~90p So sánh 2–3 ứng viên cạnh nhau** trong một screening.
+- [ ] **N5 🟡 ⏱~120p Pipeline ứng tuyển**: mở rộng `job_applications` hiện có (APPLIED/REVIEWING/SHORTLISTED/REJECTED) thêm INTERVIEW và OFFER, kèm thông báo cho ứng viên. Thông báo chỉ làm dạng in-app hoặc email, vì real-time nằm ngoài phạm vi (mục 2 của spec).
+- [ ] **N6 🟢 ⏱~120p ADMIN quản lý từ điển kỹ năng và alias**: `/api/admin/**` hiện chưa có endpoint nào.
+- [ ] **N7 🟢 ⏱~150p Đăng nhập Google OAuth và quên mật khẩu.**
+
+### Tính năng tạo khác biệt (xem phần Định vị ở mục 1 của spec)
+
+- [ ] **N8 🔴 ⏱~90p Fit Report dùng chung cho hai phía**
+  - Trước khi apply, ứng viên thấy đúng điểm và breakdown mà recruiter sẽ thấy.
+  - Lúc apply thì gắn kèm match result vào `job_applications`, và recruiter xem ngay trong `JdApplicantsModal`.
+  - Phụ thuộc: F4 (phân quyền match cho recruiter).
+- [ ] **N9 🔴 ⏱~150p Bằng chứng cho từng skill**
+  - Mỗi skill matched hoặc partial kèm 1–2 đoạn trích từ CV làm bằng chứng, có độ mạnh theo 3 mức: chỉ liệt kê < dùng trong dự án < dùng trong công việc có số năm.
+  - Làm sao: lúc parse CV, LLM trả thêm `evidence` (trích nguyên văn) cho mỗi skill. Code kiểm tra đoạn trích phải thật sự nằm trong `raw_text`, không có thì bỏ.
+  - Nếu muốn độ mạnh bằng chứng ảnh hưởng tới điểm Skill thì phải bump `formula-version`.
+- [ ] **N10 🟡 ⏱~90p Lịch sử điểm theo phiên bản CV:** khi upload lại CV thì match lại với các JD đã từng match, và vẽ biểu đồ điểm theo thời gian (dạng "v1: 52 → v3: 78"). Làm sau N1.
+- [ ] **N11 🟡 ⏱~60p Sàng lọc ẩn danh:** công tắc trong screening để ẩn tên, email, ảnh, tên trường và giới tính. Chỉ hiện điểm, breakdown và bằng chứng. Ghi audit log mỗi lần bật/tắt (F7).
+- [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
+
+## 2b. Nâng cấp AI screening (A*)
+
+Phải đo được trước rồi mới sửa: không có bộ dữ liệu chuẩn thì không biết mình đang làm tốt lên hay tệ đi.
+
+- [ ] **A1 🔴 ⏱~120p ➕ Bộ dữ liệu chuẩn và khung đánh giá** (gộp với R1)
+  - Chuẩn bị khoảng 30 CV đa dạng (fresher, 3 năm, đổi ngành, 2 cột, tiếng Việt/Anh, skill viết sai chính tả) và 10 JD. Mỗi bộ có sẵn đáp án: skill đúng, số năm kinh nghiệm, trình độ học vấn, và thứ hạng mong đợi trong mỗi JD.
+  - Viết test đánh giá (chạy tay, không chạy trong CI vì gọi Gemini thật) đo các chỉ số:
+    - Precision/recall của bóc tách skill.
+    - Sai số số năm kinh nghiệm.
+    - Độ ổn định: chạy 3 lần cùng một CV phải ra cùng một kết quả.
+    - Tương quan thứ hạng với đáp án (Spearman).
+  - Kết quả mỗi lần chạy ghi vào `process.md`. Đây chính là số liệu cho R5.
+- [x] **A2 🔴 ⏱~10p Log làm lộ CV:** `SpringAiLlmClient.extractJson` ghi nguyên `rawResponse` ra log khi parse lỗi, và response này chứa dữ liệu CV. Cách sửa: chỉ log độ dài và loại lỗi.
+- [ ] **A3 🔴 ⏱~20p Cấu hình model và độ ổn định**
+  - Comment trong `PromptTemplates` ghi "temperature 0" nhưng `application.yml` chưa hề đặt `temperature`. Cách sửa: đặt `temperature: 0` cho bước extraction và khoảng 0.3 cho bước explanation.
+  - `.env.example` vẫn dùng `gemini-1.5-flash`, còn code mặc định là `gemini-2.5-flash`. Kiểm tra lại model nào còn được hỗ trợ (dòng 1.5 nhiều khả năng đã ngừng), rồi thống nhất dùng một model.
+  - Kiểm tra `text-embedding-004` so với `gemini-embedding-001`. Đổi model embedding thì phải đổi số chiều và index lại toàn bộ.
+- [x] **A4 🟡 ⏱~45p Structured output chuẩn:** hiện chỉ nhét chỉ dẫn format vào prompt rồi cắt bỏ khung ```` ```json ````. Cách sửa: dùng `.entity(Class)` của Spring AI kèm JSON mode hoặc response schema của Gemini (endpoint OpenAI-compatible hỗ trợ `response_format`). Khi parse lỗi thì retry một lần, gửi kèm thông báo lỗi để LLM tự sửa.
+- [ ] **A5 🟡 ⏱~90p Chia CV thành chunk theo section trước khi embed:** hiện cả CV được embed thành một vector, nên CV dài dễ bị cắt bớt (giới hạn token của model embedding) và bị loãng nghĩa. Cách sửa: chia theo section, rồi tính semantic score bằng max/avg trên các chunk. Đổi cách tính thì bump `formula-version`. Phụ thuộc F1. Làm nền cho C2 và N9.
+- [ ] **A6 🟡 ⏱~60p Skill "Unmapped" làm bẩn từ điển:** `SkillServiceImpl.normalizeSkill` tự tạo skill mới cho mọi tên chưa biết, nên lỗi chính tả như `Postgress` thành một skill riêng và không bao giờ khớp với PostgreSQL. Cách sửa:
+  - Trước khi tạo mới, thử fuzzy match (khoảng cách chỉnh sửa ≤ 2 sau khi chuẩn hóa) hoặc so embedding với các skill đã có.
+  - Đưa skill unmapped vào hàng chờ duyệt cho admin (N6), thay vì để nó thành skill chính thức.
+- [ ] **A7 🟡 ⏱~45p Explanation chung chung:** LLM hiện chỉ nhận danh sách tên skill, nên lời khuyên thường na ná nhau. Cách sửa: gửi kèm bằng chứng (N9), trọng số của từng skill còn thiếu và yêu cầu số năm. Guardrail vẫn giữ nguyên.
+- [ ] **A8 🟡 ⏱~60p Trích xuất PDF khó** (bố cục 2 cột, PDF scan): đánh dấu chất lượng text sau Tika (tỉ lệ ký tự lạ, độ dài quá ngắn). Text quá ngắn thì báo người dùng ngay thay vì để LLM đoán. Tùy chọn: dùng Gemini đọc thẳng PDF (multimodal) làm phương án dự phòng.
+- [ ] **A9 🟢 ⏱~45p Đo chi phí và độ trễ:** dùng Micrometer đếm token, độ trễ và số lần retry cho mỗi loại lời gọi AI, xem qua `/actuator/metrics`.
+
+## 2c. Trợ lý AI RAG (C*), thiết kế ở mục 16 của spec
+
+Điều kiện tiên quyết: F1 (Redis VectorStore), A5 (chunking) và F3/F4 (phân quyền đúng).
+
+- [ ] **C1 🟡 ⏱~150p Nền tảng chatbot:** `assistant` module mới gồm `ChatClient`, `ChatMemory` lưu trong DB (migration mới), endpoint `POST /api/assistant/chat` stream bằng SSE, rate limit, và UI dạng khung chat nổi trên `MainLayout`.
+- [ ] **C2 🟡 ⏱~90p Retrieval có kiểm tra quyền:** `RetrievalAugmentationAdvisor` với filter expression do server gắn vào (`ownerId`, `screeningId`, `type`). Bắt buộc có test chứng minh user A không bao giờ lấy được chunk của user B.
+- [ ] **C3 🟡 ⏱~120p Tool calling cho câu hỏi có cấu trúc:** các `@Tool` bọc service sẵn có, gồm tìm ứng viên theo skill/số năm, lấy breakdown của một match, simulate (dùng chung với N1), và liệt kê JD đang mở hợp nhất. Mọi con số đều phải lấy từ tool.
+- [ ] **C4 🟡 ⏱~60p Trích dẫn và từ chối khi không có dữ liệu:** mỗi ý trong câu trả lời gắn nguồn kiểu `[CV #12 · Dự án]`, và FE hiển thị được nguồn. Không đủ dữ liệu thì trả lời "Không có trong dữ liệu".
+- [ ] **C5 🟢 ⏱~60p Trợ lý cho candidate:** giải thích điểm, gợi ý job đang mở hợp nhất, trả lời "nên học gì trước".
+- [ ] **C6 🟢 ⏱~60p Trợ lý cho recruiter:** hỏi đáp trong một screening, so sánh ứng viên (dùng chung logic với N4).
+- [ ] **C7 🟡 ⏱~90p Bộ đánh giá RAG:** khoảng 50 câu hỏi mẫu kèm nguồn đúng. Đo recall@5, tỉ lệ trích dẫn đúng, faithfulness, tỉ lệ từ chối đúng, và số lần lộ dữ liệu (bắt buộc = 0). Dùng chung khung đánh giá với A1.
+
+## 3. Hiệu năng
+
+- [ ] **P1 🔴 ⏱~60p Gọi LLM/embedding trong `@Transactional`**: xảy ra ở bước tạo JD và `matchResumeWithJdInternal`, làm giữ connection DB nhiều giây (pool chỉ có 10). Cách sửa: gọi AI bên ngoài transaction, chỉ mở transaction ngắn lúc lưu.
+- [ ] **P2 🟡 ⏱~45p Embed lại JD mỗi lần match**: batch 50 CV thì embed cùng một JD 50 lần. Cách sửa: lưu vector JD và dùng lại.
+- [ ] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
+- [x] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
+- [x] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
+- [x] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
+- [ ] **P7 🟢 ⏱~90p `ScreeningDetailPage.tsx` dài 1569 dòng**: tách component, thêm `useMemo`/`memo`, đổi `setInterval` sang `refetchInterval` của React Query.
+
+## 4. Còn lại từ roadmap cũ (Phase 8–9)
+
+Phase 0–7 đã xong. Phase 8.1 đã có trong F3/F4, Phase 8.3 đã có trong F7.
+
+- [ ] **R1 🟡 ⏱~60p ➕ Dữ liệu mẫu (làm chung với A1):** tạo `data/samples` với khoảng 10 CV (PDF, DOCX) và 5 JD, rồi test thủ công toàn bộ luồng qua Swagger (`/docs`), gồm phân quyền giữa các role và upload file giả mạo định dạng.
+- [ ] **R2 🟡 ⏱~60p Docker production:**
+  - Dockerfile backend multi-stage, chạy JVM với `-XX:MaxRAMPercentage=75.0`.
+  - Dockerfile frontend build ra static file, serve bằng Nginx.
+  - `docker-compose.prod.yml` chạy cả hệ thống bằng 1 lệnh.
+- [ ] **R3 🟢 ⏱~60p ➕ Deploy demo:** backend lên Render, Railway hoặc Fly.io; frontend lên Vercel, Netlify hoặc Cloudflare Pages; MySQL và Redis trên cloud (Aiven, Upstash hoặc TiDB).
+- [ ] **R4 🟡 ⏱~60p README đầy đủ:**
+  - Sơ đồ kiến trúc và ERD (Mermaid).
+  - Công thức tính điểm và cơ chế chống hallucination.
+  - ADR giải thích các lựa chọn: vì sao dùng `@Async` thay vì Kafka, chọn vector store nào.
+  - Hướng dẫn chạy dự án bằng 1 lệnh.
+  - Ảnh chụp màn hình hoặc GIF demo.
+- [ ] **R5 🟢 ⏱~45p Đo số liệu để ghi vào CV:**
+  - Thời gian xử lý 1 CV so với batch 50 CV.
+  - Độ chính xác bóc tách kỹ năng.
+  - Cache hit rate và độ trễ trước/sau khi có cache.
+  - Số lượng test và coverage.
+
+## 5. Nhóm giao việc (mỗi nhóm ≤ 45 phút)
+
+Cách dùng:
+- Giao việc bằng mã nhóm, ví dụ "làm G01" hoặc "làm G01–G03".
+- Thứ tự các nhóm chính là thứ tự ưu tiên.
+- Mục nào lớn hơn 45 phút được tách thành các phần `a`, `b`, `c`…; mỗi phần nằm trong một nhóm riêng.
+- **Hiệu chỉnh ⏱ (2026-11-16):** sau G01–G02c, thời gian thực tế chỉ bằng khoảng 1/4–1/5 ước lượng. Vì vậy cột ⏱ của bảng này đã được **giảm khoảng một nửa** cho các nhóm thuần backend, chỉ sửa lỗi/tối ưu và không có ➕ (G04, G06, G09, G13, G29–G31, G33, G34, G36, G37, G40–G42, G44, G46, G74). Các nhóm có giao diện, tính năng mới, RAG, deploy hoặc ➕ thì giữ nguyên. Nhãn ⏱ ở mục 1–4 vẫn là ước lượng gốc.
+- Nhóm xong thì tick ở bảng này. Một mục (ví dụ F1) chỉ được tick ở các mục 1–4 khi **tất cả** các phần của nó đã xong.
+- Cột "Cần trước" ghi các nhóm phải xong trước. Mục có ➕ cần bạn chuẩn bị thêm.
+- F12 (chuyển lời gọi repository chéo module sang service) không có nhóm riêng: sửa module nào thì làm luôn phần F12 của module đó.
+
+### Giai đoạn 1: Quick wins (bảo mật + cấu hình), ~210p
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [x] | G01 | **F3** khóa `semantic-search` chỉ cho recruiter/admin và lọc theo owner · **F10** chuyển email/mật khẩu admin seed và JWT secret sang env | 40 | |
+| [x] | G01b | **F13** kiểm tra quyền cho `GET /matches/similarity` | 20 | |
+| [x] | G02 | **F4** recruiter chỉ xem/xóa match thuộc screening/JD của mình · **A2** bỏ log raw response của LLM | 40 | |
+| [x] | G02b | **F14** recruiter chỉ xem/tải CV của mình hoặc của ứng viên đã apply | 30 | |
+| [x] | G02c | **F15** kiểm tra quyền xem JD | 20 | |
+| [x] | G02d | **F16** sửa tên field `PartialMatch` ở FE · **F17** sửa trọng số skill ưu tiên/bắt buộc (cần bạn chọn phương án a/b/c) | 40 | |
+| [ ] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
+| [x] | G04 | **P6** lazy load route · **F1a** gỡ điểm giả 0.5/0.7, thiếu vector thì đánh dấu semantic "không áp dụng" | 20 | |
+
+### Giai đoạn 2: Nền móng AI, ~385p
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [ ] | G05 | **F1b** bật Redis VectorStore, tính semantic score bằng filter `resumeId` | 45 | G04, ➕ Redis (Docker) |
+| [x] | G06 | **P1a** đưa embedding/LLM ra khỏi transaction trong `matchResumeWithJdInternal` | 20 | |
+| [ ] | G07 | **P1b** tương tự cho bước tạo JD · **F1c** endpoint/job index lại CV và JD cũ vào Redis | 45 | G05, ➕ Redis (Docker) |
+| [ ] | G08 | **P2** lưu và dùng lại vector JD | 45 | G05, ➕ Redis (Docker) |
+| [x] | G09 | **A4** structured output chuẩn + retry kèm thông báo lỗi | 25 | |
+| [ ] | G10 | **A1a** định dạng bộ dữ liệu chuẩn (đáp án skill, số năm, học vấn, thứ hạng) + loader | 45 | ➕ khoảng 30 CV + 10 JD |
+| [ ] | G11 | **A1b** runner đánh giá bóc tách: precision/recall skill, sai số số năm, độ ổn định qua 3 lần chạy | 45 | G10 |
+| [ ] | G12 | **A1c** chỉ số xếp hạng (Spearman) + xuất báo cáo · **R1a** sắp xếp `data/samples` | 45 | G11 |
+| [ ] | G13 | **A5a** chia CV/JD thành chunk theo section + test | 25 | G05 |
+| [ ] | G14 | **A5b** index chunk, semantic score = max/avg trên các chunk, bump `formula-version` | 45 | G13, ➕ Redis (Docker) |
+
+### Giai đoạn 3: Điểm nhấn sản phẩm, ~575p
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [x] | G15 | **N1a** `POST /matches/{id}/simulate` (gọi ScoringEngine) + test | 45 | |
+| [x] | G16 | **N1b** migration lưu override + `PATCH /matches/{id}/claim-skill` | 40 | G15 |
+| [x] | G17 | **N1c** FE widget simulator (tick skill, hiện điểm cộng thêm, sắp theo mức tăng điểm) | 45 | G15 |
+| [x] | G18 | **N1d** FE nút "Tôi có kỹ năng này" + animation điểm + i18n | 25 | G16 |
+| [ ] | G19 | **N9a** schema parse thêm `evidence`, prompt, kiểm tra đoạn trích có nằm trong `raw_text` | 45 | G09 |
+| [ ] | G20 | **N9b** độ mạnh bằng chứng (liệt kê / dự án / công việc), lưu vào breakdown | 45 | G19 |
+| [ ] | G21 | **N9c** FE hiển thị bằng chứng ở cột skill | 45 | G20 |
+| [ ] | G22 | **N8a** gắn match result vào `job_applications`, API cho recruiter xem | 45 | G02 |
+| [ ] | G23 | **N8b** FE Fit Report trước khi apply + trong `JdApplicantsModal` | 45 | G22 |
+| [ ] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
+| [ ] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
+| [ ] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
+| [ ] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
+| [ ] | G28 | **N10b** FE biểu đồ điểm theo phiên bản CV | 45 | G27 |
+
+### Giai đoạn 4: Chất lượng hệ thống, ~600p
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [x] | G29 | **F6** batch báo tiến độ x/N + trạng thái `PARTIAL` | 25 | |
+| [x] | G30 | **P5** executor riêng cho batch, chạy song song 2–4 | 25 | G29 |
+| [ ] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
+| [ ] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
+| [x] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |
+| [x] | G34 | **F5a** talent pool truy vấn theo `resume_skills` + owner + ứng viên đã apply | 25 | |
+| [x] | G35 | **P4b** phân trang talent pool và `/matches/me` · **F5b** chỉnh FE talent pool | 45 | G34 |
+| [x] | G36 | **F7a** entity/service `AuditLog` | 15 | |
+| [x] | G37 | **F7b** ghi audit cho upload, xóa, shortlist/reject, export, bật ẩn danh | 15 | G36 |
+| [ ] | G38 | **F11a** cài Testcontainers (MySQL + Redis) + test chạy Flyway migration | 45 | |
+| [ ] | G39 | **F11b** integration test upload → task → READY | 45 | G38 |
+| [x] | G40 | **A6a** fuzzy match skill trước khi tạo skill unmapped | 20 | |
+| [ ] | G41 | **N6a** API admin: CRUD skill, alias, relation | 25 | |
+| [ ] | G42 | **N6b + A6b** hàng chờ duyệt skill unmapped (API) | 20 | G40, G41 |
+| [ ] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
+| [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
+| [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
+| [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
+| [ ] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
+| [ ] | G48 | **P7b** `refetchInterval` + memo cho `ScreeningDetailPage` | 45 | G47 |
+
+### Giai đoạn 5: Trợ lý RAG, ~635p (cần G02, G05, G14)
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [ ] | G49 | **C1a** module `assistant`, migration ChatMemory, endpoint chat (chưa stream) | 45 | G14 |
+| [ ] | G50 | **C1b** stream bằng SSE + rate limit | 40 | G49 |
+| [ ] | G51 | **C1c** FE khung chat nổi | 45 | G49 |
+| [ ] | G52 | **C1d** FE hiển thị câu trả lời dạng stream + i18n | 25 | G50, G51 |
+| [ ] | G53 | **C2a** retrieval advisor + filter quyền do server gắn | 45 | G49 |
+| [ ] | G54 | **C2b** test cách ly dữ liệu (user A không lấy được chunk của user B) | 45 | G53 |
+| [ ] | G55 | **C3a** tool: tìm ứng viên theo skill/số năm, lấy breakdown của match | 45 | G53 |
+| [ ] | G56 | **C3b** tool: simulate, JD hợp nhất + giới hạn tool theo role | 45 | G55, G15 |
+| [ ] | G57 | **C3c** test cho các tool | 30 | G56 |
+| [ ] | G58 | **C4a** backend trích dẫn nguồn + từ chối khi không có dữ liệu | 35 | G53 |
+| [ ] | G59 | **C4b** FE hiển thị nguồn trích dẫn | 25 | G58 |
+| [ ] | G60 | **C7a** bộ khoảng 50 câu hỏi kèm nguồn đúng + runner | 45 | G58, G10 |
+| [ ] | G61 | **C7b** đo recall@5, trích dẫn đúng, faithfulness, từ chối đúng, số lần lộ dữ liệu | 45 | G60 |
+| [ ] | G62 | **C5a** cấu hình prompt/tool cho trợ lý candidate | 30 | G56 |
+| [ ] | G63 | **C5b** FE điểm vào trợ lý candidate (từ MatchResult, ExploreJobs) | 30 | G62 |
+| [ ] | G64 | **C6a** cấu hình trợ lý recruiter theo phạm vi screening | 30 | G56 |
+| [ ] | G65 | **C6b** FE trợ lý trong `ScreeningDetailPage` | 30 | G64 |
+
+### Giai đoạn 6: Ra mắt, ~315p
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [ ] | G66 | **R2a** Dockerfile backend multi-stage · **R2b** Dockerfile frontend + Nginx | 45 | |
+| [ ] | G67 | **R2c** `docker-compose.prod.yml` | 20 | G66 |
+| [ ] | G68 | **R1b** checklist test tay qua Swagger (phân quyền, file giả mạo) | 30 | G12 |
+| [ ] | G69 | **R3a** deploy backend + MySQL/Redis cloud | 30 | G67, ➕ tài khoản cloud |
+| [ ] | G70 | **R3b** deploy frontend | 30 | G69 |
+| [ ] | G71 | **R4a** README: kiến trúc, ERD, công thức điểm, chống hallucination | 30 | |
+| [ ] | G72 | **R4b** README: ADR, hướng dẫn chạy, ảnh demo · **F9** sửa mount `init.sql` | 40 | G71 |
+| [ ] | G73 | **R5** đo số liệu cho CV (dùng runner A1) | 45 | G12 |
+| [ ] | G74 | **N12a** endpoint + CORS cho bookmarklet | 15 | |
+| [ ] | G75 | **N12b** script bookmarklet + trang hướng dẫn | 30 | G74 |
+
+### Giai đoạn 7: Tính năng còn lại, ~570p
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [ ] | G76 | **N2a** API gợi ý viết lại bullet CV (có guardrail) | 45 | G20 |
+| [ ] | G77 | **N2b** FE hiển thị gợi ý viết lại CV | 45 | G76 |
+| [ ] | G78 | **N3a** migration lưu trọng số riêng cho từng JD + validate | 45 | |
+| [ ] | G79 | **N3b** ScoringEngine dùng trọng số theo JD + formula version | 45 | G78 |
+| [ ] | G80 | **N3c** FE chỉnh trọng số khi tạo JD | 30 | G79 |
+| [ ] | G81 | **N4a** API so sánh 2–3 ứng viên | 45 | |
+| [ ] | G82 | **N4b** FE màn so sánh ứng viên | 45 | G81 |
+| [ ] | G83 | **N5a** thêm trạng thái INTERVIEW/OFFER + API đổi trạng thái | 45 | |
+| [ ] | G84 | **N5b** thông báo in-app (bảng + API) | 45 | G83 |
+| [ ] | G85 | **N5c** FE pipeline ứng tuyển + chuông thông báo | 30 | G84 |
+| [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
+| [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
+| [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |
+| [ ] | G89 | **N7d** FE nút đăng nhập Google | 35 | G88 |

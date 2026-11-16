@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS, STORAGE_KEYS } from '../constants';
 import { useAuthStore } from '../store';
-import type { ApiResponse, ResumeResponse, ResumeUploadResponse } from '../types';
+import type { ApiResponse, ResumeResponse, ResumeUploadResponse, PageResponse } from '../types';
 
 export const resumeService = {
   /**
@@ -85,11 +85,17 @@ export const resumeService = {
    * Search candidate talent pool with optional AI query, skill, and minYears
    * Endpoint: GET /api/resumes/talent-pool
    */
-  getTalentPool: async (params?: { query?: string; skill?: string; minYears?: number }): Promise<ResumeResponse[]> => {
-    const response = await apiClient.get<ApiResponse<ResumeResponse[]>>(
+  getTalentPool: async (params?: {
+    query?: string;
+    skill?: string;
+    minYears?: number;
+    page?: number;
+    size?: number;
+  }): Promise<PageResponse<ResumeResponse>> => {
+    const response = await apiClient.get<ApiResponse<PageResponse<ResumeResponse>>>(
       `${API_ENDPOINTS.RESUMES.BASE}/talent-pool`,
       { params }
     );
-    return response.data.result || [];
+    return response.data.result;
   },
 };

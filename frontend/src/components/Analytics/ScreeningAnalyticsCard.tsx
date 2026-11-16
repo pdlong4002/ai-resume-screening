@@ -124,29 +124,23 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
   // Tab 3: Skill Component Breakdown (Average score across 4 pillars)
   const skillsData = useMemo<ChartDataPoint[]>(() => {
     const withBreakdown = items.filter((i) => i.breakdown?.scoreBreakdown);
-    const count = withBreakdown.length || 1;
 
-    const sumSkill = withBreakdown.reduce(
-      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.skill || 0),
-      0
-    );
-    const sumSemantic = withBreakdown.reduce(
-      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.semantic || 0),
-      0
-    );
-    const sumExp = withBreakdown.reduce(
-      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.experience || 0),
-      0
-    );
-    const sumEdu = withBreakdown.reduce(
-      (acc, i) => acc + (i.breakdown?.scoreBreakdown?.education || 0),
-      0
-    );
+    // Trung bình chỉ tính trên các CV có thành phần đó; null = "không áp dụng", không tính như 0 điểm
+    const averageOf = (key: 'skill' | 'semantic' | 'experience' | 'education') => {
+      const values = withBreakdown
+        .map((i) => i.breakdown?.scoreBreakdown?.[key])
+        .filter((v): v is number => v != null);
+      return values.length ? values.reduce((acc, v) => acc + v, 0) / values.length : 0;
+    };
+    const avgSkill = averageOf('skill');
+    const avgSemantic = averageOf('semantic');
+    const avgExp = averageOf('experience');
+    const avgEdu = averageOf('education');
 
     return [
       {
         xLabel: t.analytics.hardSkills,
-        value: Math.round((sumSkill / count) * 10) / 10,
+        value: Math.round(avgSkill * 10) / 10,
         fullLabel: 'Technical Skills Alignment',
         metricName: 'Average Score',
         unit: '/ 100',
@@ -155,7 +149,7 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
       },
       {
         xLabel: t.analytics.domain,
-        value: Math.round((sumSemantic / count) * 10) / 10,
+        value: Math.round(avgSemantic * 10) / 10,
         fullLabel: 'Semantic Relevance',
         metricName: 'Average Score',
         unit: '/ 100',
@@ -164,7 +158,7 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
       },
       {
         xLabel: t.analytics.experience,
-        value: Math.round((sumExp / count) * 10) / 10,
+        value: Math.round(avgExp * 10) / 10,
         fullLabel: 'Experience & History',
         metricName: 'Average Score',
         unit: '/ 100',
@@ -173,7 +167,7 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({
       },
       {
         xLabel: t.analytics.softSkills,
-        value: Math.round((sumEdu / count) * 10) / 10,
+        value: Math.round(avgEdu * 10) / 10,
         fullLabel: 'Education Level',
         metricName: 'Average Score',
         unit: '/ 100',

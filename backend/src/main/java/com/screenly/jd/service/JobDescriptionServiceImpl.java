@@ -1,5 +1,7 @@
 package com.screenly.jd.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.client.LlmClient;
@@ -39,6 +41,20 @@ import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import com.screenly.ai.dto.ResumeStructuredData;
+import com.screenly.auth.repository.UserRepository;
+import com.screenly.jd.dto.request.JdApplyRequest;
+import com.screenly.jd.dto.response.JobApplicationResponse;
+import com.screenly.jd.entity.JobApplication;
+import com.screenly.jd.enums.JdStatus;
+import com.screenly.jd.enums.JobApplicationStatus;
+import com.screenly.jd.repository.JobApplicationRepository;
+import com.screenly.matching.service.MatchCacheService;
+import com.screenly.resume.repository.ResumeRepository;
+import java.util.LinkedHashMap;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -52,12 +68,13 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final StructuredDataValidator structuredDataValidator;
     private final VectorStoreService vectorStoreService;
     private final FindAuthenticatedUser securityUtils;
+    private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
-    private final com.screenly.matching.service.MatchCacheService matchCacheService;
+    private final MatchCacheService matchCacheService;
     private final ScreeningRepository screeningRepository;
-    private final com.screenly.jd.repository.JobApplicationRepository jobApplicationRepository;
-    private final com.screenly.resume.repository.ResumeRepository resumeRepository;
-    private final com.screenly.auth.repository.UserRepository userRepository;
+    private final JobApplicationRepository jobApplicationRepository;
+    private final ResumeRepository resumeRepository;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
@@ -199,7 +216,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         List<JobDescription> samplesFromDb = jdRepository.findBySourceType(JdSourceType.SAMPLE);
         if (!samplesFromDb.isEmpty()) {
             // Deduplicate by trimmed title to avoid duplicate sample cards in the UI
-            Map<String, JobDescription> distinctByTitle = new java.util.LinkedHashMap<>();
+            Map<String, JobDescription> distinctByTitle = new LinkedHashMap<>();
             for (JobDescription jd : samplesFromDb) {
                 if (StringUtils.hasText(jd.getTitle())) {
                     distinctByTitle.putIfAbsent(jd.getTitle().trim().toLowerCase(), jd);
@@ -214,10 +231,63 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasApplicationWithResume(Long jdId, Long resumeId) {
+        if (jdId == null || resumeId == null) {
+            return false;
+        }
+        return jobApplicationRepository.existsByJdIdAndResumeId(jdId, resumeId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public JdResponse getJobDescription(Long id) {
         JobDescription jd = jdRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!canView(currentUser, jd)) {
+            log.warn("Access denied for viewing JD {}: requested by user {}", id, currentUser.getId());
+            throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to view this job description");
+        }
         return toJdResponse(jd);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasApplicationWithResumeToOwner(Long resumeId, Long jdOwnerId) {
+        if (resumeId == null || jdOwnerId == null) {
+            return false;
+        }
+        return jobApplicationRepository.existsByResumeIdAndJdOwnerId(resumeId, jdOwnerId);
+    }
+
+    /**
+     * Quy tắc xem một JD (F15):
+     * <ul>
+     *   <li>ADMIN, chủ JD, hoặc JD mẫu (SAMPLE): được xem.</li>
+     *   <li>Tin tuyển dụng đã đăng (chủ JD là RECRUITER/ADMIN và JD chưa CLOSED): ai cũng xem được.</li>
+     *   <li>User đã apply vào JD, hoặc recruiter có screening dùng JD này: được xem (kể cả khi JD đã CLOSED).</li>
+     *   <li>Còn lại (ví dụ JD candidate tự dán để match): chỉ chủ JD xem được.</li>
+     * </ul>
+     */
+    private boolean canView(User user, JobDescription jd) {
+        if (user.getRole() == Role.ADMIN
+                || Objects.equals(jd.getOwnerId(), user.getId())
+                || jd.getSourceType() == JdSourceType.SAMPLE) {
+            return true;
+        }
+        if (jd.getStatus() != JdStatus.CLOSED && isPublishedByRecruiter(jd)) {
+            return true;
+        }
+        return jobApplicationRepository.existsByJdIdAndCandidateId(jd.getId(), user.getId())
+                || screeningRepository.existsByJdIdAndRecruiterId(jd.getId(), user.getId());
+    }
+
+    /** JD là tin tuyển dụng thật (do recruiter/admin tạo), không phải JD riêng candidate dán vào để match. */
+    private boolean isPublishedByRecruiter(JobDescription jd) {
+        return userRepository.findById(jd.getOwnerId())
+                .map(owner -> owner.getRole() == Role.RECRUITER || owner.getRole() == Role.ADMIN)
+                .orElse(false);
     }
 
     @Override
@@ -253,6 +323,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         // 3. Xóa bản ghi trong DB
         jdRepository.delete(jd);
+        auditLogService.record(AuditAction.JD_DELETED, "JOB_DESCRIPTION", jd.getId(), Map.of("ownerId", jd.getOwnerId()));
         log.info("Deleted Job Description successfully: id={}", id);
     }
 
@@ -297,8 +368,20 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     @Transactional(readOnly = true)
     public List<JdResponse> getExploreJobs(String keyword) {
         List<JobDescription> allJds = jdRepository.findAllByOrderByCreatedAtDesc();
+
+        // Chỉ liệt kê tin do RECRUITER/ADMIN đăng (và JD mẫu); JD candidate tự dán để match là dữ liệu riêng (F15)
+        Set<Long> ownerIds = allJds.stream()
+                .map(JobDescription::getOwnerId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> recruiterOwnerIds = userRepository.findAllById(ownerIds).stream()
+                .filter(u -> u.getRole() == Role.RECRUITER || u.getRole() == Role.ADMIN)
+                .map(User::getId)
+                .collect(Collectors.toSet());
+
         List<JobDescription> openJds = allJds.stream()
-                .filter(jd -> jd.getStatus() != com.screenly.jd.enums.JdStatus.CLOSED)
+                .filter(jd -> jd.getStatus() != JdStatus.CLOSED)
+                .filter(jd -> jd.getSourceType() == JdSourceType.SAMPLE || recruiterOwnerIds.contains(jd.getOwnerId()))
                 .toList();
 
         if (StringUtils.hasText(keyword)) {
@@ -315,7 +398,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
     @Override
     @Transactional
-    public JdResponse updateJdStatus(Long id, com.screenly.jd.enums.JdStatus status) {
+    public JdResponse updateJdStatus(Long id, JdStatus status) {
         JobDescription jd = jdRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
 
@@ -324,19 +407,22 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền cập nhật trạng thái tin tuyển dụng này.");
         }
 
-        jd.setStatus(status != null ? status : com.screenly.jd.enums.JdStatus.OPEN);
+        JdStatus previousStatus = jd.getStatus();
+        jd.setStatus(status != null ? status : JdStatus.OPEN);
         JobDescription saved = jdRepository.save(jd);
+        auditLogService.record(AuditAction.JD_STATUS_CHANGED, "JOB_DESCRIPTION", id,
+                Map.of("from", String.valueOf(previousStatus), "to", saved.getStatus().name()));
         log.info("Updated JD id={} status to {}", id, jd.getStatus());
         return toJdResponse(saved);
     }
 
     @Override
     @Transactional
-    public com.screenly.jd.dto.response.JobApplicationResponse applyToJob(Long jdId, com.screenly.jd.dto.request.JdApplyRequest request) {
+    public JobApplicationResponse applyToJob(Long jdId, JdApplyRequest request) {
         JobDescription jd = jdRepository.findById(jdId)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
-        if (jd.getStatus() == com.screenly.jd.enums.JdStatus.CLOSED) {
+        if (jd.getStatus() == JdStatus.CLOSED) {
             throw new AppException(ErrorCode.INVALID_INPUT, "Vị trí tuyển dụng này đã đóng nhận hồ sơ.");
         }
 
@@ -353,12 +439,12 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền sử dụng hồ sơ CV này.");
         }
 
-        com.screenly.jd.entity.JobApplication application = com.screenly.jd.entity.JobApplication.builder()
+        JobApplication application = JobApplication.builder()
                 .jdId(jdId)
                 .candidateId(currentUser.getId())
                 .resumeId(resume.getId())
                 .note(request.getNote())
-                .status(com.screenly.jd.enums.JobApplicationStatus.APPLIED)
+                .status(JobApplicationStatus.APPLIED)
                 .build();
 
         application = jobApplicationRepository.save(application);
@@ -369,7 +455,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<com.screenly.jd.dto.response.JobApplicationResponse> getJdApplications(Long jdId) {
+    public List<JobApplicationResponse> getJdApplications(Long jdId) {
         JobDescription jd = jdRepository.findById(jdId)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
@@ -378,7 +464,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xem danh sách ứng viên của tin tuyển dụng này.");
         }
 
-        List<com.screenly.jd.entity.JobApplication> applications = jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jdId);
+        List<JobApplication> applications = jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jdId);
         return applications.stream().map(app -> {
             User candidate = userRepository.findById(app.getCandidateId()).orElse(null);
             Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
@@ -388,9 +474,9 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<com.screenly.jd.dto.response.JobApplicationResponse> getMyApplications() {
+    public List<JobApplicationResponse> getMyApplications() {
         User currentUser = securityUtils.getAuthenticatedUser();
-        List<com.screenly.jd.entity.JobApplication> applications = jobApplicationRepository.findByCandidateIdOrderByCreatedAtDesc(currentUser.getId());
+        List<JobApplication> applications = jobApplicationRepository.findByCandidateIdOrderByCreatedAtDesc(currentUser.getId());
         return applications.stream().map(app -> {
             JobDescription jd = jdRepository.findById(app.getJdId()).orElse(null);
             Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
@@ -401,14 +487,14 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     @Override
     @Transactional
     public void deleteJobApplication(Long applicationId) {
-        com.screenly.jd.entity.JobApplication app = jobApplicationRepository.findById(applicationId)
+        JobApplication app = jobApplicationRepository.findById(applicationId)
                 .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển với id: " + applicationId));
 
         User currentUser = securityUtils.getAuthenticatedUser();
         JobDescription jd = jdRepository.findById(app.getJdId()).orElse(null);
 
-        boolean isCandidate = java.util.Objects.equals(app.getCandidateId(), currentUser.getId());
-        boolean isJdOwner = jd != null && java.util.Objects.equals(jd.getOwnerId(), currentUser.getId());
+        boolean isCandidate = Objects.equals(app.getCandidateId(), currentUser.getId());
+        boolean isJdOwner = jd != null && Objects.equals(jd.getOwnerId(), currentUser.getId());
         boolean isAdmin = currentUser.getRole() == Role.ADMIN;
 
         if (!isCandidate && !isJdOwner && !isAdmin) {
@@ -420,8 +506,8 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         log.info("Deleted job application id={} for jd id={} by user id={}", applicationId, app.getJdId(), currentUser.getId());
     }
 
-    private com.screenly.jd.dto.response.JobApplicationResponse toJobApplicationResponse(
-            com.screenly.jd.entity.JobApplication app,
+    private JobApplicationResponse toJobApplicationResponse(
+            JobApplication app,
             JobDescription jd,
             User candidate,
             Resume resume) {
@@ -437,8 +523,8 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         if (resume != null && StringUtils.hasText(resume.getParsedJson())) {
             try {
-                com.screenly.ai.dto.ResumeStructuredData parsedResume = objectMapper.readValue(
-                        resume.getParsedJson(), com.screenly.ai.dto.ResumeStructuredData.class);
+                ResumeStructuredData parsedResume = objectMapper.readValue(
+                        resume.getParsedJson(), ResumeStructuredData.class);
                 if (parsedResume != null) {
                     if (parsedResume.totalYearsExperience() != null) {
                         expYears = parsedResume.totalYearsExperience().intValue();
@@ -460,7 +546,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             }
         }
 
-        return com.screenly.jd.dto.response.JobApplicationResponse.builder()
+        return JobApplicationResponse.builder()
                 .id(app.getId())
                 .jdId(app.getJdId())
                 .jdTitle(jdTitle)

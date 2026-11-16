@@ -1,0 +1,272 @@
+# Screenly: Nhật ký tiến độ
+
+File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo là gì. Các mã như `F3`, `P1`, `N1` là mã mục trong `docs/improvements.md`.
+
+## Quy trình làm việc
+
+1. **Đề xuất:** Claude đề xuất các mục và ghi vào `docs/improvements.md`.
+2. **Chọn:** bạn chọn **nhóm** (G01–G89, mỗi nhóm ≤ 45 phút, xem mục 5 của `improvements.md`) hoặc mã mục lẻ. Những gì bạn chọn được đưa vào **Hàng đợi** bên dưới.
+3. **Làm:** khi bạn ra lệnh (ví dụ "làm G01" hoặc "làm G01–G03"):
+   - Trước khi bắt đầu, Claude báo **tổng thời gian ước lượng** (lấy từ ⏱ trong `improvements.md`, chỉnh lại nếu đọc code thấy khác).
+   - Claude làm đúng các mục đó, không làm sang mục khác. Gặp vấn đề ngoài phạm vi thì chỉ ghi lại để báo, không tự sửa.
+   - Làm xong thì báo thời gian thực tế.
+4. **Xong:** sau khi đã chạy test/build:
+   - Tick `[x]` trong `improvements.md` và trong Hàng đợi.
+   - Chuyển mục đó sang **Đã xong**.
+   - Thêm một entry vào Nhật ký.
+
+## Hàng đợi (đã chọn, chưa làm)
+
+_Chưa có. Chọn mã mục trong `improvements.md` để đưa vào đây._
+
+## Đang làm
+
+_Không có._
+
+## Đã xong
+
+- [x] **G01** (F3 + F10), 2026-11-16
+- [x] **G01b** (F13), 2026-11-16
+- [x] **G02** (F4 + A2), 2026-11-16
+- [x] **G02b** (F14), 2026-11-16
+- [x] **G02c** (F15), 2026-11-16
+- [x] **G04** (P6 + F1a), 2026-11-16
+- [x] **G06** (P1a), 2026-11-16
+- [x] **G09** (A4), 2026-11-16. Chế độ `response_format` chưa thử với Gemini thật, sẽ làm trong G03.
+- [x] **G15–G18** (N1 What-If Simulator + claim skill), 2026-11-16
+- [x] **G02d** (F16 + F17), 2026-11-16
+- [x] **G29 + G30** (F6 + P5 batch screening), 2026-11-16
+- [x] **G33 + G34 + G35** (P4 + F5: phân trang SQL, talent pool), 2026-11-16
+- [x] **G40** (A6a fuzzy skill), **G44** (A8a chất lượng text), **G36 + G37** (F7 audit log), 2026-11-16
+
+## Cách ghi Nhật ký
+
+Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký bên dưới, theo mẫu:
+
+```
+### YYYY-MM-DD: <mã mục> <tên ngắn>
+- Thời gian: ước lượng ~X phút / thực tế ~Y phút
+- Đã làm: ...
+- File chính: ...
+- Kiểm tra: (test hoặc build đã chạy, kết quả)
+- Còn lại / lưu ý: ...
+```
+
+---
+
+## Nhật ký
+
+### 2026-11-16: Sửa CI (Maven wrapper)
+
+- Lỗi: CI báo `cannot read distributionUrl property in ./.mvn/wrapper/maven-wrapper.properties`.
+- Nguyên nhân: `backend/mvnw` trên repo đã bị format lại (thụt lề toàn bộ), làm dòng `done <"…/maven-wrapper.properties"` tách thành hai dòng. Vì vậy vòng lặp đọc từ stdin, mà stdin trên CI rỗng. Trên máy local vẫn chạy được vì bản `mvnw` đúng nằm trong working tree nhưng chưa được commit.
+- Sửa: commit lại bản `mvnw` gốc (Apache Maven Wrapper 3.3.4, xuống dòng kiểu LF). Đã tái hiện lỗi bằng cách chạy bản cũ với stdin rỗng, và xác nhận bản mới chạy được trong cùng điều kiện.
+- Commit: `96cf046`. Giữ nguyên các thay đổi chưa commit của bạn: `maven-wrapper.properties` (3.9.8), `ci.yml`, xóa `SKILL.md`.
+- Lưu ý: nhánh `main` vẫn còn bản `mvnw` hỏng cho đến khi merge PR này.
+
+### 2026-11-16: G40 + G44 + G36 + G37 (fuzzy skill, chất lượng text CV, audit log)
+
+- Thời gian: ước lượng ~65 phút / thực tế ~10 phút.
+- **G40 (A6a):** `SkillFuzzyMatcher` chạy trước khi tạo skill "Unmapped".
+  - So sánh trên dạng rút gọn (bỏ hoa/thường, khoảng trắng, `. - _ /`) cộng khoảng cách Levenshtein có giới hạn: tên ≤ 4 ký tự phải trùng chính xác, 5–8 ký tự cho sai 1, dài hơn cho sai 2. Nếu hai skill khác nhau cùng khớp tốt nhất thì không đoán.
+  - Không khớp vào skill "Unmapped", để một lỗi chính tả không bị gắn vào lỗi chính tả khác. Từ điển chỉ nạp một lần cho mỗi lượt `normalizeSkills`.
+  - Kết quả: `Postgress` → PostgreSQL, `Kubernets` → Kubernetes, `spring-boot` → Spring Boot. `Git` không bị nhầm thành Go, `Javascrip` không bị nhầm thành Java.
+- **G44 (A8a):** `ResumeTextQuality` kiểm tra text sau khi Tika đọc file: dưới 150 chữ/số (thường là PDF scan) hoặc hơn 20% ký tự lỗi (font không giải mã được) thì dừng ngay với lỗi `RESUME_TEXT_UNREADABLE` kèm hướng dẫn, **không gọi Gemini**.
+- **G36 + G37 (F7):** module mới `audit`.
+  - Entity `AuditLog` dùng bảng `audit_logs` có sẵn từ V1.
+  - Log được ghi **sau khi transaction commit** (`@TransactionalEventListener AFTER_COMMIT` + `REQUIRES_NEW`): hành động bị rollback thì không có log, và lỗi ghi log không làm hỏng thao tác chính.
+  - Các hành động được ghi: upload/xóa CV, batch upload/import, đổi quyết định shortlist/reject (có from/to, chỉ ghi khi thật sự đổi), export CSV, xóa phiên screening, đổi trạng thái/xóa JD, xóa match, claim skill.
+  - Metadata chỉ gồm id, số lượng và trạng thái; không có tên file hay nội dung CV.
+- Kiểm tra: `./mvnw clean test` cho **195 test, 0 lỗi**.
+  - Test mới: 6 `SkillFuzzyMatcherTest`, 2 `SkillServiceTest` (fuzzy khớp skill có sẵn; không khớp vào skill "Unmapped"), 4 `ResumeTextQualityTest`, 1 `ResumeAsyncListenerTest` (PDF scan: dừng sớm, không gọi LLM), 4 `AuditLogServiceTest` (đúng actor, không lộ tên file, from/to, rollback không có log, ghi được khi không có transaction).
+  - Test listener cũ đổi sang dùng đoạn CV có độ dài thực tế.
+- Commit: `0c7faef` (G40), `ae785a2` (G44), `a31b075` (G36 + G37).
+- Còn lại:
+  - A6b (hàng chờ duyệt skill unmapped, G42) và A8b (dùng Gemini đọc PDF làm phương án dự phòng, G45) chưa làm, nên A6 và A8 chưa tick.
+  - Chưa có API hay trang để xem audit log (có thể làm cùng trang admin N6).
+
+### 2026-11-16: G33 + G34 + G35 (lọc/phân trang bằng SQL, talent pool)
+
+- Thời gian: ước lượng ~95 phút / thực tế ~10 phút.
+- **G33 (P4a) kết quả screening:** native query lọc theo decision và khoảng điểm, sắp theo điểm hoặc ngày, phân trang ngay trong DB, và ghép với kết quả match **mới nhất** của mỗi cặp (CV, JD). Chỉ nạp CV và match của trang hiện tại. Riêng sắp xếp theo tên ứng viên vẫn chạy trong bộ nhớ, vì tên nằm trong JSON. Kích thước trang tối đa 100.
+- **G34 (F5a) talent pool:**
+  - Phạm vi = CV của mình **cộng** CV đã apply vào JD của mình; admin thấy tất cả. Trước đây recruiter không thấy ứng viên đã apply.
+  - Lọc skill theo `resume_skills` đã chuẩn hóa, khớp cả tên chuẩn lẫn alias (trước đây dò `contains` trong JSON).
+  - Lọc số năm kinh nghiệm theo cột mới `resumes.total_years_experience`: migration **V7** thêm cột này và backfill từ `parsed_json`; cột được điền mỗi khi parse CV.
+  - Semantic search xét 200 CV gần nhất (trước đây 50) rồi chỉ giữ những CV user được phép xem, sắp theo điểm tương đồng.
+- **G35 (P4b + F5b):**
+  - `GET /resumes/talent-pool` và `GET /matches/me` trả về `PageResponse` (có tham số page, size).
+  - Lịch sử match chọn kết quả mới nhất cho mỗi cặp ngay trong SQL.
+  - Frontend: component `LoadMoreButton` dùng chung ("Đang hiện x/y"). Talent pool tải 30 CV một lần, lịch sử match 50. Modal import lấy 100 CV gần nhất, trang Settings đếm bằng `totalElements`.
+- Kiểm tra:
+  - `./mvnw clean test` cho **178 test, 0 lỗi**. Test mới: 4 test `ScreeningResultsQueryTest` (sắp xếp, CV chưa có điểm xếp cuối, lọc, phân trang, giới hạn page size, chọn match mới nhất); 6 test `TalentPoolQueryTest` (phạm vi recruiter/admin, lọc skill theo tên và alias, lọc số năm, phân trang, semantic chỉ trả CV được phép xem); 1 test phân trang lịch sử match.
+  - `npm run build` OK, lint vẫn 22 warning như trước.
+- Commit: `7fbf73f` (backend), `f056513` (frontend).
+- Lưu ý:
+  - Migration V5, V6, V7 đều chưa chạy trên MySQL thật. Riêng V7 dùng `JSON_EXTRACT` / `JSON_TYPE` để backfill.
+  - Modal "Import từ talent pool" chỉ hiện 100 CV gần nhất. Nếu cần nhiều hơn thì phải thêm ô tìm kiếm hoặc phân trang trong modal.
+  - Query talent pool đọc thẳng bảng `job_applications` / `job_descriptions` ở mức SQL. Đây không phải vi phạm F12 ở mức code, nhưng là phụ thuộc giữa các module ở mức DB.
+
+### 2026-11-16: G02d + G29 + G30 (sửa partial, công thức v2, batch screening)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~10 phút.
+- **F16:** frontend đọc đúng field `PartialMatch{jd, candidateHas}` của backend, nên cột "Khớp một phần" (cả ở Match Result lẫn Screening Detail) không còn hiện tên trống.
+- **F17 (phương án a, công thức v2):**
+  - Điểm Skill = trung bình có trọng số theo từng skill, bắt buộc = 3, ưu tiên = 1.
+  - Bump `formula-version` lên `v2`. Lịch sử match, bảng kết quả screening và export CSV luôn lấy kết quả mới nhất khi một cặp (CV, JD) có cả dòng v1 lẫn v2.
+  - Test hồi quy: tỉ lệ mức tăng điểm giữa skill bắt buộc và skill ưu tiên đúng bằng 3:1; trong simulator, skill bắt buộc luôn tăng điểm nhiều hơn skill ưu tiên.
+- **G29 (F6) + G30 (P5):**
+  - Migration **V6**: thêm `processing_tasks.progress_total/done/failed`, và mở rộng `screenings.status` thêm `PARTIAL` và `FAILED`.
+  - Processor chạy song song trên `screeningItemExecutor` riêng (`SCREENING_PARALLELISM`, mặc định 3). Tiến độ được ghi sau mỗi CV và không bao giờ lùi. Trạng thái cuối phản ánh đúng kết quả thật (trước đây luôn là COMPLETED).
+  - Frontend: component `ScreeningStatusBadge` dùng chung; khi đang chạy hiện "Đã xử lý x/N CV · y lỗi"; xong mà có CV lỗi thì hiện toast cảnh báo thay vì báo thành công; tab "Hoàn thành" gồm cả PARTIAL và FAILED.
+- Kiểm tra:
+  - `./mvnw clean test` cho **167 test, 0 lỗi**. Test mới: 6 test cho `ScreeningBatchAsyncProcessorTest` (COMPLETED/PARTIAL/FAILED, retry, thứ tự tiến độ, số luồng song song tối đa, CV chưa READY được parse trước) và 1 test cho `ScoringEngineTest`.
+  - `npm run build` OK. Lint vẫn 22 warning như trước.
+  - ⚠️ Migration V5/V6 và giao diện chưa chạy thử với MySQL thật (cần Docker).
+- Commit: `9dd567c` (G02d), `256f8e3` (G29 + G30).
+- Lưu ý: `ScreeningServiceImpl` dùng một method chung để chọn kết quả match mới nhất. Kết quả match cũ theo công thức v1 vẫn còn trong DB; khi ứng viên match lại, hệ thống tạo dòng v2.
+
+### 2026-11-16: G15–G18 (N1 What-If Simulator + claim skill)
+
+- Thời gian: ước lượng ~155 phút / thực tế ~15 phút.
+- Quyết định: **claim không đổi điểm chính thức** (lựa chọn của Claude, bạn đã đồng ý). Hệ thống lưu `claimed_skills` và `claimed_score` ("điểm nếu tính skill tự xác nhận"), recruiter thấy rõ skill nào là tự xác nhận.
+- Đã làm:
+  - **G15 (N1a):** `POST /api/matches/{id}/simulate {skills}`. Trả về điểm hiện tại, điểm mô phỏng, delta, breakdown, và mức tăng điểm của từng skill bắt buộc/ưu tiên chưa khớp, sắp theo mức tăng giảm dần.
+    - Chỉ dùng `ScoringEngine`, **không gọi LLM hay embedding**. Điểm semantic lấy lại từ breakdown đã lưu, có test xác nhận điều này.
+    - Skill mô phỏng được thêm vào cả danh sách skill lẫn technologies, giống như khi ứng viên ghi skill đó vào CV.
+  - **G16 (N1b):** migration **V5** thêm cột `claimed_skills` (JSON) và `claimed_score` vào `match_results`. Endpoint `PUT /api/matches/{id}/claimed-skills {skills}` chỉ dành cho chủ CV hoặc admin. `MatchResponse` có thêm `claimedSkills` và `scoreWithClaims`.
+  - Refactor: tách `MatchAccessPolicy` (quy tắc quyền dùng chung) và `MatchScoringInputLoader` (nạp skill CV/JD dùng chung). Nhờ vậy `MatchingServiceImpl` không còn gọi thẳng repository skill/resume_skill/jd_skill (giảm vi phạm F12).
+  - Thêm helper `JsonColumns` để đọc cột JSON, dù driver trả JSON thô (MySQL) hay JSON bọc trong chuỗi (H2). Helper này sửa luôn lỗi đọc breakdown/explanation trong test.
+  - **G17 (N1c):** component `WhatIfSimulator` trên trang Match Result: tick skill để xem điểm mô phỏng (số chạy animation), mỗi skill hiện "+N điểm", có gợi ý "Nên học trước".
+  - **G18 (N1d):** nút "+ / Tôi có kỹ năng này" ở cột Còn thiếu và trong simulator. Skill đã xác nhận có badge "Tự xác nhận". Thêm thẻ "Điểm nếu tính skill tự xác nhận" dưới ScoreCircle (dùng `AnimatedNumber`, có hỗ trợ `prefers-reduced-motion`). Có đủ chuỗi EN/VI.
+- File chính:
+  - Backend: `matching/service/MatchSimulationService(Impl).java`, `MatchAccessPolicy.java`, `MatchScoringInputLoader.java`, `ScoringEngine.java` (`withAdditionalSkills`, `semanticComponentOverride`), `matching/controller/MatchingController.java`, `db/migration/V5__add_match_skill_claims.sql`, `common/utils/JsonColumns.java`
+  - Frontend: `components/Match/WhatIfSimulator.tsx`, `AnimatedNumber.tsx`, `SkillsComparisonColumns.tsx`, `pages/MatchResultPage.tsx`, `services/matching.service.ts`, `types/match.type.ts`, `locales/en.ts`, `locales/vi.ts`
+- Kiểm tra:
+  - `./mvnw clean test` cho **160 test, 0 lỗi**. Có 6 test mới trong `MatchSimulationServiceTest`: baseline tái tạo đúng điểm chính thức; xếp hạng mức tăng; không gọi embedding/LLM; từ chối skill không thuộc JD; claim không đổi điểm chính thức và xóa được; candidate khác bị chặn; recruiter có ứng viên apply mô phỏng được nhưng không claim hộ được.
+  - `npm run build` OK. `npm run lint` vẫn 22 warning như trước, không có warning mới.
+  - ⚠️ **Chưa chạy thử trên trình duyệt**, vì chạy app cần MySQL (Docker). Migration V5 cũng chưa chạy trên MySQL thật (test dùng H2 và tắt Flyway). Cả hai sẽ chạy lần đầu khi bạn bật app.
+- Commit: `3d3258f` (backend G15–G16), `6db8710` (frontend G17–G18).
+- Phát hiện mới (đã thêm nhóm **G02d**):
+  - **F16:** cột "Khớp một phần" hiện tên trống do FE đọc sai tên field.
+  - **F17:** khi JD có ít skill ưu tiên, một skill ưu tiên có thể đáng điểm hơn một skill bắt buộc (simulator cho thấy +15 so với +12). Cần bạn chọn cách sửa.
+
+### 2026-11-16: Dọn FQN + G04 + G06 + G09
+
+- Thời gian: ước lượng ~70 phút (5 + 20 + 20 + 25) / thực tế ~15 phút.
+- **Dọn FQN:** thay tên class viết đầy đủ trong code bằng `import` ở 9 file đã sửa trong G01–G02c (dùng một script tự kiểm tra trùng tên). Thêm quy ước này vào `CLAUDE.md`.
+- **G04: P6 lazy load route:**
+  - Mỗi page là một chunk riêng (`React.lazy` + `Suspense`).
+  - `MainLayout` có `Suspense` riêng nên sidebar không bị nháy khi chuyển trang.
+  - Thêm component `common/PageFallback`.
+  - **JS tải lúc đầu giảm từ 1.177 KB xuống 270 KB** (gzip từ 316 KB xuống 86 KB), tức giảm 77%.
+- **G04: F1a gỡ điểm semantic giả:**
+  - `calculateSimilarity` trả về `null` thay vì 0.5 hoặc 0.7 khi VectorStore không có, CV chưa được index, hoặc lỗi. `ScoringEngine` đã có sẵn logic loại thành phần null và chia lại trọng số.
+  - Endpoint similarity trả `calibratedScore = null` trong trường hợp đó.
+  - Frontend: `ScoreBreakdownBars` hiện "N/A / Không áp dụng" thay vì "0 / 100" (sửa cả trường hợp education null). Biểu đồ analytics chỉ tính trung bình trên các CV có thành phần đó.
+- **G06: P1a:** bỏ `@Transactional` ở `matchResumeWithJd`, `matchResumeWithJdInternal` và `getSemanticSimilarity`. Thêm test hồi quy: test sẽ fail nếu lời gọi similarity hoặc LLM explanation lại chạy trong transaction.
+- **G09: A4:**
+  - `SpringAiLlmClient` tự hỏi lại khi LLM trả JSON sai, gửi kèm loại lỗi, vị trí lỗi và câu trả lời bị từ chối. Mặc định hỏi lại 1 lần.
+  - Thêm cấu hình `screenly.ai.structured-output` (`prompt` | `json_object` | `json_schema`) để bật `response_format` của provider. Mặc định giữ `prompt` vì chưa thử với Gemini thật.
+  - Hết số lần hỏi lại thì báo `AI_PROCESSING_ERROR`, và message lỗi không chứa nội dung CV.
+- File chính:
+  - Backend: `ai/service/VectorStoreService(Impl).java`, `ai/client/SpringAiLlmClient.java`, `matching/service/MatchingServiceImpl.java`, `application.yml`
+  - Frontend: `routes/AppRoutes.tsx`, `layouts/MainLayout.tsx`, `common/PageFallback.tsx`, `components/Match/ScoreBreakdownBars.tsx`, `components/Analytics/ScreeningAnalyticsCard.tsx`, `locales/en.ts`, `locales/vi.ts`
+- Kiểm tra:
+  - `./mvnw clean test` cho **154 test, 0 lỗi**. Test mới: 3 test cho `VectorStoreServiceTest` (null thay vì điểm giả), 1 test transaction trong `MatchingServiceTest`, 5 test trong `SpringAiLlmClientTest`.
+  - `npm run build` OK. `npm run lint` có 22 warning, đúng bằng số warning trước khi sửa; không có warning mới từ các file đã đụng tới.
+- Commit (trên branch `fix/access-control-hardening`): `851502e` (dọn FQN), `81b0bde` (G04), `92cbf03` (G06), `d827d2b` (G09).
+- Còn lại / lưu ý:
+  - Các kết quả match cũ trong DB và cache vẫn giữ điểm semantic giả 0.5/0.7. Kết quả mới thì đúng.
+  - G03 sẽ thử bật `json_schema` với Gemini thật.
+
+### 2026-11-16: G02b + G02c (F14 quyền xem CV, F15 quyền xem JD)
+
+- Thời gian: ước lượng ~50 phút / thực tế ~10 phút.
+- Đã làm:
+  - **F14:** `getResumeAndCheckViewPermission` không còn cho mọi recruiter xem mọi CV. Giờ chỉ chủ sở hữu, ADMIN, hoặc recruiter có JD mà CV đó đã apply vào mới xem được. Quy tắc này áp dụng cho cả `GET /resumes/{id}` và `GET /resumes/{id}/file`.
+    - Thêm `JobApplicationRepository.existsByResumeIdAndJdOwnerId` (một query JPQL) và `JobDescriptionService.hasApplicationWithResumeToOwner`.
+  - **F15:** `GET /jds/{id}` có kiểm tra quyền (`canView`):
+    - Được xem khi user là ADMIN, là chủ JD, hoặc JD là JD mẫu.
+    - Hoặc JD là tin đã đăng: chủ JD là recruiter/admin và JD chưa CLOSED.
+    - Hoặc user đã apply vào JD, hoặc user là recruiter có screening dùng JD đó.
+  - **Explore Jobs:** chỉ còn liệt kê tin do recruiter/admin đăng và JD mẫu. Trước đây trang này hiện cả JD mà candidate tự dán để match, tức lộ dữ liệu riêng và cho phép người khác "apply" vào. Mình sửa phần này cùng F15 vì nếu để nguyên thì danh sách sẽ hiện những JD mà bấm vào xem chi tiết lại bị 403.
+- File chính:
+  - `resume/service/ResumeServiceImpl.java`
+  - `jd/service/JobDescriptionService(Impl).java`, `jd/repository/JobApplicationRepository.java`
+  - `screening/repository/ScreeningRepository.java` (thêm `existsByJdIdAndRecruiterId`)
+- Kiểm tra: `./mvnw clean test` cho **146 test, 0 lỗi**. Test mới:
+  - `ResumeServiceTest`: recruiter không liên quan không xem/tải được CV; recruiter có ứng viên apply vào JD của mình thì xem được.
+  - `JobDescriptionServiceTest`: tin OPEN của recruiter ai cũng xem được; tin CLOSED bị ẩn với người ngoài; JD riêng của candidate bị ẩn với người khác và không xuất hiện trong Explore.
+- Còn lại / lưu ý:
+  - Đã rà các luồng frontend: modal JD ở Explore, JobOpenings, Screenings, ScreeningDetail và modal CV ứng viên ở `JdApplicantsModal` vẫn đúng quyền.
+  - JD candidate đã tạo trước đây sẽ **biến mất khỏi Explore Jobs**. Đây là thay đổi có chủ đích.
+  - `JobDescriptionServiceImpl` vẫn gọi thẳng `ScreeningRepository`, `JobApplicationRepository` và `UserRepository` (vi phạm F12 có từ trước, mình chưa sửa).
+
+### 2026-11-16: G01b + G02 (F13 similarity, F4 phân quyền match, A2 log lộ CV)
+
+- Thời gian: ước lượng ~60 phút / thực tế ~10 phút.
+- Đã làm:
+  - **F4 + F13:**
+    - Thêm quy tắc chung `assertCanAccessPair` trong `MatchingServiceImpl`: ADMIN được phép; chủ sở hữu CV được phép; RECRUITER được phép khi sở hữu JD **và** CV đã apply vào JD đó.
+    - Áp dụng quy tắc cho tạo match (`POST /matches`), xem match (`GET /matches/{id}`) và similarity (`GET /matches/similarity`; logic chuyển từ controller vào `MatchingService.getSemanticSimilarity`).
+    - Xóa match giờ chỉ dành cho chủ sở hữu CV hoặc ADMIN.
+    - Thêm `JobDescriptionService.hasApplicationWithResume` để module matching không phải gọi thẳng repository của jd.
+    - `MatchingController` không còn dùng `ResumeRepository`, `JobDescriptionRepository` hay `VectorStoreService` (giảm 2 vi phạm F12).
+  - **A2:**
+    - `SpringAiLlmClient` chỉ log loại lỗi và độ dài response.
+    - Exception khi parse không còn mang `e.getMessage()` của Jackson, vì message này có thể trích nội dung CV và bị lưu vào `processing_tasks.error_message`.
+- File chính:
+  - `matching/service/MatchingService(Impl).java`, `matching/controller/MatchingController.java`
+  - `jd/service/JobDescriptionService(Impl).java`, `jd/repository/JobApplicationRepository.java`
+  - `ai/client/SpringAiLlmClient.java`
+- Kiểm tra: `./mvnw clean test` cho **141 test, 0 lỗi**. Có 7 test mới trong `MatchingServiceTest`:
+  - Recruiter sở hữu JD có ứng viên apply: xem được match.
+  - Recruiter không liên quan: không xem được match, không tạo match được, không tính similarity được.
+  - Recruiter không xóa được match của candidate.
+  - Candidate khác: không tính similarity được.
+  - Chủ sở hữu: tính similarity được.
+  - `MatchingControllerTest` đổi sang mock `MatchingService` cho endpoint similarity.
+- Còn lại / lưu ý:
+  - Phát hiện **F14** 🔴: mọi recruiter xem và tải được CV của bất kỳ ai qua `/resumes/{id}` và `/resumes/{id}/file`. Đã thêm nhóm G02b.
+  - Phát hiện **F15** 🟡: `GET /jds/{id}` không kiểm tra quyền. Đã thêm nhóm G02c.
+
+### 2026-11-16: G01 (F3 semantic-search lộ CV, F10 bí mật trong repo)
+
+- Thời gian: ước lượng ~40 phút / thực tế ~10 phút.
+- Đã làm:
+  - **F3:**
+    - `POST /api/matches/semantic-search` giờ chỉ dành cho RECRUITER/ADMIN. Chặn ở 2 lớp: URL rule trong `SecurityConfig` và kiểm tra role trong service (candidate nhận 403).
+    - Logic chuyển sang `ResumeService.semanticSearch`: recruiter chỉ nhận CV của chính mình (lấy dư ×5 từ VectorStore, tối đa 100, rồi lọc theo `owner_id` trong DB); admin thấy tất cả.
+    - Validate `topK` trong khoảng 1–50, `threshold` 0–1, query dài tối đa 2000 ký tự. Bỏ việc ghi nội dung query ra log.
+  - **F10:**
+    - Bỏ JWT secret mặc định khỏi `application.yml` và `JwtServiceImpl`. Thêm kiểm tra lúc khởi động: thiếu secret, secret không phải Base64, hoặc ngắn hơn 32 byte thì app dừng ngay kèm hướng dẫn `openssl rand -base64 32`.
+    - Xóa `db/seed/admin.sql` (chứa email thật và mật khẩu `123456`). Thay bằng `AdminAccountInitializer`: tạo tài khoản ADMIN từ `ADMIN_EMAIL`/`ADMIN_PASSWORD` khi khởi động, mật khẩu tối thiểu 8 ký tự, tài khoản đã tồn tại thì không sửa.
+    - Cập nhật `.env.example`.
+- File chính:
+  - `matching/controller/MatchingController.java`, `matching/dto/request/SemanticSearchRequest.java`
+  - `resume/service/ResumeService(Impl).java`, `common/config/SecurityConfig.java`
+  - `auth/service/JwtServiceImpl.java`, `auth/service/AdminAccountInitializer.java` (mới)
+  - `application.yml`, `.env.example`
+- Kiểm tra: `./mvnw clean test` cho **134 test, 0 lỗi**. Test mới:
+  - `MatchingControllerTest`: recruiter chỉ thấy CV của mình, admin thấy tất cả, candidate nhận 403, `topK` quá lớn nhận 400.
+  - `AdminAccountInitializerTest` (4 test), `JwtSecretValidationTest` (4 test).
+- Còn lại / lưu ý:
+  - **Bạn cần làm:** `.env` hiện vẫn dùng JWT secret mặc định cũ, giá trị này đã công khai trong git. App vẫn chạy được, nhưng nên đổi secret (xem báo cáo).
+  - Email và mật khẩu cũ vẫn còn trong lịch sử git.
+  - Phát hiện thêm **F13**: `GET /matches/similarity` không kiểm tra quyền. Đã thêm vào backlog, nhóm G01b.
+
+### 2026-11-16: Khởi tạo
+- Đã làm: tạo `CLAUDE.md`, review toàn dự án, tạo `docs/improvements.md` và `docs/process.md`.
+- Dọn file md: xóa `error.md` (stack trace cũ), `test.md` (nháp mô tả dự án cho CV), `frontend/README.md` (template Vite). Chuyển `AI_Resume_Screening.md`, `plans.md`, `tech.md`, `update.md` vào `docs/`. Có thể khôi phục file đã xóa bằng `git checkout e00b9fe -- <file>`.
+- Gộp tài liệu: nội dung `update.md` vào N1, các mục chưa làm của `plans.md` (Phase 8–9) vào R1–R5, rồi xóa `update.md`, `plans.md`, `tech.md` (`tech.md` trùng mục 3 và 6 của spec; phiên bản chính xác xem `pom.xml` và `package.json`).
+- Sửa F2: logic project relevance đúng theo spec, vấn đề thật là so khớp chuỗi quá lỏng.
+- Viết lại spec thành `docs/SPEC.md` (v2), khớp với code:
+  - Đưa job board và `job_applications` vào phạm vi, thêm role ADMIN.
+  - Cập nhật bảng DB (V3, V4) và toàn bộ REST API.
+  - Sửa mâu thuẫn trong spec: roadmap cũ có ý "BLOB + cosine trong Java" trái với quy tắc dùng VectorStore.
+  - Đánh dấu ⚠️ những chỗ code còn lệch spec.
+  - Bỏ roadmap M0–M3 và các prompt mẫu cho Antigravity (đã có `CLAUDE.md` và `improvements.md` thay thế).
+- Thêm mục F12 (vi phạm quy tắc phụ thuộc giữa các module).
+- Chốt định vị "AI matching minh bạch" (SPEC mục 1). Thêm tính năng tạo khác biệt N8–N12, kế hoạch nâng cấp AI screening A1–A9, thiết kế trợ lý RAG (SPEC mục 16) và các mục C1–C7. Sắp lại thứ tự ưu tiên.
+- Chưa sửa code.

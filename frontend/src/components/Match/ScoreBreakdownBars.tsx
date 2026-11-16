@@ -7,47 +7,48 @@ export interface ScoreBreakdownBarsProps {
   weightsUsed?: Record<string, number>;
 }
 
+type ComponentKey = 'skill' | 'semantic' | 'experience' | 'education';
+
 export const ScoreBreakdownBars: React.FC<ScoreBreakdownBarsProps> = ({
   breakdown,
   weightsUsed,
 }) => {
   const { t } = useLanguageStore();
 
-  const items = [
-    {
-      key: 'skill',
-      label: t.scoreBreakdown.technicalSkills,
-      score: breakdown?.skill ?? 0,
-      weight: weightsUsed?.skill != null ? `${Math.round(weightsUsed.skill * 100)}%` : '45%',
-      color: 'bg-[#2e7d52]',
-    },
-    {
-      key: 'semantic',
-      label: t.scoreBreakdown.semanticRelevance,
-      score: breakdown?.semantic ?? 0,
-      weight: weightsUsed?.semantic != null ? `${Math.round(weightsUsed.semantic * 100)}%` : '25%',
-      color: 'bg-teal-600',
-    },
-    {
-      key: 'experience',
-      label: t.scoreBreakdown.experienceHistory,
-      score: breakdown?.experience ?? 0,
-      weight: weightsUsed?.experience != null ? `${Math.round(weightsUsed.experience * 100)}%` : '20%',
-      color: 'bg-emerald-500',
-    },
-    {
-      key: 'education',
-      label: t.scoreBreakdown.educationLevel,
-      score: breakdown?.education ?? 0,
-      weight: weightsUsed?.education != null ? `${Math.round(weightsUsed.education * 100)}%` : '10%',
-      color: 'bg-slate-400',
-    },
+  const definitions: { key: ComponentKey; label: string; defaultWeight: string; color: string }[] = [
+    { key: 'skill', label: t.scoreBreakdown.technicalSkills, defaultWeight: '45%', color: 'bg-[#2e7d52]' },
+    { key: 'semantic', label: t.scoreBreakdown.semanticRelevance, defaultWeight: '25%', color: 'bg-teal-600' },
+    { key: 'experience', label: t.scoreBreakdown.experienceHistory, defaultWeight: '20%', color: 'bg-emerald-500' },
+    { key: 'education', label: t.scoreBreakdown.educationLevel, defaultWeight: '10%', color: 'bg-slate-400' },
   ];
+
+  // null = thành phần "không áp dụng" (thiếu dữ liệu): backend đã loại nó và chia lại trọng số,
+  // nên không được hiển thị như 0 điểm.
+  const hasBreakdown = breakdown != null;
+  const items = definitions.map((def) => {
+    const raw = breakdown?.[def.key];
+    const notApplicable = hasBreakdown && raw == null;
+    const weightValue = weightsUsed?.[def.key];
+    return {
+      ...def,
+      score: raw ?? 0,
+      notApplicable,
+      weight: notApplicable
+        ? '—'
+        : weightValue != null
+          ? `${Math.round(weightValue * 100)}%`
+          : def.defaultWeight,
+    };
+  });
 
   return (
     <div className="space-y-4">
       {items.map((item) => (
-        <div key={item.key} className="space-y-1.5">
+        <div
+          key={item.key}
+          className="space-y-1.5"
+          title={item.notApplicable ? t.scoreBreakdown.notApplicableHint : undefined}
+        >
           <div className="flex justify-between items-center text-xs">
             <span className="font-semibold text-slate-700">
               {item.label}{' '}
@@ -55,14 +56,20 @@ export const ScoreBreakdownBars: React.FC<ScoreBreakdownBarsProps> = ({
                 ({item.weight})
               </span>
             </span>
-            <span className="font-bold text-slate-900">{item.score} / 100</span>
+            {item.notApplicable ? (
+              <span className="font-medium text-slate-400 italic">{t.scoreBreakdown.notApplicable}</span>
+            ) : (
+              <span className="font-bold text-slate-900">{item.score} / 100</span>
+            )}
           </div>
 
           <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-700 ease-out ${item.color}`}
-              style={{ width: `${Math.max(0, Math.min(100, item.score))}%` }}
-            />
+            {!item.notApplicable && (
+              <div
+                className={`h-full rounded-full transition-all duration-700 ease-out ${item.color}`}
+                style={{ width: `${Math.max(0, Math.min(100, item.score))}%` }}
+              />
+            )}
           </div>
         </div>
       ))}
