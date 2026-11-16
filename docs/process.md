@@ -36,6 +36,7 @@ _Không có._
 - [x] **G15–G18** (N1 What-If Simulator + claim skill), 2026-11-16
 - [x] **G02d** (F16 + F17), 2026-11-16
 - [x] **G29 + G30** (F6 + P5 batch screening), 2026-11-16
+- [x] **G33 + G34 + G35** (P4 + F5: phân trang SQL, talent pool), 2026-11-16
 
 ## Cách ghi Nhật ký
 
@@ -53,6 +54,28 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-16: G33 + G34 + G35 (lọc/phân trang bằng SQL, talent pool)
+
+- Thời gian: ước lượng ~95 phút / thực tế ~10 phút.
+- **G33 (P4a) kết quả screening:** native query lọc theo decision và khoảng điểm, sắp theo điểm hoặc ngày, phân trang ngay trong DB, và ghép với kết quả match **mới nhất** của mỗi cặp (CV, JD). Chỉ nạp CV và match của trang hiện tại. Riêng sắp xếp theo tên ứng viên vẫn chạy trong bộ nhớ, vì tên nằm trong JSON. Kích thước trang tối đa 100.
+- **G34 (F5a) talent pool:**
+  - Phạm vi = CV của mình **cộng** CV đã apply vào JD của mình; admin thấy tất cả. Trước đây recruiter không thấy ứng viên đã apply.
+  - Lọc skill theo `resume_skills` đã chuẩn hóa, khớp cả tên chuẩn lẫn alias (trước đây dò `contains` trong JSON).
+  - Lọc số năm kinh nghiệm theo cột mới `resumes.total_years_experience`: migration **V7** thêm cột này và backfill từ `parsed_json`; cột được điền mỗi khi parse CV.
+  - Semantic search xét 200 CV gần nhất (trước đây 50) rồi chỉ giữ những CV user được phép xem, sắp theo điểm tương đồng.
+- **G35 (P4b + F5b):**
+  - `GET /resumes/talent-pool` và `GET /matches/me` trả về `PageResponse` (có tham số page, size).
+  - Lịch sử match chọn kết quả mới nhất cho mỗi cặp ngay trong SQL.
+  - Frontend: component `LoadMoreButton` dùng chung ("Đang hiện x/y"). Talent pool tải 30 CV một lần, lịch sử match 50. Modal import lấy 100 CV gần nhất, trang Settings đếm bằng `totalElements`.
+- Kiểm tra:
+  - `./mvnw clean test` cho **178 test, 0 lỗi**. Test mới: 4 test `ScreeningResultsQueryTest` (sắp xếp, CV chưa có điểm xếp cuối, lọc, phân trang, giới hạn page size, chọn match mới nhất); 6 test `TalentPoolQueryTest` (phạm vi recruiter/admin, lọc skill theo tên và alias, lọc số năm, phân trang, semantic chỉ trả CV được phép xem); 1 test phân trang lịch sử match.
+  - `npm run build` OK, lint vẫn 22 warning như trước.
+- Commit: `7fbf73f` (backend), `f056513` (frontend).
+- Lưu ý:
+  - Migration V5, V6, V7 đều chưa chạy trên MySQL thật. Riêng V7 dùng `JSON_EXTRACT` / `JSON_TYPE` để backfill.
+  - Modal "Import từ talent pool" chỉ hiện 100 CV gần nhất. Nếu cần nhiều hơn thì phải thêm ô tìm kiếm hoặc phân trang trong modal.
+  - Query talent pool đọc thẳng bảng `job_applications` / `job_descriptions` ở mức SQL. Đây không phải vi phạm F12 ở mức code, nhưng là phụ thuộc giữa các module ở mức DB.
 
 ### 2026-11-16: G02d + G29 + G30 (sửa partial, công thức v2, batch screening)
 

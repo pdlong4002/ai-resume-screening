@@ -287,7 +287,7 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | --- | --- | --- |
 | `users` | id, email, password_hash, full_name, role (`CANDIDATE/RECRUITER/ADMIN`), phone_number, title, company, bio, created_at | unique(email) |
 | `refresh_tokens` | id, user_id, token_hash, expires_at, revoked | index(user_id), unique(token_hash) |
-| `resumes` | id, owner_id, screening_id (null nếu là CV của candidate), original_filename, storage_key, content_type, size_bytes, raw_text (LONGTEXT), parsed_json (JSON), status (`UPLOADED/PROCESSING/READY/FAILED`) | index(owner_id), index(screening_id) |
+| `resumes` | id, owner_id, screening_id (null nếu là CV của candidate), original_filename, storage_key, content_type, size_bytes, raw_text (LONGTEXT), parsed_json (JSON), total_years_experience (V7), status (`UPLOADED/PROCESSING/READY/FAILED`) | index(owner_id), index(screening_id) |
 | `skills` | id, canonical_name, category | unique(canonical_name) |
 | `skill_aliases` | id, skill_id, alias | unique(alias) |
 | `skill_relations` | skill_id, related_skill_id | PK(skill_id, related_skill_id) |
@@ -326,7 +326,7 @@ PUT    /auth/change-password
 # Resume
 POST   /resumes                             multipart file → {resumeId, taskId}   [rate limit]
 GET    /resumes/me
-GET    /resumes/talent-pool?query=&skill=&minYears=      (recruiter/admin)
+GET    /resumes/talent-pool?query=&skill=&minYears=&page=&size=   → PageResponse; phạm vi: CV của mình + CV đã apply vào JD của mình (admin: tất cả)
 GET    /resumes/{id}                        (chủ sở hữu hoặc recruiter/admin)
 GET    /resumes/{id}/file                   xem file gốc
 DELETE /resumes/{id}                        xóa file + vector + cache + bản ghi
@@ -345,7 +345,8 @@ DELETE /jds/applications/{applicationId}
 
 # Match
 POST   /matches                             {resumeId, jdId} → MatchResponse   [rate limit]
-GET    /matches/{id} | /matches/me          (⚠️ /me chưa phân trang, P4)
+GET    /matches/{id}
+GET    /matches/me?page=&size=             → PageResponse, mỗi cặp (CV, JD) chỉ lấy kết quả mới nhất
 DELETE /matches/{id}
 POST   /matches/semantic-search             {query, topK≤50, threshold} (chỉ recruiter/admin; recruiter chỉ thấy CV của mình)
 GET    /matches/similarity?resumeId=&jdId= (cùng quy tắc quyền với xem match)

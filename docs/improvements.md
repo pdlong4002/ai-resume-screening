@@ -29,7 +29,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F4 🔴 ⏱~30p Recruiter xem được mọi match**
   - Vấn đề: `getMatchById` và `deleteMatch` chỉ kiểm tra quyền với CANDIDATE.
   - Cách sửa: recruiter chỉ được xem match thuộc screening hoặc JD của mình (Phase 8.1 của roadmap cũ).
-- [ ] **F5 🟡 ⏱~60p Talent Pool chưa đúng**
+- [x] **F5 🟡 ⏱~60p Talent Pool chưa đúng**
   - Vấn đề: recruiter chỉ thấy CV mình tự upload, không thấy CV của ứng viên đã apply vào JD của mình. Semantic search lấy top 50 trên toàn hệ thống rồi mới lọc owner, nên dễ ra rỗng. Lọc kỹ năng dùng `contains` trên JSON.
   - Cách sửa: truy vấn theo `resume_skills` kèm filter owner và ứng viên đã apply ngay trong lúc tìm kiếm.
 - [x] **F6 🟡 ⏱~45p Batch screening**
@@ -145,7 +145,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 - [ ] **P1 🔴 ⏱~60p Gọi LLM/embedding trong `@Transactional`**: xảy ra ở bước tạo JD và `matchResumeWithJdInternal`, làm giữ connection DB nhiều giây (pool chỉ có 10). Cách sửa: gọi AI bên ngoài transaction, chỉ mở transaction ngắn lúc lưu.
 - [ ] **P2 🟡 ⏱~45p Embed lại JD mỗi lần match**: batch 50 CV thì embed cùng một JD 50 lần. Cách sửa: lưu vector JD và dùng lại.
 - [ ] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
-- [ ] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
+- [x] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
 - [x] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
 - [x] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
 - [ ] **P7 🟢 ⏱~90p `ScreeningDetailPage.tsx` dài 1569 dòng**: tách component, thêm `useMemo`/`memo`, đổi `setInterval` sang `refetchInterval` của React Query.
@@ -238,9 +238,9 @@ Cách dùng:
 | [x] | G30 | **P5** executor riêng cho batch, chạy song song 2–4 | 25 | G29 |
 | [ ] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
 | [ ] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
-| [ ] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |
-| [ ] | G34 | **F5a** talent pool truy vấn theo `resume_skills` + owner + ứng viên đã apply | 25 | |
-| [ ] | G35 | **P4b** phân trang talent pool và `/matches/me` · **F5b** chỉnh FE talent pool | 45 | G34 |
+| [x] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |
+| [x] | G34 | **F5a** talent pool truy vấn theo `resume_skills` + owner + ứng viên đã apply | 25 | |
+| [x] | G35 | **P4b** phân trang talent pool và `/matches/me` · **F5b** chỉnh FE talent pool | 45 | G34 |
 | [ ] | G36 | **F7a** entity/service `AuditLog` | 15 | |
 | [ ] | G37 | **F7b** ghi audit cho upload, xóa, shortlist/reject, export, bật ẩn danh | 15 | G36 |
 | [ ] | G38 | **F11a** cài Testcontainers (MySQL + Redis) + test chạy Flyway migration | 45 | |
