@@ -23,9 +23,42 @@ public class SkillServiceImpl implements SkillService {
     private final SkillAliasRepository skillAliasRepository;
     private final SkillRelationRepository skillRelationRepository;
 
+    static final String UNMAPPED_CATEGORY = "Unmapped";
+
     @Override
     @Transactional
     public Skill normalizeSkill(String rawSkill) {
+        return normalizeSkill(rawSkill, new DictionaryCache());
+    }
+
+    /**
+     * Từ điển cho fuzzy match, chỉ nạp khi thật sự cần và dùng lại trong một lượt normalizeSkills.
+     * Bỏ qua skill "Unmapped" để lỗi chính tả không khớp với một lỗi chính tả khác (G40).
+     */
+    private final class DictionaryCache {
+        private List<SkillFuzzyMatcher.Entry> entries;
+
+        List<SkillFuzzyMatcher.Entry> get() {
+            if (entries == null) {
+                Set<Long> mappedIds = new HashSet<>();
+                entries = new ArrayList<>();
+                for (Skill skill : skillRepository.findAll()) {
+                    if (!UNMAPPED_CATEGORY.equalsIgnoreCase(skill.getCategory())) {
+                        mappedIds.add(skill.getId());
+                        entries.add(new SkillFuzzyMatcher.Entry(skill.getCanonicalName(), skill.getId()));
+                    }
+                }
+                for (SkillAlias alias : skillAliasRepository.findAll()) {
+                    if (mappedIds.contains(alias.getSkillId())) {
+                        entries.add(new SkillFuzzyMatcher.Entry(alias.getAlias(), alias.getSkillId()));
+                    }
+                }
+            }
+            return entries;
+        }
+    }
+
+    private Skill normalizeSkill(String rawSkill, DictionaryCache dictionary) {
         if (!StringUtils.hasText(rawSkill)) {
             return null;
         }
@@ -45,12 +78,20 @@ public class SkillServiceImpl implements SkillService {
             return aliasSkill.get();
         }
 
-        // 3. Fallback an toàn: Chưa có trong từ điển -> Tạo skill 'Unmapped' mà không làm hỏng pipeline
+        // 3. Fuzzy match (G40): lỗi chính tả / cách viết khác ("Postgress", "Spring-Boot") -> skill đã có
+        Optional<Skill> fuzzySkill = SkillFuzzyMatcher.findBestMatch(cleaned, dictionary.get())
+                .flatMap(skillRepository::findById);
+        if (fuzzySkill.isPresent()) {
+            log.info("Skill '{}' fuzzy-matched to '{}'", cleaned, fuzzySkill.get().getCanonicalName());
+            return fuzzySkill.get();
+        }
+
+        // 4. Fallback an toàn: Chưa có trong từ điển -> Tạo skill 'Unmapped' mà không làm hỏng pipeline
         log.info("Skill '{}' not found in dictionary. Creating unmapped entry.", cleaned);
         try {
             Skill unmapped = Skill.builder()
                     .canonicalName(cleaned)
-                    .category("Unmapped")
+                    .category(UNMAPPED_CATEGORY)
                     .build();
             unmapped = skillRepository.save(unmapped);
 
@@ -80,8 +121,9 @@ public class SkillServiceImpl implements SkillService {
         }
 
         Map<Long, Skill> uniqueMap = new LinkedHashMap<>();
+        DictionaryCache dictionary = new DictionaryCache();
         for (String raw : rawSkills) {
-            Skill normalized = normalizeSkill(raw);
+            Skill normalized = normalizeSkill(raw, dictionary);
             if (normalized != null && normalized.getId() != null) {
                 uniqueMap.put(normalized.getId(), normalized);
             }
