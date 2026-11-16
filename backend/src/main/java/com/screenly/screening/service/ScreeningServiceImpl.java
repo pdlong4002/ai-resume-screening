@@ -67,6 +67,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ScreeningServiceImpl implements ScreeningService {
 
+    /** Giới hạn kích thước trang để tránh request kéo toàn bộ dữ liệu (P4). */
+    static final int MAX_PAGE_SIZE = 100;
+
     private final ScreeningRepository screeningRepository;
     private final ScreeningItemRepository screeningItemRepository;
     private final JobDescriptionRepository jdRepository;
@@ -397,6 +400,49 @@ public class ScreeningServiceImpl implements ScreeningService {
             Integer maxScore
     ) {
         Screening screening = getScreeningAndCheckOwnership(screeningId);
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        int safePage = Math.max(page, 1);
+
+        // Sắp xếp theo tên ứng viên: tên nằm trong JSON đã parse nên không sort bằng SQL được -> xử lý trong bộ nhớ
+        if ("candidateName".equalsIgnoreCase(sort)) {
+            return getScreeningResultsInMemory(screening, safePage, safeSize, sort, direction, decision, minScore, maxScore);
+        }
+
+        // P4a (G33): lọc + sắp xếp + phân trang trong DB, chỉ nạp CV/match của trang hiện tại
+        boolean asc = "asc".equalsIgnoreCase(direction);
+        String sortKey = ("createdAt".equalsIgnoreCase(sort) ? "created_" : "score_") + (asc ? "asc" : "desc");
+        Page<ScreeningItem> itemPage = screeningItemRepository.searchResults(
+                screeningId, screening.getJdId(),
+                decision != null ? decision.name() : null,
+                minScore, maxScore, sortKey,
+                PageRequest.of(safePage - 1, safeSize));
+
+        List<ScreeningItem> items = itemPage.getContent();
+        List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
+        Map<Long, Resume> resumeMap = resumeIds.isEmpty() ? Map.of() : resumeRepository.findAllById(resumeIds).stream()
+                .collect(Collectors.toMap(Resume::getId, Function.identity()));
+        Map<Long, MatchResult> matchMap = resumeIds.isEmpty() ? Map.of()
+                : matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
+
+        List<ScreeningItemResponse> pageItems = items.stream()
+                .map(item -> toItemResponse(item, resumeMap.get(item.getResumeId()), matchMap.get(item.getResumeId())))
+                .toList();
+
+        return PageResponse.<ScreeningItemResponse>builder()
+                .page(safePage)
+                .size(safeSize)
+                .totalElements(itemPage.getTotalElements())
+                .totalPages(itemPage.getTotalPages())
+                .items(pageItems)
+                .build();
+    }
+
+    /** Đường cũ (lọc/sắp xếp trong bộ nhớ), chỉ còn dùng khi sắp xếp theo tên ứng viên. */
+    private PageResponse<ScreeningItemResponse> getScreeningResultsInMemory(
+            Screening screening, int page, int size, String sort, String direction,
+            ScreeningDecision decision, Integer minScore, Integer maxScore) {
+        Long screeningId = screening.getId();
 
         // 1. Lấy danh sách item theo screeningId và lọc theo decision nếu có
         List<ScreeningItem> items;

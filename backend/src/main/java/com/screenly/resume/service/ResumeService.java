@@ -5,6 +5,7 @@ import com.screenly.resume.dto.response.ResumeUploadResponse;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import com.screenly.common.dto.PageResponse;
 import com.screenly.matching.dto.response.SemanticSearchResultDto;
 import com.screenly.resume.entity.Resume;
 import org.springframework.core.io.Resource;
@@ -39,7 +40,7 @@ public interface ResumeService {
     /**
      * Tìm kiếm ứng viên trong kho hồ sơ (Talent Pool) với Semantic Search hoặc bộ lọc kỹ năng, số năm kinh nghiệm.
      */
-    List<ResumeResponse> searchTalentPool(String query, String skill, Integer minYears);
+    PageResponse<ResumeResponse> searchTalentPool(String query, String skill, Integer minYears, int page, int size);
 
     /**
      * Semantic search trên VectorStore, chỉ dành cho RECRUITER/ADMIN.

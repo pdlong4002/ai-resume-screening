@@ -5,6 +5,7 @@ import com.screenly.ai.service.VectorStoreService;
 import com.screenly.auth.entity.User;
 import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
+import com.screenly.common.dto.PageResponse;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.jd.entity.JdSkill;
@@ -42,6 +43,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import java.util.stream.Stream;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -488,9 +490,42 @@ public class MatchingServiceTest {
                 .build());
 
         // Authenticated as candidate, should only see candidate's match
-        List<MatchResponse> myMatches = matchingService.getMyMatches();
+        List<MatchResponse> myMatches = matchingService.getMyMatches(1, 20).getItems();
         assertEquals(1, myMatches.size());
         assertEquals(readyResume.getId(), myMatches.get(0).getResumeId());
+    }
+
+    @Test
+    void getMyMatches_PagesInDb_AndKeepsOnlyNewestResultPerPair() {
+        // Kết quả cũ (công thức cũ) được lưu trước, nên có id nhỏ hơn: không được hiện thành dòng thứ hai
+        matchResultRepository.save(MatchResult.builder()
+                .resumeId(readyResume.getId()).jdId(testJd.getId())
+                .score(10).breakdown("{}").explanation("{}").formulaVersion("v0").build());
+        MatchResponse current = matchingService.matchResumeWithJd(MatchRequest.builder()
+                .resumeId(readyResume.getId()).jdId(testJd.getId()).build());
+        // Thêm 2 JD khác để có tổng cộng 3 cặp
+        for (int i = 0; i < 2; i++) {
+            JobDescription jd = jdRepository.save(JobDescription.builder()
+                    .ownerId(candidate.getId()).title("JD " + i).rawText("Java").build());
+            matchResultRepository.save(MatchResult.builder()
+                    .resumeId(readyResume.getId()).jdId(jd.getId())
+                    .score(40 + i).breakdown("{}").explanation("{}").formulaVersion("v2").build());
+        }
+
+        PageResponse<MatchResponse> firstPage = matchingService.getMyMatches(1, 2);
+        PageResponse<MatchResponse> secondPage = matchingService.getMyMatches(2, 2);
+
+        assertEquals(3, firstPage.getTotalElements());
+        assertEquals(2, firstPage.getTotalPages());
+        assertEquals(2, firstPage.getItems().size());
+        assertEquals(1, secondPage.getItems().size());
+        long rowsForPair = Stream.concat(firstPage.getItems().stream(), secondPage.getItems().stream())
+                .filter(m -> m.getJdId().equals(testJd.getId()))
+                .count();
+        assertEquals(1, rowsForPair);
+        assertTrue(Stream.concat(firstPage.getItems().stream(), secondPage.getItems().stream())
+                .noneMatch(m -> m.getScore() == 10));
+        assertNotNull(current.getId());
     }
 
     @Test

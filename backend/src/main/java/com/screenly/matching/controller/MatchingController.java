@@ -1,6 +1,7 @@
 package com.screenly.matching.controller;
 
 import com.screenly.common.dto.ApiResponse;
+import com.screenly.common.dto.PageResponse;
 import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.matching.dto.request.SemanticSearchRequest;
 import com.screenly.matching.dto.response.SemanticSearchResultDto;
@@ -54,9 +55,11 @@ public class MatchingController {
 
     @GetMapping("/me")
     @Operation(summary = "Get all match results belonging to the currently authenticated candidate")
-    public ResponseEntity<ApiResponse<List<MatchResponse>>> getMyMatches() {
-        log.info("REST request to get all match results for current candidate");
-        List<MatchResponse> responses = matchingService.getMyMatches();
+    public ResponseEntity<ApiResponse<PageResponse<MatchResponse>>> getMyMatches(
+            @RequestParam(value = "page", defaultValue = "1") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        log.info("REST request to get match results for current user: page={}, size={}", page, size);
+        PageResponse<MatchResponse> responses = matchingService.getMyMatches(page, size);
         return ResponseEntity.ok(ApiResponse.success(responses));
     }
 

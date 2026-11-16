@@ -23,6 +23,14 @@ import com.screenly.task.service.TaskTrackingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
+import com.screenly.common.dto.PageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -194,68 +202,65 @@ public class ResumeServiceImpl implements ResumeService {
         log.info("Deleted resume successfully: id={}", id);
     }
 
+    /** Giới hạn kích thước trang và số kết quả semantic được xét (P4b, G35). */
+    static final int MAX_PAGE_SIZE = 100;
+    static final int SEMANTIC_CANDIDATES = 200;
+    static final double SEMANTIC_THRESHOLD = 0.2;
+
     @Override
     @Transactional(readOnly = true)
-    public List<ResumeResponse> searchTalentPool(String query, String skill, Integer minYears) {
+    public PageResponse<ResumeResponse> searchTalentPool(String query, String skill, Integer minYears, int page, int size) {
         User currentUser = securityUtils.getAuthenticatedUser();
-        List<Resume> allResumes = currentUser.getRole() == Role.ADMIN
-                ? resumeRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"))
-                : resumeRepository.findByOwnerIdOrderByCreatedAtDesc(currentUser.getId());
+        boolean allAccess = currentUser.getRole() == Role.ADMIN;
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        int safePage = Math.max(page, 1);
+        String skillPattern = StringUtils.hasText(skill) ? "%" + skill.trim().toLowerCase(Locale.ROOT) + "%" : null;
+        Double minYearsValue = (minYears != null && minYears > 0) ? minYears.doubleValue() : null;
 
-        if (StringUtils.hasText(query)) {
-            // Thực hiện Semantic Search qua Redis VectorStore
-            List<SemanticSearchResultDto> semanticResults =
-                    vectorStoreService.searchSimilar(query.trim(), 50, 0.2);
-
-            Map<Long, Double> scoreMap = semanticResults.stream()
-                    .filter(r -> r.getResumeId() != null)
-                    .collect(Collectors.toMap(
-                            SemanticSearchResultDto::getResumeId,
-                            SemanticSearchResultDto::getSimilarityScore,
-                            Math::max
-                    ));
-
-            List<ResumeResponse> matched = allResumes.stream()
-                    .filter(r -> scoreMap.containsKey(r.getId()))
-                    .sorted((r1, r2) -> Double.compare(scoreMap.get(r2.getId()), scoreMap.get(r1.getId())))
-                    .map(this::toResumeResponse)
-                    .toList();
-
-            return filterBySkillAndYears(matched, skill, minYears);
+        if (!StringUtils.hasText(query)) {
+            // F5a: lọc phạm vi / skill / số năm và phân trang ngay trong DB
+            Page<Resume> result = resumeRepository.searchTalentPool(allAccess, currentUser.getId(),
+                    skillPattern, minYearsValue, false, NO_IDS, PageRequest.of(safePage - 1, safeSize));
+            return PageResponse.<ResumeResponse>builder()
+                    .page(safePage)
+                    .size(safeSize)
+                    .totalElements(result.getTotalElements())
+                    .totalPages(result.getTotalPages())
+                    .items(result.getContent().stream().map(this::toResumeResponse).toList())
+                    .build();
         }
 
-        List<ResumeResponse> mapped = allResumes.stream().map(this::toResumeResponse).toList();
-        return filterBySkillAndYears(mapped, skill, minYears);
+        // Semantic search: lấy tối đa SEMANTIC_CANDIDATES CV gần nhất, rồi để SQL lọc theo quyền / skill / số năm
+        Map<Long, Double> scoreByResumeId = new LinkedHashMap<>();
+        for (SemanticSearchResultDto hit : vectorStoreService.searchSimilar(query.trim(), SEMANTIC_CANDIDATES, SEMANTIC_THRESHOLD)) {
+            if (hit.getResumeId() != null) {
+                scoreByResumeId.merge(hit.getResumeId(), hit.getSimilarityScore(), Math::max);
+            }
+        }
+        if (scoreByResumeId.isEmpty()) {
+            return PageResponse.<ResumeResponse>builder()
+                    .page(safePage).size(safeSize).totalElements(0).totalPages(0).items(List.of()).build();
+        }
+
+        List<Resume> allowed = resumeRepository.searchTalentPool(allAccess, currentUser.getId(), skillPattern,
+                minYearsValue, true, new ArrayList<>(scoreByResumeId.keySet()), Pageable.unpaged()).getContent();
+        List<Resume> ranked = allowed.stream()
+                .sorted(Comparator.comparing((Resume r) -> scoreByResumeId.getOrDefault(r.getId(), 0.0)).reversed())
+                .toList();
+
+        int from = Math.min((safePage - 1) * safeSize, ranked.size());
+        int to = Math.min(from + safeSize, ranked.size());
+        return PageResponse.<ResumeResponse>builder()
+                .page(safePage)
+                .size(safeSize)
+                .totalElements(ranked.size())
+                .totalPages((int) Math.ceil((double) ranked.size() / safeSize))
+                .items(ranked.subList(from, to).stream().map(this::toResumeResponse).toList())
+                .build();
     }
 
-    private List<ResumeResponse> filterBySkillAndYears(List<ResumeResponse> list, String skill, Integer minYears) {
-        return list.stream()
-                .filter(r -> {
-                    if (minYears != null && minYears > 0) {
-                        Double exp = r.getParsedData() != null ? r.getParsedData().totalYearsExperience() : null;
-                        if (exp == null || exp < minYears) {
-                            return false;
-                        }
-                    }
-                    if (StringUtils.hasText(skill)) {
-                        String target = skill.trim().toLowerCase();
-                        if (r.getParsedData() == null || r.getParsedData().skills() == null) {
-                            return false;
-                        }
-                        var skills = r.getParsedData().skills();
-                        boolean hasSkill = false;
-                        if (skills.languages() != null && skills.languages().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
-                        if (skills.frameworks() != null && skills.frameworks().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
-                        if (skills.databases() != null && skills.databases().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
-                        if (skills.cloud() != null && skills.cloud().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
-                        if (skills.tools() != null && skills.tools().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
-                        if (skills.other() != null && skills.other().stream().anyMatch(s -> s.toLowerCase().contains(target))) hasSkill = true;
-                        return hasSkill;
-                    }
-                    return true;
-                })
-                .toList();
-    }
+    /** IN () rỗng không hợp lệ trong SQL: dùng một id không tồn tại khi không lọc theo id. */
+    private static final List<Long> NO_IDS = List.of(-1L);
 
     private Resume getResumeAndCheckViewPermission(Long id) {
         Resume resume = resumeRepository.findById(id)

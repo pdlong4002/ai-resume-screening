@@ -5,6 +5,7 @@ import com.screenly.ai.service.VectorStoreService;
 import com.screenly.auth.entity.User;
 import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
+import com.screenly.common.dto.PageResponse;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.exception.GlobalExceptionHandler;
@@ -302,13 +303,15 @@ public class MatchingControllerTest {
                 .score(88)
                 .build();
 
-        when(matchingService.getMyMatches()).thenReturn(List.of(response));
+        when(matchingService.getMyMatches(1, 20)).thenReturn(PageResponse.<MatchResponse>builder()
+                .page(1).size(20).totalElements(1).totalPages(1).items(List.of(response)).build());
 
         mockMvc.perform(get("/api/matches/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(1000))
-                .andExpect(jsonPath("$.result[0].id").value(100))
-                .andExpect(jsonPath("$.result[0].score").value(88));
+                .andExpect(jsonPath("$.result.totalElements").value(1))
+                .andExpect(jsonPath("$.result.items[0].id").value(100))
+                .andExpect(jsonPath("$.result.items[0].score").value(88));
     }
 
     @Test

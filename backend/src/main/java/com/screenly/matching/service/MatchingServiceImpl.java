@@ -24,6 +24,9 @@ import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.screenly.common.dto.PageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -37,6 +40,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 @Service
 @RequiredArgsConstructor
 public class MatchingServiceImpl implements MatchingService {
+
+    /** Giới hạn kích thước trang (P4b). */
+    static final int MAX_PAGE_SIZE = 100;
 
     private final MatchResultRepository matchResultRepository;
     private final ResumeRepository resumeRepository;
@@ -185,16 +191,19 @@ public class MatchingServiceImpl implements MatchingService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<MatchResponse> getMyMatches() {
+    public PageResponse<MatchResponse> getMyMatches(int page, int size) {
         User currentUser = securityUtils.getAuthenticatedUser();
-        // Một cặp (CV, JD) có thể có nhiều kết quả khi công thức đổi phiên bản (F17): chỉ giữ kết quả mới nhất
-        Set<String> seenPairs = new HashSet<>();
-        List<MatchResult> matches = matchResultRepository.findByResumeOwnerIdOrderByCreatedAtDesc(currentUser.getId())
-                .stream()
-                .filter(m -> seenPairs.add(m.getResumeId() + ":" + m.getJdId()))
-                .toList();
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        int safePage = Math.max(page, 1);
+        // P4b: phân trang + chọn kết quả mới nhất mỗi cặp (CV, JD) ngay trong DB
+        Page<MatchResult> matchPage = matchResultRepository.findLatestByResumeOwner(
+                currentUser.getId(), PageRequest.of(safePage - 1, safeSize));
+        List<MatchResult> matches = matchPage.getContent();
         if (matches.isEmpty()) {
-            return Collections.emptyList();
+            return PageResponse.<MatchResponse>builder()
+                    .page(safePage).size(safeSize)
+                    .totalElements(matchPage.getTotalElements()).totalPages(matchPage.getTotalPages())
+                    .items(List.of()).build();
         }
 
         // Batch fetch Resumes and JDs to avoid N+1 queries
@@ -206,9 +215,16 @@ public class MatchingServiceImpl implements MatchingService {
         Map<Long, JobDescription> jdMap = jdRepository.findAllById(jdIds).stream()
                 .collect(Collectors.toMap(JobDescription::getId, Function.identity()));
 
-        return matches.stream()
+        List<MatchResponse> items = matches.stream()
                 .map(m -> toMatchResponse(m, resumeMap.get(m.getResumeId()), jdMap.get(m.getJdId())))
                 .toList();
+        return PageResponse.<MatchResponse>builder()
+                .page(safePage)
+                .size(safeSize)
+                .totalElements(matchPage.getTotalElements())
+                .totalPages(matchPage.getTotalPages())
+                .items(items)
+                .build();
     }
 
     @Override

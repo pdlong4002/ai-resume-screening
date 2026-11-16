@@ -100,6 +100,7 @@ public class ResumeAsyncListener {
             ResumeStructuredData sanitized = structuredDataValidator.validateAndSanitize(rawExtracted);
             String json = objectMapper.writeValueAsString(sanitized);
             resume.setParsedJson(json);
+            resume.setTotalYearsExperience(sanitized.totalYearsExperience());
 
             // 5. Chuẩn hóa danh sách kỹ năng qua SkillService và lưu vào bảng nối resume_skills
             List<String> rawSkillsList = new ArrayList<>();

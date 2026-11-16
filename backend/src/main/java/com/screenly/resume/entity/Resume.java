@@ -45,6 +45,10 @@ public class Resume extends BaseEntity {
     @Column(name = "parsed_json", columnDefinition = "JSON")
     private String parsedJson;
 
+    /** Số năm kinh nghiệm lấy từ parsed_json, tách cột riêng để lọc Talent Pool bằng SQL (V7, G34). */
+    @Column(name = "total_years_experience")
+    private Double totalYearsExperience;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     @Builder.Default

@@ -1,6 +1,7 @@
 package com.screenly.resume.controller;
 
 import com.screenly.common.dto.ApiResponse;
+import com.screenly.common.dto.PageResponse;
 import com.screenly.resume.dto.response.ResumeResponse;
 import com.screenly.resume.dto.response.ResumeUploadResponse;
 import com.screenly.resume.service.ResumeService;
@@ -43,11 +44,13 @@ public class ResumeController {
 
     @GetMapping("/talent-pool")
     @Operation(summary = "Search recruiter's candidate talent pool with optional AI semantic query, skill and minYears filters")
-    public ResponseEntity<ApiResponse<List<ResumeResponse>>> getTalentPool(
+    public ResponseEntity<ApiResponse<PageResponse<ResumeResponse>>> getTalentPool(
             @RequestParam(value = "query", required = false) String query,
             @RequestParam(value = "skill", required = false) String skill,
-            @RequestParam(value = "minYears", required = false) Integer minYears) {
-        List<ResumeResponse> response = resumeService.searchTalentPool(query, skill, minYears);
+            @RequestParam(value = "minYears", required = false) Integer minYears,
+            @RequestParam(value = "page", defaultValue = "1") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        PageResponse<ResumeResponse> response = resumeService.searchTalentPool(query, skill, minYears, page, size);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
