@@ -83,7 +83,7 @@ management:
 
 app:
   auth:
-    tokenSecret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    tokenSecret: ${JWT_SECRET:} # bắt buộc, không có giá trị mặc định (F10)
     tokenExpiration: ${JWT_ACCESS_EXPIRATION_MS:900000} # 15 minutes (ms)
     refreshTokenExpiration: ${JWT_REFRESH_EXPIRATION_MS:604800000} # 7 days (ms)
   cors:
@@ -91,8 +91,13 @@ app:
 
 # Custom application configuration
 screenly:
+  admin:
+    # Tài khoản ADMIN được tạo lúc khởi động nếu đặt cả 2 biến (thay cho db/seed/admin.sql)
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    full-name: ${ADMIN_FULL_NAME:Admin}
   jwt:
-    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+    secret: ${JWT_SECRET:} # bắt buộc, không có giá trị mặc định (F10)
     access-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
     refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
   ai:
