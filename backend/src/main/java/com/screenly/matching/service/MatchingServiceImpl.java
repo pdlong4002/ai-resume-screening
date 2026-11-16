@@ -1,5 +1,7 @@
 package com.screenly.matching.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.dto.MatchExplanationDto;
 import com.screenly.ai.service.VectorStoreService;
@@ -56,6 +58,7 @@ public class MatchingServiceImpl implements MatchingService {
     private final MatchCacheService matchCacheService;
     private final MatchAccessPolicy accessPolicy;
     private final MatchScoringInputLoader scoringInputLoader;
+    private final AuditLogService auditLogService;
 
     /*
      * Lưu ý về transaction (P1a): matchResumeWithJd / matchResumeWithJdInternal / getSemanticSimilarity
@@ -242,6 +245,8 @@ public class MatchingServiceImpl implements MatchingService {
         matchCacheService.evict(matchResult.getResumeId(), matchResult.getJdId(), matchResult.getFormulaVersion());
 
         matchResultRepository.delete(matchResult);
+        auditLogService.record(AuditAction.MATCH_DELETED, "MATCH_RESULT", matchResult.getId(),
+                Map.of("resumeId", matchResult.getResumeId(), "jdId", matchResult.getJdId()));
         log.info("Deleted match result id={} and evicted cache by userId={}", id, currentUser.getId());
     }
 

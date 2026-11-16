@@ -1,5 +1,7 @@
 package com.screenly.resume.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.dto.ResumeStructuredData;
@@ -64,6 +66,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final ObjectMapper objectMapper;
     private final MatchCacheService matchCacheService;
     private final JobDescriptionService jobDescriptionService;
+    private final AuditLogService auditLogService;
 
     @Override
     public ResumeUploadResponse uploadResume(MultipartFile file) {
@@ -87,6 +90,8 @@ public class ResumeServiceImpl implements ResumeService {
 
         resume = resumeRepository.save(resume);
         log.info("Saved resume record: id={}, ownerId={}, filename='{}'", resume.getId(), currentUser.getId(), resume.getOriginalFilename());
+        auditLogService.record(AuditAction.RESUME_UPLOADED, "RESUME", resume.getId(),
+                Map.of("sizeBytes", resume.getSizeBytes(), "contentType", resume.getContentType()));
 
         // 4. Tạo tác vụ nền tracking tiến trình
         ProcessingTask task = taskTrackingService.createTask(TaskType.PARSE_RESUME, resume.getId(), currentUser.getId());
@@ -200,6 +205,7 @@ public class ResumeServiceImpl implements ResumeService {
         // 4. Xóa bản ghi trong DB
         resumeRepository.delete(resume);
         log.info("Deleted resume successfully: id={}", id);
+        auditLogService.record(AuditAction.RESUME_DELETED, "RESUME", id, Map.of("ownerId", resume.getOwnerId()));
     }
 
     /** Giới hạn kích thước trang và số kết quả semantic được xét (P4b, G35). */

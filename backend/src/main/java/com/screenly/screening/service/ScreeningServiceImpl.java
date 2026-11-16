@@ -1,5 +1,7 @@
 package com.screenly.screening.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.opencsv.CSVWriter;
 import com.screenly.ai.dto.MatchExplanationDto;
@@ -81,6 +83,7 @@ public class ScreeningServiceImpl implements ScreeningService {
     private final TaskTrackingService taskTrackingService;
     private final ScreeningBatchAsyncProcessor screeningBatchAsyncProcessor;
     private final FindAuthenticatedUser securityUtils;
+    private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
@@ -263,6 +266,8 @@ public class ScreeningServiceImpl implements ScreeningService {
 
         log.info("Batch upload completed for screeningId={}: submitted={}, accepted={}, failed={}, batchTaskId={}",
                 screeningId, files.size(), acceptedCount, failedCount, batchTaskId);
+        auditLogService.record(AuditAction.SCREENING_BATCH_UPLOADED, "SCREENING", screening.getId(),
+                Map.of("source", "UPLOAD", "submitted", files.size(), "accepted", acceptedCount));
 
         return BatchUploadResponse.builder()
                 .screeningId(screening.getId())
@@ -376,6 +381,8 @@ public class ScreeningServiceImpl implements ScreeningService {
 
         log.info("Import from talent pool completed for screeningId={}: submitted={}, accepted={}, failed={}, batchTaskId={}",
                 screeningId, resumeIds.size(), acceptedCount, failedCount, batchTaskId);
+        auditLogService.record(AuditAction.SCREENING_BATCH_UPLOADED, "SCREENING", screening.getId(),
+                Map.of("source", "TALENT_POOL", "submitted", resumeIds.size(), "accepted", acceptedCount));
 
         return BatchUploadResponse.builder()
                 .screeningId(screening.getId())
@@ -526,8 +533,14 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .orElseThrow(() -> new AppException(ErrorCode.SCREENING_ITEM_NOT_FOUND, "Screening item not found"));
 
         if (request.getDecision() != null) {
+            ScreeningDecision previousDecision = item.getDecision();
             item.setDecision(request.getDecision());
             item.setDecidedAt(Instant.now());
+            if (previousDecision != request.getDecision()) {
+                auditLogService.record(AuditAction.SCREENING_DECISION_CHANGED, "SCREENING_ITEM", item.getId(),
+                        Map.of("screeningId", screening.getId(), "resumeId", item.getResumeId(),
+                                "from", String.valueOf(previousDecision), "to", request.getDecision().name()));
+            }
         }
 
         if (request.getNote() != null) {
@@ -633,6 +646,8 @@ public class ScreeningServiceImpl implements ScreeningService {
                 csvWriter.flush();
             }
 
+            auditLogService.record(AuditAction.SCREENING_EXPORTED, "SCREENING", screeningId,
+                    Map.of("format", "CSV"));
             return baos.toByteArray();
         } catch (Exception e) {
             log.error("Failed to generate screening CSV for screeningId={}: {}", screeningId, e.getMessage(), e);
@@ -646,6 +661,8 @@ public class ScreeningServiceImpl implements ScreeningService {
         Screening screening = getScreeningAndCheckOwnership(id);
         screeningItemRepository.deleteByScreeningId(screening.getId());
         screeningRepository.delete(screening);
+        auditLogService.record(AuditAction.SCREENING_DELETED, "SCREENING", screening.getId(),
+                Map.of("jdId", screening.getJdId()));
         log.info("Deleted screening campaign id={} and all associated screening items", id);
     }
 

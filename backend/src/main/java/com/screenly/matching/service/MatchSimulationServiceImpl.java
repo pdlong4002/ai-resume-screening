@@ -1,5 +1,7 @@
 package com.screenly.matching.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.auth.entity.User;
@@ -54,6 +56,7 @@ public class MatchSimulationServiceImpl implements MatchSimulationService {
     private final MatchAccessPolicy accessPolicy;
     private final MatchCacheService matchCacheService;
     private final FindAuthenticatedUser securityUtils;
+    private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
 
     /** Dữ liệu đã nạp của một match. */
@@ -82,6 +85,8 @@ public class MatchSimulationServiceImpl implements MatchSimulationService {
         match.setClaimedSkills(claimed.isEmpty() ? null : toJson(claimed));
         match.setClaimedScore(claimed.isEmpty() ? null : response.getSimulatedScore());
         matchResultRepository.save(match);
+        auditLogService.record(AuditAction.MATCH_SKILLS_CLAIMED, "MATCH_RESULT", match.getId(),
+                Map.of("claimedSkills", claimed, "scoreWithClaims", String.valueOf(match.getClaimedScore())));
         // MatchResponse trong cache có claimedSkills cũ
         matchCacheService.evict(match.getResumeId(), match.getJdId(), match.getFormulaVersion());
 

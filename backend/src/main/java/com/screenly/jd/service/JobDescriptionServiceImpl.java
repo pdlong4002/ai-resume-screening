@@ -1,5 +1,7 @@
 package com.screenly.jd.service;
 
+import com.screenly.audit.service.AuditLogService;
+import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.client.LlmClient;
@@ -66,6 +68,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final StructuredDataValidator structuredDataValidator;
     private final VectorStoreService vectorStoreService;
     private final FindAuthenticatedUser securityUtils;
+    private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
     private final MatchCacheService matchCacheService;
     private final ScreeningRepository screeningRepository;
@@ -320,6 +323,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         // 3. Xóa bản ghi trong DB
         jdRepository.delete(jd);
+        auditLogService.record(AuditAction.JD_DELETED, "JOB_DESCRIPTION", jd.getId(), Map.of("ownerId", jd.getOwnerId()));
         log.info("Deleted Job Description successfully: id={}", id);
     }
 
@@ -403,8 +407,11 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền cập nhật trạng thái tin tuyển dụng này.");
         }
 
+        JdStatus previousStatus = jd.getStatus();
         jd.setStatus(status != null ? status : JdStatus.OPEN);
         JobDescription saved = jdRepository.save(jd);
+        auditLogService.record(AuditAction.JD_STATUS_CHANGED, "JOB_DESCRIPTION", id,
+                Map.of("from", String.valueOf(previousStatus), "to", saved.getStatus().name()));
         log.info("Updated JD id={} status to {}", id, jd.getStatus());
         return toJdResponse(saved);
     }
