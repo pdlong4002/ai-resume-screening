@@ -34,6 +34,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import com.screenly.jd.service.JobDescriptionService;
+import com.screenly.matching.service.MatchCacheService;
+import java.util.Map;
+import org.springframework.core.io.Resource;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Slf4j
 @Service
@@ -48,8 +54,8 @@ public class ResumeServiceImpl implements ResumeService {
     private final VectorStoreService vectorStoreService;
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
-    private final com.screenly.matching.service.MatchCacheService matchCacheService;
-    private final com.screenly.jd.service.JobDescriptionService jobDescriptionService;
+    private final MatchCacheService matchCacheService;
+    private final JobDescriptionService jobDescriptionService;
 
     @Override
     public ResumeUploadResponse uploadResume(MultipartFile file) {
@@ -81,9 +87,9 @@ public class ResumeServiceImpl implements ResumeService {
         Long taskId = task.getId();
 
         // 5. Kích hoạt xử lý bất đồng bộ sau khi commit transaction đảm bảo DB đã lưu dữ liệu hoàn tất
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
                         @Override
                         public void afterCommit() {
                             resumeAsyncListener.processResume(resumeId, taskId);
@@ -119,7 +125,7 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     @Transactional(readOnly = true)
-    public org.springframework.core.io.Resource getResumeResource(Long id) {
+    public Resource getResumeResource(Long id) {
         Resume resume = getResumeAndCheckViewPermission(id);
         return fileStorage.loadAsResource(resume.getStorageKey());
     }
@@ -198,14 +204,14 @@ public class ResumeServiceImpl implements ResumeService {
 
         if (StringUtils.hasText(query)) {
             // Thực hiện Semantic Search qua Redis VectorStore
-            List<com.screenly.matching.dto.response.SemanticSearchResultDto> semanticResults =
+            List<SemanticSearchResultDto> semanticResults =
                     vectorStoreService.searchSimilar(query.trim(), 50, 0.2);
 
-            java.util.Map<Long, Double> scoreMap = semanticResults.stream()
+            Map<Long, Double> scoreMap = semanticResults.stream()
                     .filter(r -> r.getResumeId() != null)
-                    .collect(java.util.stream.Collectors.toMap(
-                            com.screenly.matching.dto.response.SemanticSearchResultDto::getResumeId,
-                            com.screenly.matching.dto.response.SemanticSearchResultDto::getSimilarityScore,
+                    .collect(Collectors.toMap(
+                            SemanticSearchResultDto::getResumeId,
+                            SemanticSearchResultDto::getSimilarityScore,
                             Math::max
                     ));
 
@@ -258,7 +264,7 @@ public class ResumeServiceImpl implements ResumeService {
         // Quy tắc xem CV (F14): chủ sở hữu, ADMIN, hoặc RECRUITER có JD mà CV này đã apply vào.
         // Trước đây mọi recruiter đều xem/tải được mọi CV.
         User currentUser = securityUtils.getAuthenticatedUser();
-        boolean isOwner = java.util.Objects.equals(resume.getOwnerId(), currentUser.getId());
+        boolean isOwner = Objects.equals(resume.getOwnerId(), currentUser.getId());
         boolean isAdmin = currentUser.getRole() == Role.ADMIN;
         boolean isRecruiterOfAppliedJd = currentUser.getRole() == Role.RECRUITER
                 && jobDescriptionService.hasApplicationWithResumeToOwner(resume.getId(), currentUser.getId());
@@ -276,7 +282,7 @@ public class ResumeServiceImpl implements ResumeService {
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + id));
 
         User currentUser = securityUtils.getAuthenticatedUser();
-        if (!java.util.Objects.equals(resume.getOwnerId(), currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+        if (!Objects.equals(resume.getOwnerId(), currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
             log.warn("Access denied for deleting resume {}: requested by user {}", id, currentUser.getId());
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xóa hồ sơ này");
         }

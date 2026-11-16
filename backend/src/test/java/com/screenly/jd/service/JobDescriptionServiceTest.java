@@ -28,6 +28,8 @@ import com.screenly.common.exception.ErrorCode;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import com.screenly.jd.enums.JdStatus;
+import com.screenly.jd.repository.JdSkillRepository;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -40,7 +42,7 @@ public class JobDescriptionServiceTest {
     private JobDescriptionRepository jdRepository;
 
     @Autowired
-    private com.screenly.jd.repository.JdSkillRepository jdSkillRepository;
+    private JdSkillRepository jdSkillRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -151,7 +153,7 @@ public class JobDescriptionServiceTest {
         return user;
     }
 
-    private JobDescription saveJd(Long ownerId, String title, com.screenly.jd.enums.JdStatus status) {
+    private JobDescription saveJd(Long ownerId, String title, JdStatus status) {
         return jdRepository.save(JobDescription.builder()
                 .ownerId(ownerId)
                 .title(title)
@@ -163,7 +165,7 @@ public class JobDescriptionServiceTest {
 
     @Test
     void getJobDescription_OpenRecruiterJob_VisibleToCandidate() {
-        JobDescription posted = saveJd(recruiter.getId(), "Posted Job", com.screenly.jd.enums.JdStatus.OPEN);
+        JobDescription posted = saveJd(recruiter.getId(), "Posted Job", JdStatus.OPEN);
         saveUserAndLogin("candidate_viewer@example.com", Role.CANDIDATE);
 
         assertEquals(posted.getId(), jdService.getJobDescription(posted.getId()).getId());
@@ -171,7 +173,7 @@ public class JobDescriptionServiceTest {
 
     @Test
     void getJobDescription_ClosedRecruiterJob_HiddenFromOthers() {
-        JobDescription closed = saveJd(recruiter.getId(), "Closed Job", com.screenly.jd.enums.JdStatus.CLOSED);
+        JobDescription closed = saveJd(recruiter.getId(), "Closed Job", JdStatus.CLOSED);
         saveUserAndLogin("candidate_closed@example.com", Role.CANDIDATE);
 
         AppException ex = assertThrows(AppException.class, () -> jdService.getJobDescription(closed.getId()));
@@ -181,7 +183,7 @@ public class JobDescriptionServiceTest {
     @Test
     void getJobDescription_CandidatePrivateJd_HiddenFromOtherUsers_AndFromExplore() {
         User owner = saveUserAndLogin("candidate_owner_jd@example.com", Role.CANDIDATE);
-        JobDescription privateJd = saveJd(owner.getId(), "My Pasted JD", com.screenly.jd.enums.JdStatus.OPEN);
+        JobDescription privateJd = saveJd(owner.getId(), "My Pasted JD", JdStatus.OPEN);
 
         // Chủ JD vẫn xem được
         assertEquals(privateJd.getId(), jdService.getJobDescription(privateJd.getId()).getId());

@@ -4,6 +4,7 @@ import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
 
 import java.util.List;
+import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 
 public interface MatchingService {
 
@@ -48,5 +49,5 @@ public interface MatchingService {
     /**
      * Tính semantic similarity giữa một CV và một JD, có kiểm tra quyền giống như xem match.
      */
-    com.screenly.matching.dto.response.SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId);
+    SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId);
 }

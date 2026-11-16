@@ -28,6 +28,10 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
+import com.screenly.jd.entity.JobApplication;
+import com.screenly.jd.entity.JobDescription;
+import com.screenly.jd.repository.JobApplicationRepository;
+import com.screenly.jd.repository.JobDescriptionRepository;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -150,10 +154,10 @@ public class ResumeServiceTest {
     // ===== F14: recruiter chỉ xem CV của mình hoặc của ứng viên đã apply vào JD của mình =====
 
     @Autowired
-    private com.screenly.jd.repository.JobDescriptionRepository jdRepository;
+    private JobDescriptionRepository jdRepository;
 
     @Autowired
-    private com.screenly.jd.repository.JobApplicationRepository jobApplicationRepository;
+    private JobApplicationRepository jobApplicationRepository;
 
     private User saveRecruiterAndLogin(String email) {
         User recruiter = userRepository.save(User.builder()
@@ -194,12 +198,12 @@ public class ResumeServiceTest {
     void getResumeById_RecruiterWithApplicationToOwnJd_CanView() {
         Resume resume = saveCandidateResume();
         User recruiter = saveRecruiterAndLogin("recruiter_applied_cv@example.com");
-        var jd = jdRepository.save(com.screenly.jd.entity.JobDescription.builder()
+        var jd = jdRepository.save(JobDescription.builder()
                 .ownerId(recruiter.getId())
                 .title("Backend Developer")
                 .rawText("Java")
                 .build());
-        jobApplicationRepository.save(com.screenly.jd.entity.JobApplication.builder()
+        jobApplicationRepository.save(JobApplication.builder()
                 .jdId(jd.getId())
                 .candidateId(candidate.getId())
                 .resumeId(resume.getId())

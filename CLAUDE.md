@@ -28,7 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   1. Tick it in `docs/improvements.md`.
   2. In `process.md`, tick it and move it from "Hàng đợi"/"Đang làm" to "Đã xong".
   3. Add a newest-first entry to the "Nhật ký" section of `process.md`, using the template there.
-- Commit only when the user asks. Use the existing message style: `feat : ...`, `fix : ...`.
+- **Git:** commit after each finished group on a feature branch, never directly on `main`. Use the existing message style: `feat : ...`, `fix : ...`. Don't push after every group. When a batch is substantial, remind the user and push or open a PR only after they agree. `gh` is not installed, so give the user a compare link for the PR.
 
 ## Docs (`docs/`, all in Vietnamese)
 
@@ -45,6 +45,7 @@ Exact library versions live in `backend/pom.xml` and `frontend/package.json`.
 - **The LLM never produces scores.** Scoring is deterministic Java code in `ScoringEngine`. The LLM only extracts structured data and writes explanations from facts the engine has already computed.
 - Do not add technology outside the spec's stack. That means no Kafka, n8n, or microservices.
 - All AI work goes through Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`), with Gemini reached through its OpenAI-compatible endpoint. Do not hand-write HTTP clients or cosine/vector math.
+- **No inline fully-qualified class names** (`java.util.Objects.equals(...)`, `com.screenly.x.Foo foo`). Add an `import` and use the simple name. The only exception is two classes with the same simple name in one file. Any file you touch should be cleaned up this way.
 - Use constructor injection. Keep controllers thin. Never return JPA entities from the API; return DTOs instead.
 - Change the schema only through a **new** Flyway migration (`V{n+1}__*.sql`). Never edit an applied migration.
 - Never log CV content (it is personal data). Never commit secrets. Keep mock data in `src/test/resources` or `db/seed` only.

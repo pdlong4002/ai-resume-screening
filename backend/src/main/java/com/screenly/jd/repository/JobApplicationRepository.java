@@ -6,6 +6,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface JobApplicationRepository extends JpaRepository<JobApplication, Long> {
@@ -21,12 +23,12 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     boolean existsByJdIdAndResumeId(Long jdId, Long resumeId);
 
     /** CV đã được dùng để ứng tuyển vào ít nhất một JD do ownerId sở hữu hay chưa. */
-    @org.springframework.data.jpa.repository.Query("""
+    @Query("""
             SELECT COUNT(a) > 0 FROM JobApplication a, JobDescription j
             WHERE a.jdId = j.id AND a.resumeId = :resumeId AND j.ownerId = :jdOwnerId
             """)
-    boolean existsByResumeIdAndJdOwnerId(@org.springframework.data.repository.query.Param("resumeId") Long resumeId,
-                                         @org.springframework.data.repository.query.Param("jdOwnerId") Long jdOwnerId);
+    boolean existsByResumeIdAndJdOwnerId(@Param("resumeId") Long resumeId,
+                                         @Param("jdOwnerId") Long jdOwnerId);
 
     long countByJdId(Long jdId);
 }

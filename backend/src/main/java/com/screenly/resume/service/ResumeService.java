@@ -5,6 +5,9 @@ import com.screenly.resume.dto.response.ResumeUploadResponse;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import com.screenly.matching.dto.response.SemanticSearchResultDto;
+import com.screenly.resume.entity.Resume;
+import org.springframework.core.io.Resource;
 
 public interface ResumeService {
 
@@ -43,15 +46,15 @@ public interface ResumeService {
      * RECRUITER chỉ nhận về CV do chính mình sở hữu; ADMIN thấy toàn bộ.
      * CANDIDATE bị từ chối (403).
      */
-    List<com.screenly.matching.dto.response.SemanticSearchResultDto> semanticSearch(String query, int topK, double threshold);
+    List<SemanticSearchResultDto> semanticSearch(String query, int topK, double threshold);
 
     /**
      * Lấy tệp vật lý (Resource) của Resume để tải xuống hoặc xem trực tiếp (inline).
      */
-    org.springframework.core.io.Resource getResumeResource(Long id);
+    Resource getResumeResource(Long id);
 
     /**
      * Lấy thực thể Resume theo ID sau khi kiểm tra quyền truy cập.
      */
-    com.screenly.resume.entity.Resume getResumeEntity(Long id);
+    Resume getResumeEntity(Long id);
 }
