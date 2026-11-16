@@ -45,7 +45,13 @@ Exact library versions live in `backend/pom.xml` and `frontend/package.json`.
 - **The LLM never produces scores.** Scoring is deterministic Java code in `ScoringEngine`. The LLM only extracts structured data and writes explanations from facts the engine has already computed.
 - Do not add technology outside the spec's stack. That means no Kafka, n8n, or microservices.
 - All AI work goes through Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`), with Gemini reached through its OpenAI-compatible endpoint. Do not hand-write HTTP clients or cosine/vector math.
-- **No inline fully-qualified class names** (`java.util.Objects.equals(...)`, `com.screenly.x.Foo foo`). Add an `import` and use the simple name. The only exception is two classes with the same simple name in one file. Any file you touch should be cleaned up this way.
+- **No inline fully-qualified class names** (`java.util.Objects.equals(...)`, `com.screenly.x.Foo foo`). Add an `import` and use the simple name. Any file you touch should be cleaned up this way.
+  - Keep the FQN only when two classes with the same simple name are used in one file (e.g. `java.util.Date` vs `java.sql.Date`).
+  - `java.lang.*` types and classes from the same package need no import.
+  - For nested types, import the outer type (`Map.Entry`).
+  - Leave `package`/`import` lines, string literals (including `@Query` text), comments and generated code untouched.
+  - Use the namespace the project already uses (`jakarta.*`, not `javax.*`).
+  - Run `./mvnw -q compile` afterwards. If any FQN is intentionally kept, list it with the reason.
 - Use constructor injection. Keep controllers thin. Never return JPA entities from the API; return DTOs instead.
 - Change the schema only through a **new** Flyway migration (`V{n+1}__*.sql`). Never edit an applied migration.
 - Never log CV content (it is personal data). Never commit secrets. Keep mock data in `src/test/resources` or `db/seed` only.
