@@ -1,0 +1,160 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+**Screenly** is an AI resume screening and matching platform. It has a Spring Boot backend (`backend/`) and a React SPA (`frontend/`).
+
+- **Candidates** upload CVs and match them against job descriptions (JDs). Each match gives a score, matched and missing skills, and CV advice.
+- **Recruiters** run batch "screenings" that rank many CVs against one JD. They can then shortlist or reject candidates and export the results to CSV.
+
+## Working agreement
+
+- **Reply to the user in Vietnamese.** Code, identifiers and commit messages stay in English. Code comments and logs already mix Vietnamese and English.
+- **Workflow: propose → user selects → user commands → done.** The full process is in `docs/process.md`.
+  - The backlog lives in `docs/improvements.md`. Item IDs: `F*` = broken features, `N*` = new features, `A*` = AI screening quality, `C*` = RAG assistant, `P*` = performance, `R*` = leftover roadmap.
+  - When the user picks items, add them to the "Hàng đợi" section of `process.md`.
+  - Work is assigned in **groups** `G01`–`G89`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
+  - Implement only the groups or item IDs the user names (for example "làm G01" or "làm F3"). Check the group's "Cần trước" column first. Don't start other work on your own.
+  - When a group is done, tick it in the group table. Tick the parent item only after all of its parts are done.
+  - Before starting, give a total time estimate in minutes. Base it on each item's `⏱~Xp` tag, adjusted after reading the code. When finished, report the actual time and log it in `process.md`.
+  - Stay inside the item's scope. If you find other problems, list them for the user instead of fixing them.
+  - If an item depends on another unfinished item, say so before starting.
+- **Verify before saying done.**
+  - Backend: run `./mvnw test`, or at least `./mvnw compile`.
+  - Frontend: run `npm run build`, which is also the type check, then `npm run lint`.
+- **Close the loop.** When an item is done:
+  1. Tick it in `docs/improvements.md`.
+  2. In `process.md`, tick it and move it from "Hàng đợi"/"Đang làm" to "Đã xong".
+  3. Add a newest-first entry to the "Nhật ký" section of `process.md`, using the template there.
+- Commit only when the user asks. Use the existing message style: `feat : ...`, `fix : ...`.
+
+## Docs (`docs/`, all in Vietnamese)
+
+| File | Purpose |
+| --- | --- |
+| `SPEC.md` | Master spec (v2, synced with code): rules, scope, stack, architecture, pipelines, JSON schemas, scoring formula (§6), DB (§7), full REST API (§8). Lines marked ⚠️ are where the code still differs from the spec. |
+| `improvements.md` | The only backlog. It includes the leftover Phase 8–9 roadmap items (`R*`) and the What-If spec (N1). |
+| `process.md` | Progress log |
+
+Exact library versions live in `backend/pom.xml` and `frontend/package.json`.
+
+## Project rules (from section 0 of the spec)
+
+- **The LLM never produces scores.** Scoring is deterministic Java code in `ScoringEngine`. The LLM only extracts structured data and writes explanations from facts the engine has already computed.
+- Do not add technology outside the spec's stack. That means no Kafka, n8n, or microservices.
+- All AI work goes through Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`), with Gemini reached through its OpenAI-compatible endpoint. Do not hand-write HTTP clients or cosine/vector math.
+- Use constructor injection. Keep controllers thin. Never return JPA entities from the API; return DTOs instead.
+- Change the schema only through a **new** Flyway migration (`V{n+1}__*.sql`). Never edit an applied migration.
+- Never log CV content (it is personal data). Never commit secrets. Keep mock data in `src/test/resources` or `db/seed` only.
+- If the spec is ambiguous or contradictory, ask the user instead of guessing.
+
+## Commands
+
+Infrastructure (MySQL 8.4 and Redis Stack) runs from the repo root. The backend reads the root `.env` through spring-dotenv.
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+Backend (`cd backend`, Java 21; on Windows use `mvnw.cmd`):
+
+```bash
+./mvnw spring-boot:run                            # API on :8080, Swagger UI at /docs
+./mvnw clean test                                 # what CI runs
+./mvnw test -Dtest=ScoringEngineTest              # single class
+./mvnw test -Dtest=ScoringEngineTest#methodName   # single method
+```
+
+Frontend (`cd frontend`, Node 22):
+
+```bash
+npm run dev     # Vite on :5173, proxies /api to :8080
+npm run build   # tsc -b && vite build; CI runs this, so type errors fail CI
+npm run lint    # oxlint
+```
+
+## Backend architecture (`backend/src/main/java/com/screenly`)
+
+The backend is a modular monolith organized **by feature**. The feature packages are `auth`, `resume`, `jd`, `skill`, `matching`, `screening`, `task`, `ai`, `storage` and `common`.
+
+- Each feature has its own `controller/`, `service/` (an interface plus its `Impl`), `repository/`, `entity/`, `dto/` and `enums/` folders.
+- New code goes in the feature that owns it.
+
+### AI layer (`ai/`)
+
+- `LlmClient.extractJson` turns raw text into `ResumeStructuredData` or `JdStructuredData`.
+- Prompts live in `PromptTemplates`. They put untrusted CV/JD text inside delimiters to defend against prompt injection.
+- `StructuredDataValidator` cleans up the LLM output.
+- `LlmRetryExecutor` retries failed calls with exponential backoff.
+- `MatchExplanationService` writes the match explanation and drops any skill that is not present in the scoring data.
+
+### Scoring (`matching/service/ScoringEngine`)
+
+- The score has four components: skill 45%, semantic 25%, experience 20%, education 10%.
+- All weights and sub-parameters come from `screenly.matching.*` in `application.yml`, bound by `MatchingProperties`.
+- `formula-version` is part of both the Redis cache key and the DB unique key `(resume_id, jd_id, formula_version)`. **Bump it whenever scoring semantics change.**
+
+### Resume pipeline (async)
+
+1. `ResumeService` stores the file through `FileStorage` (local `./uploads/resumes`), creates a `ProcessingTask`, and publishes `ResumeUploadEvent` after the transaction commits.
+2. `ResumeAsyncListener` runs on the `taskExecutor` pool. The steps are:
+   - Tika extracts the text.
+   - The LLM extracts structured JSON, which is then validated.
+   - `SkillService.normalizeSkills` maps raw skill names to canonical rows through aliases and fills `resume_skills`.
+   - `VectorStoreService` indexes the text.
+   - The resume status becomes `READY` or `FAILED`.
+3. The frontend polls `/api/tasks/{id}`. Failed tasks can be retried through `TaskRetryEvent`.
+4. `ScreeningBatchAsyncProcessor` processes batches. It runs each resume sequentially with `processResumeDirect`, then matches it against the screening's JD.
+
+### Matching (`MatchingServiceImpl.matchResumeWithJdInternal`)
+
+1. The resume must be `READY`.
+2. Return the Redis cache entry if there is one.
+3. Otherwise return the existing `MatchResult` row from the DB if there is one.
+4. Otherwise compute: semantic similarity, then `ScoringEngine`, then the LLM explanation.
+5. Persist the result. If a concurrent insert wins the race, re-read the row instead.
+6. Write the result to the cache.
+
+### Cross-cutting (`common/`)
+
+- Every endpoint returns `ApiResponse<T>` = `{code, message, result}`. Success is `code = 1000`.
+- Errors are thrown as `AppException(ErrorCode.X, msg)`. `ErrorCode` holds the code and HTTP status, and `GlobalExceptionHandler` renders it.
+- Auth is stateless JWT (`JwtFilter`): a 15-minute access token, with refresh tokens rotated and stored in the DB.
+- Roles are `CANDIDATE`, `RECRUITER` and `ADMIN`. URL rules are in `SecurityConfig`. Ownership checks happen in services, using `FindAuthenticatedUser` to get the current user.
+- `@RateLimit(limit, durationInSeconds, key)` on a controller method adds a Redis-backed limit through `RateLimitAspect`.
+- Redis is optional at runtime. Cache and rate-limit code gets `RedisTemplate` through `ObjectProvider`, and `CustomCacheErrorHandler` swallows cache errors.
+
+### Tests
+
+- The test profile is `src/test/resources/application-test.yml`, used with `@ActiveProfiles("test")`.
+- Tests run on H2 in MySQL mode with `create-drop`.
+- Flyway, Redis and the Redis vector store are disabled in tests, so **migrations are never exercised by tests**.
+- Most tests are Mockito unit tests. Stub the LLM with `FakeLlmClient` (in test sources).
+
+## Frontend architecture (`frontend/src`)
+
+The frontend uses React 19, TypeScript 6, Vite 8, and Tailwind v4 (through `@tailwindcss/vite`).
+
+- **API:**
+  - `services/apiClient.ts` is the only axios instance. Its base URL is `VITE_API_URL` or `/api`.
+  - It attaches the Bearer token. On a 401 it refreshes once, queueing concurrent requests, and logs out if the refresh fails.
+  - Per-domain `*.service.ts` files wrap it. The types in `types/*.type.ts` mirror the backend DTOs, so keep them in sync when you change a DTO.
+- **State:**
+  - Zustand holds auth (`auth.store.ts`; tokens are also stored in localStorage) and the current language.
+  - TanStack Query handles server data.
+  - Forms use react-hook-form with zod schemas in `schemas/`.
+- **Routing (`routes/AppRoutes.tsx`):** `ProtectedRoute` requires login. `RoleRoute` limits the screenings, talent-pool and jobs pages to `RECRUITER`/`ADMIN`.
+- **i18n:** custom, not a library. `useLanguageStore().t` returns the translation object. `locales/en.ts` defines the `Translations` type and `vi.ts` must match it, so every new UI string goes in **both** files.
+- **Barrels:** the `pages`, `components`, `common`, `services`, `types` and other folders have an `index.ts`. Export new modules through it.
+
+## Known pitfalls
+
+These are tracked in `docs/improvements.md`.
+
+- The Redis vector store is commented out. `VectorStoreConfig` falls back to an in-memory `SimpleVectorStore`, so embeddings are lost on restart.
+- `calculateSimilarity` returns a hard-coded 0.5 or 0.7 when it cannot find a vector (F1). Do not trust semantic scores until F1 is fixed.
+- `application.yml` still has `ddl-auto: update`, but the spec wants `validate` (F8).
+- Several AI calls run inside `@Transactional` methods and hold a DB connection the whole time (P1). Do not add new LLM or embedding calls inside a transaction.
