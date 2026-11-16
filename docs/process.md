@@ -56,6 +56,14 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 
 ## Nhật ký
 
+### 2026-11-16: Sửa CI (Maven wrapper)
+
+- Lỗi: CI báo `cannot read distributionUrl property in ./.mvn/wrapper/maven-wrapper.properties`.
+- Nguyên nhân: `backend/mvnw` trên repo đã bị format lại (thụt lề toàn bộ), làm dòng `done <"…/maven-wrapper.properties"` tách thành hai dòng. Vì vậy vòng lặp đọc từ stdin, mà stdin trên CI rỗng. Trên máy local vẫn chạy được vì bản `mvnw` đúng nằm trong working tree nhưng chưa được commit.
+- Sửa: commit lại bản `mvnw` gốc (Apache Maven Wrapper 3.3.4, xuống dòng kiểu LF). Đã tái hiện lỗi bằng cách chạy bản cũ với stdin rỗng, và xác nhận bản mới chạy được trong cùng điều kiện.
+- Commit: `96cf046`. Giữ nguyên các thay đổi chưa commit của bạn: `maven-wrapper.properties` (3.9.8), `ci.yml`, xóa `SKILL.md`.
+- Lưu ý: nhánh `main` vẫn còn bản `mvnw` hỏng cho đến khi merge PR này.
+
 ### 2026-11-16: G40 + G44 + G36 + G37 (fuzzy skill, chất lượng text CV, audit log)
 
 - Thời gian: ước lượng ~65 phút / thực tế ~10 phút.
