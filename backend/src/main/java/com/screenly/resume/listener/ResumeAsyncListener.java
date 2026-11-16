@@ -9,6 +9,7 @@ import com.screenly.ai.service.VectorStoreService;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeTextQuality;
 import com.screenly.resume.service.TikaExtractionService;
 import com.screenly.storage.FileStorage;
 import com.screenly.task.service.TaskTrackingService;
@@ -89,6 +90,9 @@ public class ResumeAsyncListener {
             String rawText = tikaExtractionService.extractText(resource);
             resume.setRawText(rawText);
             resumeRepository.save(resume);
+
+            // A8a (G44): PDF scan / font lỗi -> dừng sớm với thông báo rõ ràng, không gửi rác cho LLM
+            ResumeTextQuality.requireReadable(rawText);
 
             // 3. LLM trích xuất JSON theo schema chống Prompt Injection
             String systemPrompt = PromptTemplates.RESUME_EXTRACTION_SYSTEM_PROMPT;

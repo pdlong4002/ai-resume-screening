@@ -30,6 +30,15 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class ResumeAsyncListenerTest {
 
+    /** CV giả có độ dài thực tế (đủ qua kiểm tra chất lượng text của G44). */
+    private static final String CV_TEXT = """
+            Alice Nguyen - Backend Developer. Email: alice@example.com
+            Experience: 3 years building REST APIs with Java and Spring Boot at Acme Corp.
+            Designed MySQL schemas, wrote integration tests, deployed services with Docker.
+            Education: Bachelor of Computer Science, Hanoi University of Science and Technology.
+            Skills: Java, Spring Boot, MySQL, Docker, Git.
+            """;
+
     @Mock
     private ResumeRepository resumeRepository;
 
@@ -92,7 +101,7 @@ public class ResumeAsyncListenerTest {
 
         when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
         when(fileStorage.loadAsResource("key-123.pdf")).thenReturn(new ByteArrayResource("sample content".getBytes()));
-        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn("Candidate Name: Alice. Skills: Java, Spring.");
+        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn(CV_TEXT);
 
         ResumeStructuredData mockData = new ResumeStructuredData(
                 "Alice",
@@ -111,7 +120,7 @@ public class ResumeAsyncListenerTest {
         listener.processResume(resumeId, taskId);
 
         verify(taskTrackingService).updateRunning(taskId);
-        verify(vectorStoreService).saveResume(eq(resumeId), eq("Candidate Name: Alice. Skills: Java, Spring."), anyMap());
+        verify(vectorStoreService).saveResume(eq(resumeId), eq(CV_TEXT), anyMap());
         verify(taskTrackingService).updateCompleted(taskId);
         assertEquals(ResumeStatus.READY, resume.getStatus());
     }
@@ -131,7 +140,7 @@ public class ResumeAsyncListenerTest {
 
         when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
         when(fileStorage.loadAsResource("key-123.pdf")).thenReturn(new ByteArrayResource("sample content".getBytes()));
-        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn("Candidate Name: Alice. Skills: Java, Spring.");
+        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn(CV_TEXT);
 
         ResumeStructuredData mockData = new ResumeStructuredData(
                 "Alice",
@@ -151,9 +160,31 @@ public class ResumeAsyncListenerTest {
         listener.onResumeUploaded(new ResumeUploadEvent(resumeId, taskId));
 
         verify(taskTrackingService).updateRunning(taskId);
-        verify(vectorStoreService).saveResume(eq(resumeId), eq("Candidate Name: Alice. Skills: Java, Spring."), anyMap());
+        verify(vectorStoreService).saveResume(eq(resumeId), eq(CV_TEXT), anyMap());
         verify(taskTrackingService).updateCompleted(taskId);
         assertEquals(ResumeStatus.READY, resume.getStatus());
+    }
+
+    @Test
+    void processResume_ScannedPdfWithAlmostNoText_FailsEarly_WithoutCallingLlm() {
+        Long resumeId = 1L;
+        Long taskId = 100L;
+        Resume resume = Resume.builder()
+                .id(resumeId)
+                .ownerId(10L)
+                .originalFilename("scan.pdf")
+                .storageKey("scan.pdf")
+                .status(ResumeStatus.UPLOADED)
+                .build();
+        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(fileStorage.loadAsResource("scan.pdf")).thenReturn(new ByteArrayResource("x".getBytes()));
+        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn("Page 1    Page 2");
+
+        listener.processResume(resumeId, taskId);
+
+        verify(taskTrackingService).updateFailed(eq(taskId), contains("scanned image"));
+        verify(llmClient, never()).extractJson(anyString(), anyString(), any());
+        assertEquals(ResumeStatus.FAILED, resume.getStatus());
     }
 
     @Test
