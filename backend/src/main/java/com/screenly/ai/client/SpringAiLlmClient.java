@@ -64,12 +64,16 @@ public class SpringAiLlmClient implements LlmClient {
                 String cleanJson = cleanMarkdownJson(rawResponse);
                 return objectMapper.readValue(cleanJson, responseType);
             } catch (Exception e) {
-                log.warn("LLM extractJson attempt for type {} failed: {}. Raw response: {}",
-                        responseType.getSimpleName(), e.getMessage(), rawResponse);
+                // Không log nội dung response: nó chứa dữ liệu CV/JD (dữ liệu cá nhân, A2)
+                log.warn("LLM extractJson attempt for type {} failed: {} (responseLength={})",
+                        responseType.getSimpleName(), e.getClass().getSimpleName(),
+                        rawResponse != null ? rawResponse.length() : 0);
                 if (e instanceof RuntimeException re) {
                     throw re;
                 }
-                throw new IllegalStateException("Failed to parse JSON response: " + e.getMessage(), e);
+                // Không đưa e.getMessage() vào: lỗi parse của Jackson có thể trích một phần nội dung CV,
+                // và message này được lưu vào processing_tasks.error_message (A2)
+                throw new IllegalStateException("Failed to parse JSON response from LLM (" + e.getClass().getSimpleName() + ")", e);
             }
         }, "extractJson:" + responseType.getSimpleName());
     }
