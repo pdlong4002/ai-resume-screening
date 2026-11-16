@@ -44,4 +44,9 @@ public interface MatchingService {
      * @param id Match result ID
      */
     void deleteMatch(Long id);
+
+    /**
+     * Tính semantic similarity giữa một CV và một JD, có kiểm tra quyền giống như xem match.
+     */
+    com.screenly.matching.dto.response.SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId);
 }

@@ -12,6 +12,8 @@ import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.enums.SkillRequirementType;
 import com.screenly.jd.repository.JdSkillRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.jd.entity.JobApplication;
+import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
 import com.screenly.matching.entity.MatchResult;
@@ -82,6 +84,7 @@ public class MatchingServiceTest {
 
     @BeforeEach
     void setUp() {
+        jobApplicationRepository.deleteAll();
         matchResultRepository.deleteAll();
         resumeSkillRepository.deleteAll();
         jdSkillRepository.deleteAll();
@@ -172,9 +175,123 @@ public class MatchingServiceTest {
         );
     }
 
+    // ===== Phân quyền theo cặp (CV, JD): F4 + F13 =====
+
+    @Autowired
+    private JobApplicationRepository jobApplicationRepository;
+
+    private void loginAs(User user) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities())
+        );
+    }
+
+    private User saveRecruiter(String email) {
+        return userRepository.save(User.builder()
+                .email(email)
+                .passwordHash("hashed")
+                .fullName("Recruiter")
+                .role(Role.RECRUITER)
+                .build());
+    }
+
+    /** Recruiter đăng JD, candidate dùng readyResume apply vào JD đó, rồi candidate tự match. */
+    private MatchResponse createApplicantMatch(User recruiter) {
+        JobDescription recruiterJd = jdRepository.save(JobDescription.builder()
+                .ownerId(recruiter.getId())
+                .title("Recruiter Java Role")
+                .rawText("Require Java and Spring Boot.")
+                .build());
+        jobApplicationRepository.save(JobApplication.builder()
+                .jdId(recruiterJd.getId())
+                .candidateId(candidate.getId())
+                .resumeId(readyResume.getId())
+                .build());
+        return matchingService.matchResumeWithJd(MatchRequest.builder()
+                .resumeId(readyResume.getId())
+                .jdId(recruiterJd.getId())
+                .build());
+    }
+
+    @Test
+    void getMatchById_RecruiterOwningJdWithApplication_CanView() {
+        User recruiter = saveRecruiter("recruiter_owner@example.com");
+        MatchResponse created = createApplicantMatch(recruiter);
+
+        loginAs(recruiter);
+        MatchResponse fetched = matchingService.getMatchById(created.getId());
+
+        assertEquals(created.getId(), fetched.getId());
+    }
+
+    @Test
+    void getMatchById_UnrelatedRecruiter_ThrowsUnauthorized() {
+        MatchResponse created = matchingService.matchResumeWithJd(MatchRequest.builder()
+                .resumeId(readyResume.getId())
+                .jdId(testJd.getId())
+                .build());
+
+        loginAs(saveRecruiter("recruiter_unrelated@example.com"));
+
+        AppException ex = assertThrows(AppException.class, () -> matchingService.getMatchById(created.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+    }
+
+    @Test
+    void deleteMatch_RecruiterOwningJd_CannotDeleteCandidateMatch() {
+        User recruiter = saveRecruiter("recruiter_delete@example.com");
+        MatchResponse created = createApplicantMatch(recruiter);
+
+        loginAs(recruiter);
+
+        AppException ex = assertThrows(AppException.class, () -> matchingService.deleteMatch(created.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+        assertTrue(matchResultRepository.findById(created.getId()).isPresent());
+    }
+
+    @Test
+    void matchResumeWithJd_UnrelatedRecruiter_ThrowsUnauthorized() {
+        loginAs(saveRecruiter("recruiter_match_other@example.com"));
+        MatchRequest request = MatchRequest.builder()
+                .resumeId(readyResume.getId())
+                .jdId(testJd.getId())
+                .build();
+
+        AppException ex = assertThrows(AppException.class, () -> matchingService.matchResumeWithJd(request));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+    }
+
+    @Test
+    void getSemanticSimilarity_Owner_ReturnsScore() {
+        var response = matchingService.getSemanticSimilarity(readyResume.getId(), testJd.getId());
+
+        assertEquals(0.85, response.getRawSimilarityScore());
+        assertEquals(85, response.getCalibratedScore());
+        assertEquals("resume_candidate.pdf", response.getResumeFilename());
+    }
+
+    @Test
+    void getSemanticSimilarity_OtherCandidate_ThrowsUnauthorized() {
+        loginAs(otherCandidate);
+
+        AppException ex = assertThrows(AppException.class,
+                () -> matchingService.getSemanticSimilarity(readyResume.getId(), testJd.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+    }
+
+    @Test
+    void getSemanticSimilarity_UnrelatedRecruiter_ThrowsUnauthorized() {
+        loginAs(saveRecruiter("recruiter_similarity@example.com"));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> matchingService.getSemanticSimilarity(readyResume.getId(), testJd.getId()));
+        assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
+    }
+
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+        jobApplicationRepository.deleteAll();
         matchResultRepository.deleteAll();
         resumeSkillRepository.deleteAll();
         jdSkillRepository.deleteAll();

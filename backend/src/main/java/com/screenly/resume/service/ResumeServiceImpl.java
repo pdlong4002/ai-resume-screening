@@ -28,7 +28,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.screenly.matching.dto.response.SemanticSearchResultDto;
+
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -44,6 +49,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
     private final com.screenly.matching.service.MatchCacheService matchCacheService;
+    private final com.screenly.jd.service.JobDescriptionService jobDescriptionService;
 
     @Override
     public ResumeUploadResponse uploadResume(MultipartFile file) {
@@ -122,6 +128,45 @@ public class ResumeServiceImpl implements ResumeService {
     @Transactional(readOnly = true)
     public Resume getResumeEntity(Long id) {
         return getResumeAndCheckViewPermission(id);
+    }
+
+    /** Hệ số lấy dư kết quả từ VectorStore trước khi lọc theo quyền sở hữu. */
+    private static final int SEMANTIC_SEARCH_OVERSAMPLE = 5;
+    private static final int SEMANTIC_SEARCH_MAX_CANDIDATES = 100;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SemanticSearchResultDto> semanticSearch(String query, int topK, double threshold) {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (currentUser.getRole() != Role.RECRUITER && currentUser.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Semantic search is only available to recruiters");
+        }
+
+        if (currentUser.getRole() == Role.ADMIN) {
+            return vectorStoreService.searchSimilar(query, topK, threshold);
+        }
+
+        // VectorStore tìm trên toàn bộ CV, nên lấy dư rồi lọc theo quyền sở hữu thật trong DB
+        int candidateCount = Math.min(topK * SEMANTIC_SEARCH_OVERSAMPLE, SEMANTIC_SEARCH_MAX_CANDIDATES);
+        List<SemanticSearchResultDto> candidates = vectorStoreService.searchSimilar(query, candidateCount, threshold);
+
+        Set<Long> candidateIds = candidates.stream()
+                .map(SemanticSearchResultDto::getResumeId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (candidateIds.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> ownedIds = resumeRepository.findAllById(candidateIds).stream()
+                .filter(r -> Objects.equals(r.getOwnerId(), currentUser.getId()))
+                .map(Resume::getId)
+                .collect(Collectors.toSet());
+
+        return candidates.stream()
+                .filter(r -> r.getResumeId() != null && ownedIds.contains(r.getResumeId()))
+                .limit(topK)
+                .toList();
     }
 
     @Override
@@ -210,11 +255,15 @@ public class ResumeServiceImpl implements ResumeService {
         Resume resume = resumeRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + id));
 
+        // Quy tắc xem CV (F14): chủ sở hữu, ADMIN, hoặc RECRUITER có JD mà CV này đã apply vào.
+        // Trước đây mọi recruiter đều xem/tải được mọi CV.
         User currentUser = securityUtils.getAuthenticatedUser();
         boolean isOwner = java.util.Objects.equals(resume.getOwnerId(), currentUser.getId());
-        boolean isRecruiterOrAdmin = currentUser.getRole() == Role.RECRUITER || currentUser.getRole() == Role.ADMIN;
+        boolean isAdmin = currentUser.getRole() == Role.ADMIN;
+        boolean isRecruiterOfAppliedJd = currentUser.getRole() == Role.RECRUITER
+                && jobDescriptionService.hasApplicationWithResumeToOwner(resume.getId(), currentUser.getId());
 
-        if (!isOwner && !isRecruiterOrAdmin) {
+        if (!isOwner && !isAdmin && !isRecruiterOfAppliedJd) {
             log.warn("Access denied for viewing resume {}: requested by user {}", id, currentUser.getId());
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xem thông tin hồ sơ này");
         }

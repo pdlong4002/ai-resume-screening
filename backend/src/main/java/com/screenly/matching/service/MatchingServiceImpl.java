@@ -13,6 +13,8 @@ import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.enums.SkillRequirementType;
 import com.screenly.jd.repository.JdSkillRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.jd.service.JobDescriptionService;
+import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 import com.screenly.matching.config.MatchingProperties;
 import com.screenly.matching.dto.ScoringInput;
 import com.screenly.matching.dto.request.MatchRequest;
@@ -56,6 +58,7 @@ public class MatchingServiceImpl implements MatchingService {
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
     private final MatchCacheService matchCacheService;
+    private final JobDescriptionService jobDescriptionService;
 
     @Override
     @Transactional
@@ -64,15 +67,13 @@ public class MatchingServiceImpl implements MatchingService {
 
         User currentUser = securityUtils.getAuthenticatedUser();
 
-        // 1. Verify candidate resume and ownership
+        // 1. Verify resume, JD and access to the (resume, JD) pair
         Resume resume = resumeRepository.findById(request.getResumeId())
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + request.getResumeId()));
+        JobDescription jd = jdRepository.findById(request.getJdId())
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + request.getJdId()));
 
-        if (currentUser.getRole() == Role.CANDIDATE && !resume.getOwnerId().equals(currentUser.getId())) {
-            log.warn("Access denied: Candidate userId={} attempted to match resumeId={} owned by userId={}",
-                    currentUser.getId(), resume.getId(), resume.getOwnerId());
-            throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to match this resume");
-        }
+        assertCanAccessPair(currentUser, resume, jd, "match this resume");
 
         return matchResumeWithJdInternal(request.getResumeId(), request.getJdId());
     }
@@ -200,13 +201,7 @@ public class MatchingServiceImpl implements MatchingService {
         JobDescription jd = jdRepository.findById(matchResult.getJdId()).orElse(null);
 
         User currentUser = securityUtils.getAuthenticatedUser();
-        if (currentUser.getRole() == Role.CANDIDATE) {
-            if (resume == null || !resume.getOwnerId().equals(currentUser.getId())) {
-                log.warn("Access denied: Candidate userId={} attempted to view matchId={} not owned by candidate",
-                        currentUser.getId(), id);
-                throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to view this match result");
-            }
-        }
+        assertCanAccessPair(currentUser, resume, jd, "view this match result");
 
         return toMatchResponse(matchResult, resume, jd);
     }
@@ -240,11 +235,12 @@ public class MatchingServiceImpl implements MatchingService {
         MatchResult matchResult = matchResultRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_NOT_FOUND, "Match result not found with id: " + id));
 
+        // Chỉ chủ sở hữu CV hoặc ADMIN được xóa (recruiter xem được match của ứng viên đã apply nhưng không được xóa)
         User currentUser = securityUtils.getAuthenticatedUser();
-        if (currentUser.getRole() == Role.CANDIDATE) {
+        if (currentUser.getRole() != Role.ADMIN) {
             Resume resume = resumeRepository.findById(matchResult.getResumeId()).orElse(null);
-            if (resume == null || !resume.getOwnerId().equals(currentUser.getId())) {
-                log.warn("Access denied: Candidate userId={} attempted to delete matchId={} not owned by candidate",
+            if (resume == null || !Objects.equals(resume.getOwnerId(), currentUser.getId())) {
+                log.warn("Access denied: userId={} attempted to delete matchId={} without owning the resume",
                         currentUser.getId(), id);
                 throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to delete this match result");
             }
@@ -255,6 +251,59 @@ public class MatchingServiceImpl implements MatchingService {
 
         matchResultRepository.delete(matchResult);
         log.info("Deleted match result id={} and evicted cache by userId={}", id, currentUser.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId) {
+        Resume resume = resumeRepository.findById(resumeId)
+                .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));
+        JobDescription jd = jdRepository.findById(jdId)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
+
+        assertCanAccessPair(securityUtils.getAuthenticatedUser(), resume, jd, "compare this resume");
+
+        Double rawScore = vectorStoreService.calculateSimilarity(resumeId, jd.getRawText());
+        int calibratedScore = (int) Math.round(rawScore * 100);
+
+        return SemanticSimilarityResponse.builder()
+                .resumeId(resumeId)
+                .jdId(jdId)
+                .jdTitle(jd.getTitle())
+                .resumeFilename(resume.getOriginalFilename())
+                .rawSimilarityScore(rawScore)
+                .calibratedScore(calibratedScore)
+                .build();
+    }
+
+    /**
+     * Quy tắc truy cập một cặp (CV, JD), dùng chung cho tạo / xem match và similarity (F4, F13):
+     * <ul>
+     *   <li>ADMIN: luôn được phép.</li>
+     *   <li>Chủ sở hữu CV (candidate với CV của mình, recruiter với CV upload trong screening): được phép.</li>
+     *   <li>RECRUITER: được phép nếu sở hữu JD <b>và</b> CV đó đã được dùng để ứng tuyển vào JD.</li>
+     *   <li>Còn lại: 403.</li>
+     * </ul>
+     */
+    private void assertCanAccessPair(User user, Resume resume, JobDescription jd, String action) {
+        if (user.getRole() == Role.ADMIN) {
+            return;
+        }
+        if (resume != null && Objects.equals(resume.getOwnerId(), user.getId())) {
+            return;
+        }
+        if (user.getRole() == Role.RECRUITER
+                && resume != null && jd != null
+                && Objects.equals(jd.getOwnerId(), user.getId())
+                && jobDescriptionService.hasApplicationWithResume(jd.getId(), resume.getId())) {
+            return;
+        }
+        log.warn("Access denied: userId={} role={} attempted to {} (resumeId={}, jdId={})",
+                user.getId(), user.getRole(),
+                action,
+                resume != null ? resume.getId() : null,
+                jd != null ? jd.getId() : null);
+        throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to " + action);
     }
 
     private MatchResponse toMatchResponse(MatchResult match, Resume resume, JobDescription jd) {

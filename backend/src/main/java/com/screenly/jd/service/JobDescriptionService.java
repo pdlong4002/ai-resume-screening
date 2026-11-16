@@ -30,6 +30,16 @@ public interface JobDescriptionService {
     List<JdResponse> getMyJobDescriptions();
 
     /**
+     * Kiểm tra CV có được dùng để ứng tuyển vào JD hay không (dùng cho phân quyền xem match của recruiter).
+     */
+    boolean hasApplicationWithResume(Long jdId, Long resumeId);
+
+    /**
+     * Kiểm tra CV đã apply vào ít nhất một JD do recruiter này sở hữu hay chưa (dùng cho quyền xem CV, F14).
+     */
+    boolean hasApplicationWithResumeToOwner(Long resumeId, Long jdOwnerId);
+
+    /**
      * Xóa một JD do người dùng hiện tại tạo (kèm xóa vector trong Redis).
      */
     void deleteJobDescription(Long id);

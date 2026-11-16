@@ -39,6 +39,13 @@ public interface ResumeService {
     List<ResumeResponse> searchTalentPool(String query, String skill, Integer minYears);
 
     /**
+     * Semantic search trên VectorStore, chỉ dành cho RECRUITER/ADMIN.
+     * RECRUITER chỉ nhận về CV do chính mình sở hữu; ADMIN thấy toàn bộ.
+     * CANDIDATE bị từ chối (403).
+     */
+    List<com.screenly.matching.dto.response.SemanticSearchResultDto> semanticSearch(String query, int topK, double threshold);
+
+    /**
      * Lấy tệp vật lý (Resource) của Resume để tải xuống hoặc xem trực tiếp (inline).
      */
     org.springframework.core.io.Resource getResumeResource(Long id);

@@ -1,17 +1,11 @@
 package com.screenly.matching.controller;
 
-import com.screenly.ai.service.VectorStoreService;
 import com.screenly.common.dto.ApiResponse;
 import com.screenly.common.ratelimit.RateLimit;
-import com.screenly.common.exception.AppException;
-import com.screenly.common.exception.ErrorCode;
-import com.screenly.jd.entity.JobDescription;
-import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.matching.dto.request.SemanticSearchRequest;
 import com.screenly.matching.dto.response.SemanticSearchResultDto;
 import com.screenly.matching.dto.response.SemanticSimilarityResponse;
-import com.screenly.resume.entity.Resume;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeService;
 import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
 import com.screenly.matching.service.MatchingService;
@@ -34,9 +28,7 @@ import java.util.List;
 public class MatchingController {
 
     private final MatchingService matchingService;
-    private final VectorStoreService vectorStoreService;
-    private final JobDescriptionRepository jdRepository;
-    private final ResumeRepository resumeRepository;
+    private final ResumeService resumeService;
 
     @RateLimit(limit = 15, durationInSeconds = 60, key = "match.calculate")
     @PostMapping
@@ -73,13 +65,13 @@ public class MatchingController {
     }
 
     @PostMapping("/semantic-search")
-    @Operation(summary = "Search similar resumes using Spring AI VectorStore semantic similarity")
+    @Operation(summary = "Search similar resumes (RECRUITER/ADMIN only; recruiters only see their own resumes)")
     public ResponseEntity<ApiResponse<List<SemanticSearchResultDto>>> searchSimilarResumes(
             @Valid @RequestBody SemanticSearchRequest request) {
-        log.info("Executing semantic search for query: '{}', topK={}, threshold={}",
-                request.getQuery(), request.getTopK(), request.getThreshold());
+        // Không log nội dung query: có thể chứa dữ liệu cá nhân
+        log.info("Executing semantic search: topK={}, threshold={}", request.getTopK(), request.getThreshold());
 
-        List<SemanticSearchResultDto> results = vectorStoreService.searchSimilar(
+        List<SemanticSearchResultDto> results = resumeService.semanticSearch(
                 request.getQuery(),
                 request.getTopK() != null ? request.getTopK() : 5,
                 request.getThreshold() != null ? request.getThreshold() : 0.0
@@ -94,25 +86,8 @@ public class MatchingController {
             @RequestParam("resumeId") Long resumeId,
             @RequestParam("jdId") Long jdId) {
         log.info("Computing semantic similarity between resumeId={} and jdId={}", resumeId, jdId);
-
-        Resume resume = resumeRepository.findById(resumeId)
-                .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));
-
-        JobDescription jd = jdRepository.findById(jdId)
-                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
-
-        Double rawScore = vectorStoreService.calculateSimilarity(resumeId, jd.getRawText());
-        int calibratedScore = (int) Math.round(rawScore * 100);
-
-        SemanticSimilarityResponse response = SemanticSimilarityResponse.builder()
-                .resumeId(resumeId)
-                .jdId(jdId)
-                .jdTitle(jd.getTitle())
-                .resumeFilename(resume.getOriginalFilename())
-                .rawSimilarityScore(rawScore)
-                .calibratedScore(calibratedScore)
-                .build();
-
+        // Kiểm tra quyền truy cập cặp (CV, JD) nằm trong service (F13)
+        SemanticSimilarityResponse response = matchingService.getSemanticSimilarity(resumeId, jdId);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 }

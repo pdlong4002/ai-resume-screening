@@ -19,4 +19,6 @@ public interface ScreeningRepository extends JpaRepository<Screening, Long> {
     Optional<Screening> findByIdAndRecruiterId(Long id, Long recruiterId);
 
     boolean existsByJdId(Long jdId);
+
+    boolean existsByJdIdAndRecruiterId(Long jdId, Long recruiterId);
 }

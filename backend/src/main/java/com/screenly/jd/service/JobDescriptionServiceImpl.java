@@ -214,10 +214,63 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasApplicationWithResume(Long jdId, Long resumeId) {
+        if (jdId == null || resumeId == null) {
+            return false;
+        }
+        return jobApplicationRepository.existsByJdIdAndResumeId(jdId, resumeId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public JdResponse getJobDescription(Long id) {
         JobDescription jd = jdRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
+
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!canView(currentUser, jd)) {
+            log.warn("Access denied for viewing JD {}: requested by user {}", id, currentUser.getId());
+            throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to view this job description");
+        }
         return toJdResponse(jd);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasApplicationWithResumeToOwner(Long resumeId, Long jdOwnerId) {
+        if (resumeId == null || jdOwnerId == null) {
+            return false;
+        }
+        return jobApplicationRepository.existsByResumeIdAndJdOwnerId(resumeId, jdOwnerId);
+    }
+
+    /**
+     * Quy tắc xem một JD (F15):
+     * <ul>
+     *   <li>ADMIN, chủ JD, hoặc JD mẫu (SAMPLE): được xem.</li>
+     *   <li>Tin tuyển dụng đã đăng (chủ JD là RECRUITER/ADMIN và JD chưa CLOSED): ai cũng xem được.</li>
+     *   <li>User đã apply vào JD, hoặc recruiter có screening dùng JD này: được xem (kể cả khi JD đã CLOSED).</li>
+     *   <li>Còn lại (ví dụ JD candidate tự dán để match): chỉ chủ JD xem được.</li>
+     * </ul>
+     */
+    private boolean canView(User user, JobDescription jd) {
+        if (user.getRole() == Role.ADMIN
+                || java.util.Objects.equals(jd.getOwnerId(), user.getId())
+                || jd.getSourceType() == JdSourceType.SAMPLE) {
+            return true;
+        }
+        if (jd.getStatus() != com.screenly.jd.enums.JdStatus.CLOSED && isPublishedByRecruiter(jd)) {
+            return true;
+        }
+        return jobApplicationRepository.existsByJdIdAndCandidateId(jd.getId(), user.getId())
+                || screeningRepository.existsByJdIdAndRecruiterId(jd.getId(), user.getId());
+    }
+
+    /** JD là tin tuyển dụng thật (do recruiter/admin tạo), không phải JD riêng candidate dán vào để match. */
+    private boolean isPublishedByRecruiter(JobDescription jd) {
+        return userRepository.findById(jd.getOwnerId())
+                .map(owner -> owner.getRole() == Role.RECRUITER || owner.getRole() == Role.ADMIN)
+                .orElse(false);
     }
 
     @Override
@@ -297,8 +350,20 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     @Transactional(readOnly = true)
     public List<JdResponse> getExploreJobs(String keyword) {
         List<JobDescription> allJds = jdRepository.findAllByOrderByCreatedAtDesc();
+
+        // Chỉ liệt kê tin do RECRUITER/ADMIN đăng (và JD mẫu); JD candidate tự dán để match là dữ liệu riêng (F15)
+        java.util.Set<Long> ownerIds = allJds.stream()
+                .map(JobDescription::getOwnerId)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        java.util.Set<Long> recruiterOwnerIds = userRepository.findAllById(ownerIds).stream()
+                .filter(u -> u.getRole() == Role.RECRUITER || u.getRole() == Role.ADMIN)
+                .map(User::getId)
+                .collect(java.util.stream.Collectors.toSet());
+
         List<JobDescription> openJds = allJds.stream()
                 .filter(jd -> jd.getStatus() != com.screenly.jd.enums.JdStatus.CLOSED)
+                .filter(jd -> jd.getSourceType() == JdSourceType.SAMPLE || recruiterOwnerIds.contains(jd.getOwnerId()))
                 .toList();
 
         if (StringUtils.hasText(keyword)) {
