@@ -224,7 +224,7 @@ mặc định: 0.45 / 0.25 / 0.20 / 0.10
   - Khớp hoàn toàn = 1; **partial** (skill liên quan trong `skill_relations`) = 0.5; thiếu = 0.
   - JD không có preferred thì chỉ dùng required.
 - **Semantic** = similarity score lấy từ Spring AI VectorStore giữa CV và JD, chuẩn hóa về 0–100 theo khoảng `[lo=0.50, hi=0.90]`.
-  - Khi không có vector, **không** được tự gán số. Thành phần này được đánh dấu "không áp dụng" (⚠️ hiện code đang trả 0.5/0.7, xem F1).
+  - Khi không có vector, **không** được tự gán số. `calculateSimilarity` trả về `null`, thành phần này được tính là "không áp dụng" và giao diện hiển thị "N/A". ⚠️ Vector store hiện vẫn nằm trong RAM nên sau mỗi lần restart sẽ không có vector nào (F1b/F1c).
 - **Experience** = `0.5 · yearsRatio + 0.5 · projectRelevance`
   - `yearsRatio = min(1, totalYears / minYears)`. Nếu `minYears = 0` thì bỏ phần này.
   - `projectRelevance` = tỉ lệ required skill xuất hiện trong `technologies` của experience/project. Cách so khớp nên đi qua chuẩn hóa skill (F2).
@@ -376,7 +376,8 @@ GET    /actuator/health
 - Mỗi việc nền có một bản ghi `processing_tasks`. Event chỉ được publish **sau khi transaction commit**.
 - Lỗi tạm thời của LLM (timeout, 429, 5xx) được **retry có backoff** qua `LlmRetryExecutor` (cấu hình ở `screenly.ai.retry.*`). Hết lượt thì task `FAILED` kèm `error_message`.
 - **Idempotent:** chạy lại một task không tạo dữ liệu trùng, nhờ unique constraint.
-- **Không giữ transaction DB khi gọi LLM hoặc embedding** (⚠️ hiện đang vi phạm, xem P1).
+- **Không giữ transaction DB khi gọi LLM hoặc embedding.** Phần matching đã tuân thủ (P1a, có test kiểm tra). ⚠️ Bước tạo JD vẫn chưa (P1b).
+- **JSON từ LLM:** nếu LLM trả JSON sai thì hỏi lại kèm thông báo lỗi (`screenly.ai.json-repair-attempts`). Có thể bật `response_format` qua `screenly.ai.structured-output` (`prompt` | `json_object` | `json_schema`).
 - Frontend polling `GET /tasks/{id}`.
 - Vì sao **không dùng Kafka:** chỉ có một instance, chưa cần replay hay nhiều consumer. Lý do này sẽ ghi vào ADR trong README.
 

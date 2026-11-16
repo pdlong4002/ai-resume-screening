@@ -30,6 +30,9 @@ _Không có._
 - [x] **G02** (F4 + A2), 2026-11-16
 - [x] **G02b** (F14), 2026-11-16
 - [x] **G02c** (F15), 2026-11-16
+- [x] **G04** (P6 + F1a), 2026-11-16
+- [x] **G06** (P1a), 2026-11-16
+- [x] **G09** (A4), 2026-11-16. Chế độ `response_format` chưa thử với Gemini thật, sẽ làm trong G03.
 
 ## Cách ghi Nhật ký
 
@@ -47,6 +50,35 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-16: Dọn FQN + G04 + G06 + G09
+
+- Thời gian: ước lượng ~70 phút (5 + 20 + 20 + 25) / thực tế ~15 phút.
+- **Dọn FQN:** thay tên class viết đầy đủ trong code bằng `import` ở 9 file đã sửa trong G01–G02c (dùng một script tự kiểm tra trùng tên). Thêm quy ước này vào `CLAUDE.md`.
+- **G04: P6 lazy load route:**
+  - Mỗi page là một chunk riêng (`React.lazy` + `Suspense`).
+  - `MainLayout` có `Suspense` riêng nên sidebar không bị nháy khi chuyển trang.
+  - Thêm component `common/PageFallback`.
+  - **JS tải lúc đầu giảm từ 1.177 KB xuống 270 KB** (gzip từ 316 KB xuống 86 KB), tức giảm 77%.
+- **G04: F1a gỡ điểm semantic giả:**
+  - `calculateSimilarity` trả về `null` thay vì 0.5 hoặc 0.7 khi VectorStore không có, CV chưa được index, hoặc lỗi. `ScoringEngine` đã có sẵn logic loại thành phần null và chia lại trọng số.
+  - Endpoint similarity trả `calibratedScore = null` trong trường hợp đó.
+  - Frontend: `ScoreBreakdownBars` hiện "N/A / Không áp dụng" thay vì "0 / 100" (sửa cả trường hợp education null). Biểu đồ analytics chỉ tính trung bình trên các CV có thành phần đó.
+- **G06: P1a:** bỏ `@Transactional` ở `matchResumeWithJd`, `matchResumeWithJdInternal` và `getSemanticSimilarity`. Thêm test hồi quy: test sẽ fail nếu lời gọi similarity hoặc LLM explanation lại chạy trong transaction.
+- **G09: A4:**
+  - `SpringAiLlmClient` tự hỏi lại khi LLM trả JSON sai, gửi kèm loại lỗi, vị trí lỗi và câu trả lời bị từ chối. Mặc định hỏi lại 1 lần.
+  - Thêm cấu hình `screenly.ai.structured-output` (`prompt` | `json_object` | `json_schema`) để bật `response_format` của provider. Mặc định giữ `prompt` vì chưa thử với Gemini thật.
+  - Hết số lần hỏi lại thì báo `AI_PROCESSING_ERROR`, và message lỗi không chứa nội dung CV.
+- File chính:
+  - Backend: `ai/service/VectorStoreService(Impl).java`, `ai/client/SpringAiLlmClient.java`, `matching/service/MatchingServiceImpl.java`, `application.yml`
+  - Frontend: `routes/AppRoutes.tsx`, `layouts/MainLayout.tsx`, `common/PageFallback.tsx`, `components/Match/ScoreBreakdownBars.tsx`, `components/Analytics/ScreeningAnalyticsCard.tsx`, `locales/en.ts`, `locales/vi.ts`
+- Kiểm tra:
+  - `./mvnw clean test` cho **154 test, 0 lỗi**. Test mới: 3 test cho `VectorStoreServiceTest` (null thay vì điểm giả), 1 test transaction trong `MatchingServiceTest`, 5 test trong `SpringAiLlmClientTest`.
+  - `npm run build` OK. `npm run lint` có 22 warning, đúng bằng số warning trước khi sửa; không có warning mới từ các file đã đụng tới.
+- Commit (trên branch `fix/access-control-hardening`): `851502e` (dọn FQN), `81b0bde` (G04), `92cbf03` (G06), `d827d2b` (G09).
+- Còn lại / lưu ý:
+  - Các kết quả match cũ trong DB và cache vẫn giữ điểm semantic giả 0.5/0.7. Kết quả mới thì đúng.
+  - G03 sẽ thử bật `json_schema` với Gemini thật.
 
 ### 2026-11-16: G02b + G02c (F14 quyền xem CV, F15 quyền xem JD)
 

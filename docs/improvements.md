@@ -113,7 +113,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
   - Comment trong `PromptTemplates` ghi "temperature 0" nhưng `application.yml` chưa hề đặt `temperature`. Cách sửa: đặt `temperature: 0` cho bước extraction và khoảng 0.3 cho bước explanation.
   - `.env.example` vẫn dùng `gemini-1.5-flash`, còn code mặc định là `gemini-2.5-flash`. Kiểm tra lại model nào còn được hỗ trợ (dòng 1.5 nhiều khả năng đã ngừng), rồi thống nhất dùng một model.
   - Kiểm tra `text-embedding-004` so với `gemini-embedding-001`. Đổi model embedding thì phải đổi số chiều và index lại toàn bộ.
-- [ ] **A4 🟡 ⏱~45p Structured output chuẩn:** hiện chỉ nhét chỉ dẫn format vào prompt rồi cắt bỏ khung ```` ```json ````. Cách sửa: dùng `.entity(Class)` của Spring AI kèm JSON mode hoặc response schema của Gemini (endpoint OpenAI-compatible hỗ trợ `response_format`). Khi parse lỗi thì retry một lần, gửi kèm thông báo lỗi để LLM tự sửa.
+- [x] **A4 🟡 ⏱~45p Structured output chuẩn:** hiện chỉ nhét chỉ dẫn format vào prompt rồi cắt bỏ khung ```` ```json ````. Cách sửa: dùng `.entity(Class)` của Spring AI kèm JSON mode hoặc response schema của Gemini (endpoint OpenAI-compatible hỗ trợ `response_format`). Khi parse lỗi thì retry một lần, gửi kèm thông báo lỗi để LLM tự sửa.
 - [ ] **A5 🟡 ⏱~90p Chia CV thành chunk theo section trước khi embed:** hiện cả CV được embed thành một vector, nên CV dài dễ bị cắt bớt (giới hạn token của model embedding) và bị loãng nghĩa. Cách sửa: chia theo section, rồi tính semantic score bằng max/avg trên các chunk. Đổi cách tính thì bump `formula-version`. Phụ thuộc F1. Làm nền cho C2 và N9.
 - [ ] **A6 🟡 ⏱~60p Skill "Unmapped" làm bẩn từ điển:** `SkillServiceImpl.normalizeSkill` tự tạo skill mới cho mọi tên chưa biết, nên lỗi chính tả như `Postgress` thành một skill riêng và không bao giờ khớp với PostgreSQL. Cách sửa:
   - Trước khi tạo mới, thử fuzzy match (khoảng cách chỉnh sửa ≤ 2 sau khi chuẩn hóa) hoặc so embedding với các skill đã có.
@@ -141,7 +141,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 - [ ] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
 - [ ] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
 - [ ] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
-- [ ] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
+- [x] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
 - [ ] **P7 🟢 ⏱~90p `ScreeningDetailPage.tsx` dài 1569 dòng**: tách component, thêm `useMemo`/`memo`, đổi `setInterval` sang `refetchInterval` của React Query.
 
 ## 4. Còn lại từ roadmap cũ (Phase 8–9)
@@ -186,18 +186,18 @@ Cách dùng:
 | [x] | G02 | **F4** recruiter chỉ xem/xóa match thuộc screening/JD của mình · **A2** bỏ log raw response của LLM | 40 | |
 | [x] | G02b | **F14** recruiter chỉ xem/tải CV của mình hoặc của ứng viên đã apply | 30 | |
 | [x] | G02c | **F15** kiểm tra quyền xem JD | 20 | |
-| [ ] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding | 40 | ➕ Docker, API key |
-| [ ] | G04 | **P6** lazy load route · **F1a** gỡ điểm giả 0.5/0.7, thiếu vector thì đánh dấu semantic "không áp dụng" | 20 | |
+| [ ] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
+| [x] | G04 | **P6** lazy load route · **F1a** gỡ điểm giả 0.5/0.7, thiếu vector thì đánh dấu semantic "không áp dụng" | 20 | |
 
 ### Giai đoạn 2: Nền móng AI, ~385p
 
 | ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
 | --- | --- | --- | --- | --- |
 | [ ] | G05 | **F1b** bật Redis VectorStore, tính semantic score bằng filter `resumeId` | 45 | G04, ➕ Redis (Docker) |
-| [ ] | G06 | **P1a** đưa embedding/LLM ra khỏi transaction trong `matchResumeWithJdInternal` | 20 | |
+| [x] | G06 | **P1a** đưa embedding/LLM ra khỏi transaction trong `matchResumeWithJdInternal` | 20 | |
 | [ ] | G07 | **P1b** tương tự cho bước tạo JD · **F1c** endpoint/job index lại CV và JD cũ vào Redis | 45 | G05, ➕ Redis (Docker) |
 | [ ] | G08 | **P2** lưu và dùng lại vector JD | 45 | G05, ➕ Redis (Docker) |
-| [ ] | G09 | **A4** structured output chuẩn + retry kèm thông báo lỗi | 25 | |
+| [x] | G09 | **A4** structured output chuẩn + retry kèm thông báo lỗi | 25 | |
 | [ ] | G10 | **A1a** định dạng bộ dữ liệu chuẩn (đáp án skill, số năm, học vấn, thứ hạng) + loader | 45 | ➕ khoảng 30 CV + 10 JD |
 | [ ] | G11 | **A1b** runner đánh giá bóc tách: precision/recall skill, sai số số năm, độ ổn định qua 3 lần chạy | 45 | G10 |
 | [ ] | G12 | **A1c** chỉ số xếp hạng (Spearman) + xuất báo cáo · **R1a** sắp xếp `data/samples` | 45 | G11 |
