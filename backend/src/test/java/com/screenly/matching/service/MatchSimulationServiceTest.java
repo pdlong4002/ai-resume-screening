@@ -117,7 +117,7 @@ class MatchSimulationServiceTest {
         saveJdSkill(redis, SkillRequirementType.PREFERRED);
 
         when(vectorStoreService.calculateSimilarity(anyLong(), anyString())).thenReturn(0.80);
-        when(matchExplanationService.generateExplanation(anyString(), any()))
+        when(matchExplanationService.generateExplanation(anyString(), any(), any()))
                 .thenReturn(new MatchExplanationDto("Summary", List.of("Suggestion")));
 
         loginAs(candidate);
@@ -170,7 +170,7 @@ class MatchSimulationServiceTest {
         assertThat(two.getSimulatedScore()).isGreaterThan(one.getSimulatedScore());
         assertThat(two.getSimulatedBreakdown().getSkill()).isGreaterThan(one.getSimulatedBreakdown().getSkill());
         verify(vectorStoreService, never()).calculateSimilarity(anyLong(), anyString());
-        verify(matchExplanationService, never()).generateExplanation(anyString(), any());
+        verify(matchExplanationService, never()).generateExplanation(anyString(), any(), any());
     }
 
     @Test

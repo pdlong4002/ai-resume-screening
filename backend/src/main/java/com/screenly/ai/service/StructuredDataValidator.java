@@ -64,7 +64,9 @@ public class StructuredDataValidator {
                 sanitizedSkills,
                 certs,
                 totalYears,
-                highestEdu
+                highestEdu,
+                // Bằng chứng skill giữ nguyên ở bước này; được kiểm tra với text CV ở SkillEvidenceVerifier (G19)
+                data.skillEvidence()
         );
     }
 

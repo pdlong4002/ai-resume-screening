@@ -54,6 +54,9 @@ public class MatchResponse {
     @Schema(description = "Normalized weights applied after renormalization")
     private Map<String, Double> weightsUsed;
 
+    @Schema(description = "Evidence from the resume per matched / partially matched JD skill (display only)")
+    private Map<String, SkillEvidenceView> skillEvidence;
+
     @Schema(description = "Skills the candidate self-declared (claimed). They do NOT change the official score",
             example = "[\"Docker\"]")
     private List<String> claimedSkills;
