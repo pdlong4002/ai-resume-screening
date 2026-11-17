@@ -23,29 +23,31 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G05** F1b Redis VectorStore
 - [x] **G25** N11a ẩn danh trong screening (backend)
 - [x] **G26** N11b công tắc ẩn danh (FE)
-- [ ] **G27** N10a match lại khi upload CV mới + API lịch sử điểm
-- [ ] **G28** N10b biểu đồ điểm theo phiên bản CV
+- [x] **G27** N10a match lại khi upload CV mới + API lịch sử điểm
+- [x] **G28** N10b biểu đồ điểm theo phiên bản CV
 
 ## Đang làm
 
-- **Tạm dừng ở G27** (2026-11-17, hết quota). Cần bạn chọn trước khi làm: (1) "phiên bản CV" = upload kèm CV cũ (`previous_resume_id`, V9) hay mọi CV của ứng viên; (2) giới hạn số JD tự match lại (đề xuất 10). Sau đó làm G27 → G28.
+- **Lô `feat/vector-blind-history` đã xong** (G03, G05, G25–G28), chưa push. Chờ bạn quyết định (xem cuối Nhật ký 2026-11-17 G27 + G28).
 - **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
+  - Trước khi chạy: sửa `.env` thành `EMBEDDING_MODEL=gemini-embedding-001` (`text-embedding-004` đã bị Google gỡ).
   - Checklist:
-    - [ ] Backend khởi động, Flyway chạy V1–V7 trên MySQL 9.0
+    - [x] Backend khởi động, Flyway chạy V1–V9 trên MySQL 9.0 (Claude đã kiểm tra)
     - [ ] Upload CV và xem panel bằng chứng skill
     - [ ] What-If simulator và claim skill
     - [ ] Fit Report trước khi ứng tuyển và trong danh sách ứng viên của recruiter
     - [ ] Tiến độ batch và badge trạng thái
     - [ ] PDF scan báo lỗi rõ ràng
     - [ ] Phân trang talent pool
-  - Git:
-    - PR #3 `feat/skill-evidence` chưa merge.
-    - `feat/fit-report` nằm chồng lên nó, chưa push. Sau khi merge PR #3 thì push nhánh này và mở PR: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/fit-report?expand=1
-  - Nhóm gợi ý tiếp theo (không cần Docker):
-    - G25 + G26 (N11 blind screening, ~60p)
-    - G27 + G28 (N10 lịch sử điểm, ~90p)
-    - G46 (A9 metrics)
-    - G41–G43 (admin quản lý skill)
+    - [ ] Semantic score có điểm (không còn "N/A") và vẫn còn sau khi restart backend
+    - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
+    - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
+  - Git (3 nhánh nối tiếp, chưa push 2 nhánh sau): `feat/skill-evidence` (PR #3, chưa merge) → `feat/fit-report` → `feat/vector-blind-history`.
+    - Sau khi merge PR #3: push và mở PR cho `feat/fit-report`, rồi `feat/vector-blind-history`: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
+  - Nhóm gợi ý tiếp theo:
+    - Sửa `RedisConfig` (cache/rate limit Redis chưa từng chạy) — chưa có mã, cần bạn đồng ý thêm vào backlog
+    - G07 (P1b + F1c index lại CV/JD cũ vào Redis), G08 (P2 dùng lại vector JD)
+    - G46 (A9 metrics), G41–G43 (admin quản lý skill)
 
 ## Đã xong
 
@@ -66,6 +68,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G19 + G20 + G21 + G24** (N9 bằng chứng skill, A7 lời giải thích dựa trên bằng chứng), 2026-11-17
 - [x] **G22 + G23** (N8 Fit Report), 2026-11-17
 - [x] **G03** (F8 + A3 + phần còn lại A4), **G05** (F1b), **G25 + G26** (N11 ẩn danh), 2026-11-17
+- [x] **G27 + G28** (N10 lịch sử điểm theo phiên bản CV), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -83,6 +86,22 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G27 + G28 (N10 lịch sử điểm theo phiên bản CV)
+
+- Thời gian: ước lượng ~70 phút / thực tế ~45 phút.
+- Quyết định của bạn: phiên bản CV = upload kèm CV cũ (`previous_resume_id`), tự match lại tối đa 10 JD.
+- Đã làm:
+  - G27: V9 `resumes.previous_resume_id` (FK, SET NULL khi xóa bản cũ). `POST /resumes` nhận `previousResumeId` (chỉ CV của chính mình). CV mới READY thì `ResumeVersionReadyEvent` match lại nền với tối đa `screenly.matching.rematch-limit` (10) JD gần nhất của bản cũ, tuần tự, ngoài transaction. `GET /api/matches/history?resumeId=` trả chuỗi phiên bản + điểm theo từng JD.
+  - G28: modal upload có ô "Đây là bản mới của"; `ScoreHistoryCard` (recharts) trong trang kết quả match, hiện "v1: 66 → v2: 85 (+19)".
+- File chính: `ScoreHistoryServiceImpl`, `ResumeVersionRematchListener`, `ResumeServiceImpl.getVersionChain`, `V9__resume_previous_version.sql`, `ScoreHistoryCard.tsx`, `ResumeUploadModal.tsx`.
+- Kiểm tra: `mvnw test` 222/222; chạy thật trên MySQL + Gemini: V9 OK, v1 66 → v2 85 tự match lại, `previousResumeId` của người khác bị từ chối; `npm run build` + lint OK. Giao diện chưa xem bằng mắt (chỉ build/type check).
+- Còn lại / lưu ý (cần bạn quyết định):
+  - `RedisConfig` dùng `@ConditionalOnBean(RedisConnectionFactory)` nên cache match và rate limit Redis chưa từng chạy (đang dùng cache RAM). Có thêm thành mục backlog không?
+  - Chế độ ẩn danh chưa chặn recruiter gọi thẳng `GET /resumes/{id}` và `/file`.
+  - CLAUDE.md mục "Project rules" vẫn ghi mọi kết nối Gemini qua endpoint OpenAI-compatible; từ G05 embedding đi qua Google GenAI. Có sửa không?
+  - `data/resume_1.json`, `data/resume_2.json` bị xóa trên đĩa (không phải Claude xóa), chưa commit.
+  - Push 3 nhánh / mở PR khi bạn đồng ý.
 
 ### 2026-11-17: G03 + G05 + G25 + G26
 
