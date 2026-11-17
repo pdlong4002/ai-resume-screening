@@ -93,7 +93,11 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     @Override
     @CacheEvict(value = "sample_jds", allEntries = true, condition = "#request.sampleId != null")
     public JdResponse createJobDescription(JdCreateRequest request) {
-        User currentUser = securityUtils.getAuthenticatedUser();
+        return createJobDescriptionAs(securityUtils.getAuthenticatedUser(), request);
+    }
+
+    @Override
+    public JdResponse createJobDescriptionAs(User currentUser, JdCreateRequest request) {
 
         String rawText;
         JdSourceType sourceType;

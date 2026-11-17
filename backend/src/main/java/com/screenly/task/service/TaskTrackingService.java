@@ -15,6 +15,9 @@ public interface TaskTrackingService {
 
     void updateCompleted(Long taskId);
 
+    /** Hoàn tất task và gán đối tượng đã tạo ra (ví dụ JD tạo ở nền: lúc gửi chưa có id, P3a). */
+    void updateCompletedWithRef(Long taskId, Long refId);
+
     void updateFailed(Long taskId, String errorMessage);
 
     void incrementAttempts(Long taskId);

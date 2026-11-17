@@ -245,7 +245,7 @@ Cách dùng:
 | --- | --- | --- | --- | --- |
 | [x] | G29 | **F6** batch báo tiến độ x/N + trạng thái `PARTIAL` | 25 | |
 | [x] | G30 | **P5** executor riêng cho batch, chạy song song 2–4 | 25 | G29 |
-| [ ] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
+| [x] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
 | [ ] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
 | [x] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |
 | [x] | G34 | **F5a** talent pool truy vấn theo `resume_skills` + owner + ứng viên đã apply | 25 | |

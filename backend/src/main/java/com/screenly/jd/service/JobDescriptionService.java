@@ -1,5 +1,6 @@
 package com.screenly.jd.service;
 
+import com.screenly.auth.entity.User;
 import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.dto.response.JdResponse;
@@ -19,6 +20,12 @@ public interface JobDescriptionService {
      * Tự động gọi LLM trích xuất cấu trúc dữ liệu theo schema và index vào VectorStore.
      */
     JdResponse createJobDescription(JdCreateRequest request);
+
+    /**
+     * Như {@link #createJobDescription} nhưng chủ JD truyền vào trực tiếp, vì luồng nền (P3a) không có
+     * SecurityContext. Chỉ gọi từ code nội bộ đã kiểm tra người gửi.
+     */
+    JdResponse createJobDescriptionAs(User owner, JdCreateRequest request);
 
     /**
      * Lấy danh sách các JD mẫu có sẵn trong hệ thống (Public endpoint).
