@@ -688,7 +688,23 @@ export const vi: Translations = {
     hint: 'Bấm vào skill để xem CV thể hiện skill đó ở đâu.',
     via: 'qua',
   },
+  fitReport: {
+    title: 'Fit Report',
+    subtitle: 'Nhà tuyển dụng thấy đúng điểm số và phân tích này.',
+    preview: 'Xem Fit Report',
+    loading: 'Đang tính mức độ phù hợp...',
+    failed: 'Không tính được mức độ phù hợp cho CV này',
+    notReady: 'CV này đang được phân tích. Vui lòng thử lại sau ít phút.',
+    open: 'Fit Report',
+    hide: 'Ẩn',
+    notAvailable: 'Fit Report đang được tạo',
+    matchedCount: '{count} skill khớp',
+    missing: 'Còn thiếu',
+    claimed: 'Tự xác nhận',
+    withClaims: 'nếu tính skill tự xác nhận',
+  },
 };
+
 
 
 

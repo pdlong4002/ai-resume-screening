@@ -80,3 +80,13 @@ export interface SimulationResponse {
   skillImpacts: SkillImpact[];
   claimedSkills: string[];
 }
+
+/** Tóm tắt Fit Report gắn với hồ sơ ứng tuyển (N8); chi tiết lấy qua GET /matches/{matchId}. */
+export interface FitSummary {
+  matchId: number;
+  score: number;
+  scoreWithClaims?: number | null;
+  matchedCount: number;
+  missingSkills: string[];
+  claimedSkills: string[];
+}

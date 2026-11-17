@@ -686,7 +686,23 @@ export const en = {
     hint: 'Click a skill to see where the CV shows it.',
     via: 'via',
   },
+  fitReport: {
+    title: 'Fit Report',
+    subtitle: 'The recruiter sees exactly the same score and breakdown.',
+    preview: 'Preview Fit Report',
+    loading: 'Calculating fit...',
+    failed: 'Could not calculate the fit for this CV',
+    notReady: 'This CV is still being analysed. Try again in a moment.',
+    open: 'Fit Report',
+    hide: 'Hide',
+    notAvailable: 'Fit Report is being prepared',
+    matchedCount: '{count} matched skills',
+    missing: 'Missing',
+    claimed: 'Self-declared',
+    withClaims: 'with self-declared skills',
+  },
 };
+
 
 
 

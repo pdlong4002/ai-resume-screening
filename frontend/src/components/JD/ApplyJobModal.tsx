@@ -10,10 +10,11 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { resumeService, jdService } from '../../services';
-import type { JdResponse, ResumeResponse } from '../../types';
+import { resumeService, jdService, matchingService } from '../../services';
+import type { JdResponse, MatchResponse, ResumeResponse } from '../../types';
 import { useLanguageStore } from '../../store';
 import { Portal } from '../../common';
+import { FitReportCard } from '../Match';
 
 interface ApplyJobModalProps {
   isOpen: boolean;
@@ -38,6 +39,10 @@ export const ApplyJobModal: React.FC<ApplyJobModalProps> = ({
 
   // Uploading new resume state
   const [isUploading, setIsUploading] = useState(false);
+
+  // N8: Fit Report xem trước khi apply (gắn theo resumeId: đổi CV thì báo cáo cũ tự ẩn)
+  const [fitPreview, setFitPreview] = useState<{ resumeId: number; match: MatchResponse } | null>(null);
+  const [isLoadingFit, setIsLoadingFit] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !jd) return;
@@ -92,6 +97,23 @@ export const ApplyJobModal: React.FC<ApplyJobModalProps> = ({
       toast.error(msg);
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handlePreviewFit = async () => {
+    if (!selectedResumeId) return;
+    const resumeId = selectedResumeId;
+    setIsLoadingFit(true);
+    try {
+      // Cùng API với "New Match": kết quả được lưu lại nên nhà tuyển dụng sẽ thấy đúng con số này
+      const match = await matchingService.matchResumeWithJd({ resumeId, jdId: jd.id });
+      setFitPreview({ resumeId, match });
+    } catch (err: unknown) {
+      // Lấy message của backend (ApiResponse.message); CV chưa parse xong -> thông báo riêng
+      const apiMessage = (err as { response?: { data?: { message?: string } } }).response?.data?.message ?? '';
+      toast.error(apiMessage.includes('READY') ? t.fitReport.notReady : t.fitReport.failed);
+    } finally {
+      setIsLoadingFit(false);
     }
   };
 
@@ -279,6 +301,25 @@ export const ApplyJobModal: React.FC<ApplyJobModalProps> = ({
                 </div>
               )}
             </div>
+
+            {/* N8: Fit Report trước khi apply */}
+            {selectedResumeId && (
+              <div className="space-y-2">
+                {fitPreview?.resumeId === selectedResumeId ? (
+                  <FitReportCard match={fitPreview.match} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handlePreviewFit}
+                    disabled={isLoadingFit}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/60 text-xs font-semibold text-[#174726] hover:bg-emerald-50 disabled:opacity-60 transition-colors"
+                  >
+                    {isLoadingFit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    {isLoadingFit ? t.fitReport.loading : t.fitReport.preview}
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Cover Note */}
             <div className="space-y-1.5 pt-2">
