@@ -26,7 +26,8 @@ services:
       - screenly-network
 
   redis:
-    image: redis/redis-stack-server:latest
+    # redis-stack: Redis + RediSearch (cho vector store) + RedisInsight, thay cho redis-stack-server
+    image: redis/redis-stack:latest
     container_name: screenly-redis
     restart: unless-stopped
     ports:
