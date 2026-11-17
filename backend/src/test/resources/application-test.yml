@@ -60,7 +60,8 @@ screenly:
     embedding-model: gemini-embedding-001
     embedding-dim: 768
   storage:
-    upload-dir: ./target/test-uploads
+    # Đường dẫn tuyệt đối: đường dẫn tương đối giờ tính từ gốc repo (LocalFileStorage.projectRoot)
+    upload-dir: ${java.io.tmpdir}/screenly-test-uploads
   vector-store:
     type: simple
   matching:

@@ -60,7 +60,7 @@ Exact library versions live in `backend/pom.xml` and `frontend/package.json`.
 
 ## Commands
 
-Infrastructure: the backend reads only the **root** `.env` (`spring.config.import` lists `../.env` and `.env`, so it works from `backend/` or the repo root). Do not create `backend/.env`; an old one was retired as the ignored `backend/.env.old`.
+Infrastructure: the backend reads only the **root** `.env` (`spring.config.import` lists `../.env` and `.env`, so it works from `backend/` or the repo root). Do not create `backend/.env`; an old one was retired as the ignored `backend/.env.old`. Uploaded CVs likewise always go to the root `uploads/resumes` (`LocalFileStorage.projectRoot` resolves a relative `STORAGE_UPLOAD_DIR` against the repo root when running from `backend/`).
 
 - **Redis Stack** runs in Docker (`docker compose up -d`, image `redis/redis-stack`). Docker Desktop must be running first.
 - **MySQL:** on the user's dev machine this is the **local Windows MySQL 9.0 service** (`MySQL90`, port 3306), not Docker. The MySQL block in `docker-compose.yml` is commented out because the container could not bind port 3306.
