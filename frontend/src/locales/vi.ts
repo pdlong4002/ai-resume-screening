@@ -679,7 +679,17 @@ export const vi: Translations = {
     partialToast: 'Đã xong: {failed}/{total} CV không xử lý được',
     partialHint: 'Một số CV không xử lý được. Hãy upload lại hoặc kiểm tra định dạng file.',
   },
+  evidence: {
+    title: 'Bằng chứng từ CV',
+    work: 'Dùng trong công việc',
+    project: 'Dùng trong dự án',
+    listed: 'Chỉ liệt kê',
+    noQuote: 'Không có đoạn trích nguyên văn; dựa trên mục kỹ năng / công nghệ trong CV.',
+    hint: 'Bấm vào skill để xem CV thể hiện skill đó ở đâu.',
+    via: 'qua',
+  },
 };
+
 
 
 

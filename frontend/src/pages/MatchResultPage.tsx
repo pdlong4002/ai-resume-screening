@@ -290,6 +290,7 @@ export const MatchResultPage: React.FC = () => {
           claimedSkills={match.claimedSkills || []}
           canClaim={canClaim}
           onToggleClaim={handleToggleClaim}
+          skillEvidence={match.skillEvidence}
         />
       </div>
 

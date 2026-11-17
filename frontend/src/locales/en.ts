@@ -677,7 +677,17 @@ export const en = {
     partialToast: 'Batch finished: {failed} of {total} resumes could not be processed',
     partialHint: 'Some resumes could not be processed. Upload them again or check the file format.',
   },
+  evidence: {
+    title: 'Evidence from the CV',
+    work: 'Used at work',
+    project: 'Used in a project',
+    listed: 'Only listed',
+    noQuote: 'No exact quote; based on the skills / technologies listed in the CV.',
+    hint: 'Click a skill to see where the CV shows it.',
+    via: 'via',
+  },
 };
+
 
 
 

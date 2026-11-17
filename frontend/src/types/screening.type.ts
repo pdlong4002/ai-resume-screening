@@ -1,4 +1,4 @@
-import type { ScoreBreakdown, PartialMatch } from './match.type';
+import type { ScoreBreakdown, PartialMatch, SkillEvidenceView } from './match.type';
 import type { ResumeStatus, ResumeStructuredData } from './resume.type';
 
 /** PARTIAL = có CV lỗi, FAILED = tất cả CV lỗi (G29) */
@@ -27,6 +27,8 @@ export interface MatchBreakdownData {
   partial?: PartialMatch[];
   missing?: string[];
   weightsUsed?: Record<string, number>;
+  /** Bằng chứng từ CV cho từng skill khớp (N9) */
+  evidence?: Record<string, SkillEvidenceView>;
 }
 
 export interface ScreeningItemResponse {
