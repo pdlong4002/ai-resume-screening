@@ -5,7 +5,7 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 ## Quy trình làm việc
 
 1. **Đề xuất:** Claude đề xuất các mục và ghi vào `docs/improvements.md`.
-2. **Chọn:** bạn chọn **nhóm** (G01–G89, mỗi nhóm ≤ 45 phút, xem mục 5 của `improvements.md`) hoặc mã mục lẻ. Những gì bạn chọn được đưa vào **Hàng đợi** bên dưới.
+2. **Chọn:** bạn chọn **nhóm** (G01–G91, mỗi nhóm ≤ 45 phút, xem mục 5 của `improvements.md`) hoặc mã mục lẻ. Những gì bạn chọn được đưa vào **Hàng đợi** bên dưới.
 3. **Làm:** khi bạn ra lệnh (ví dụ "làm G01" hoặc "làm G01–G03"):
    - Trước khi bắt đầu, Claude báo **tổng thời gian ước lượng** (lấy từ ⏱ trong `improvements.md`, chỉnh lại nếu đọc code thấy khác).
    - Claude làm đúng các mục đó, không làm sang mục khác. Gặp vấn đề ngoài phạm vi thì chỉ ghi lại để báo, không tự sửa.
@@ -45,7 +45,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
   - Git (3 nhánh nối tiếp, chưa push 2 nhánh sau): `feat/skill-evidence` (PR #3, chưa merge) → `feat/fit-report` → `feat/vector-blind-history`.
     - Sau khi merge PR #3: push và mở PR cho `feat/fit-report`, rồi `feat/vector-blind-history`: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
   - Nhóm gợi ý tiếp theo:
-    - Sửa `RedisConfig` (cache/rate limit Redis chưa từng chạy) — chưa có mã, cần bạn đồng ý thêm vào backlog
+    - G90 (F18 sửa `RedisConfig`: cache/rate limit Redis chưa từng chạy, ~30p, cần Docker)
     - G07 (P1b + F1c index lại CV/JD cũ vào Redis), G08 (P2 dùng lại vector JD)
     - G46 (A9 metrics), G41–G43 (admin quản lý skill)
 
@@ -69,6 +69,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G22 + G23** (N8 Fit Report), 2026-11-17
 - [x] **G03** (F8 + A3 + phần còn lại A4), **G05** (F1b), **G25 + G26** (N11 ẩn danh), 2026-11-17
 - [x] **G27 + G28** (N10 lịch sử điểm theo phiên bản CV), 2026-11-17
+- [x] **G91** (F19 chặn xem CV gốc khi ẩn danh), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -86,6 +87,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G91 (F19) + dọn việc tồn đọng
+
+- Thời gian: ước lượng ~30 phút / thực tế ~15 phút.
+- Quyết định của bạn: push các nhánh, thêm F18 vào backlog, chặn xem CV khi ẩn danh, sửa CLAUDE.md, xóa `data/resume_*.json`.
+- Đã làm:
+  - F19: `GET /resumes/{id}` và `/file` trả lỗi cho recruiter khi CV nằm trong screening ẩn danh của chính họ (kể cả CV họ tự upload), qua `BlindScreeningGuard` của module screening. Admin và ứng viên chủ CV không bị ảnh hưởng.
+  - F18 (G90) thêm vào backlog, chưa làm.
+  - CLAUDE.md: quy tắc AI ghi đúng chat qua OpenAI-compatible, embedding qua Google GenAI; thêm pitfall F18. SPEC §8: thêm `previousResumeId`, `/matches/history`, `/screenings/{id}/blind-mode`, quy tắc F19.
+  - Commit xóa `data/resume_1.json`, `data/resume_2.json`.
+- Kiểm tra: `mvnw test` 223/223.
+- Còn lại / lưu ý: push 3 nhánh (xem "Đang làm").
 
 ### 2026-11-17: G27 + G28 (N10 lịch sử điểm theo phiên bản CV)
 

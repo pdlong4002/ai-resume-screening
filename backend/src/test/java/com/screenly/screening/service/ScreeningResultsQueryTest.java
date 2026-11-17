@@ -11,6 +11,8 @@ import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeService;
+import com.screenly.common.exception.AppException;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
 import com.screenly.screening.entity.Screening;
 import com.screenly.screening.entity.ScreeningItem;
@@ -28,6 +30,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Kết quả screening lọc / sắp xếp / phân trang bằng SQL (G33).
@@ -44,6 +47,7 @@ class ScreeningResultsQueryTest {
     @Autowired private ResumeRepository resumeRepository;
     @Autowired private JobDescriptionRepository jdRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private ResumeService resumeService;
 
     private Screening screening;
 
@@ -143,6 +147,21 @@ class ScreeningResultsQueryTest {
             assertThat(item.isBlinded()).isFalse();
             assertThat(item.getOriginalFilename()).startsWith("cv");
         });
+    }
+
+    @Test
+    void blindMode_BlocksRecruiterFromOpeningResumeDataAndFile_UntilTurnedOff() {
+        Long resumeId = screeningItemRepository.findAll().getFirst().getResumeId();
+        // Recruiter là người upload nên bình thường xem được
+        assertThat(resumeService.getResumeById(resumeId).getId()).isEqualTo(resumeId);
+
+        screeningService.updateBlindMode(screening.getId(), true);
+
+        assertThatThrownBy(() -> resumeService.getResumeById(resumeId)).isInstanceOf(AppException.class);
+        assertThatThrownBy(() -> resumeService.getResumeResource(resumeId)).isInstanceOf(AppException.class);
+
+        screeningService.updateBlindMode(screening.getId(), false);
+        assertThat(resumeService.getResumeById(resumeId).getId()).isEqualTo(resumeId);
     }
 
     private PageResponse<ScreeningItemResponse> results(int page, int size, String sort, String direction,

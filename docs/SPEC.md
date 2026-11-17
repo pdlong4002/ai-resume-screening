@@ -331,11 +331,12 @@ PUT    /auth/profile                        {fullName, phoneNumber, title, compa
 PUT    /auth/change-password
 
 # Resume
-POST   /resumes                             multipart file → {resumeId, taskId}   [rate limit]
+POST   /resumes                             multipart file [+ previousResumeId] → {resumeId, taskId}   [rate limit]
+                                            previousResumeId (N10): bản cũ của chính mình; bản mới READY thì tự match lại ≤ 10 JD của bản cũ
 GET    /resumes/me
 GET    /resumes/talent-pool?query=&skill=&minYears=&page=&size=   → PageResponse; phạm vi: CV của mình + CV đã apply vào JD của mình (admin: tất cả)
-GET    /resumes/{id}                        (chủ sở hữu hoặc recruiter/admin)
-GET    /resumes/{id}/file                   xem file gốc
+GET    /resumes/{id}                        (chủ sở hữu hoặc recruiter/admin; recruiter bị chặn nếu CV nằm trong screening ẩn danh của mình, F19)
+GET    /resumes/{id}/file                   xem file gốc (cùng quy tắc)
 DELETE /resumes/{id}                        xóa file + vector + cache + bản ghi
 
 # Job description & job board
@@ -359,6 +360,7 @@ POST   /matches/semantic-search             {query, topK≤50, threshold} (chỉ
 GET    /matches/similarity?resumeId=&jdId= (cùng quy tắc quyền với xem match)
 POST   /matches/{id}/simulate               {skills} → điểm mô phỏng + mức tăng của từng skill còn thiếu (chỉ engine, không gọi LLM)
 PUT    /matches/{id}/claimed-skills         {skills} → lưu skill tự xác nhận; điểm chính thức không đổi (chỉ chủ CV/admin)
+GET    /matches/history?resumeId=           chuỗi phiên bản CV + điểm từng JD qua các phiên bản (N10; quyền xem CV)
 
 # Screening (recruiter/admin)
 POST   /screenings                          {name, jdId | sampleJdId | jdTitle + jdRawText}
@@ -369,6 +371,7 @@ POST   /screenings/{id}/import-resumes      {resumeIds}
 GET    /screenings/{id}/results?page=&size=&sort=&direction=&decision=&minScore=&maxScore=
 PATCH  /screenings/{id}/items/{itemId}      {decision, note}
 GET    /screenings/{id}/export.csv
+PATCH  /screenings/{id}/blind-mode          {enabled} → bật/tắt ẩn danh (N11): kết quả + CSV che tên, email, file, trường, text CV; ghi audit
 DELETE /screenings/{id}
 
 # Task

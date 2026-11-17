@@ -65,6 +65,12 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F17 🟡 ⏱~30p Skill ưu tiên có thể nặng hơn skill bắt buộc** (phát hiện khi làm G15–G18, nhờ simulator)
   - Vấn đề: thành phần Skill = 70% × tỉ lệ skill bắt buộc + 30% × tỉ lệ skill ưu tiên. Nếu JD có 4 skill bắt buộc và chỉ 1 skill ưu tiên, thì thêm skill ưu tiên đó được **+15 điểm**, còn thêm 1 skill bắt buộc chỉ được **+12 điểm**. Kết quả này ngược với trực giác.
   - Cách sửa (cần bạn chọn): (a) chia điểm theo từng skill, mỗi skill bắt buộc nặng gấp N lần skill ưu tiên; (b) giới hạn phần ưu tiên khi JD có ít skill ưu tiên; (c) giữ nguyên và ghi rõ trong README. Đổi công thức thì phải bump `formula-version`.
+- [ ] **F18 🟡 ⏱~30p Cache và rate limit Redis chưa từng chạy** (phát hiện khi làm G05)
+  - Vấn đề: `RedisConfig` dùng `@ConditionalOnBean(RedisConnectionFactory)` trong `@Configuration` của app. Điều kiện này được xét trước khi autoconfig tạo `RedisConnectionFactory` nên luôn sai: log báo "RedisConnectionFactory is not available", cache match dùng RAM (mất khi restart, không chia sẻ giữa các instance) và rate limit không có Redis.
+  - Cách sửa: bỏ `@ConditionalOnBean`, lấy `RedisConnectionFactory` qua `ObjectProvider` (Redis vẫn là tùy chọn), hoặc đưa bean vào auto-configuration riêng. Kiểm tra bằng boot thật với Redis Docker.
+- [x] **F19 🟡 ⏱~30p Recruiter mở được CV gốc khi đang ẩn danh** (phát hiện khi làm G25)
+  - Vấn đề: chế độ ẩn danh chỉ che dữ liệu trong kết quả screening; `GET /resumes/{id}` và `/file` vẫn trả tên, email, file gốc.
+  - Cách sửa: chặn 2 endpoint này cho recruiter khi CV nằm trong screening ẩn danh của chính họ (kể cả CV họ tự upload).
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -251,6 +257,8 @@ Cách dùng:
 | [ ] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
+| [ ] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
+| [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
 | [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
 | [x] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
 | [x] | G48 | **P7b** `refetchInterval` + memo cho `ScreeningDetailPage` | 45 | G47 |

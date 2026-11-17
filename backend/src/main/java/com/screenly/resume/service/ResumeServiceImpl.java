@@ -17,6 +17,7 @@ import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.listener.ResumeAsyncListener;
 import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.screening.service.BlindScreeningGuard;
 import com.screenly.storage.FileStorage;
 import com.screenly.storage.FileValidator;
 import com.screenly.task.entity.ProcessingTask;
@@ -68,6 +69,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final MatchCacheService matchCacheService;
     private final JobDescriptionService jobDescriptionService;
     private final AuditLogService auditLogService;
+    private final BlindScreeningGuard blindScreeningGuard;
 
     @Override
     public ResumeUploadResponse uploadResume(MultipartFile file, Long previousResumeId) {
@@ -192,6 +194,7 @@ public class ResumeServiceImpl implements ResumeService {
     @Transactional(readOnly = true)
     public ResumeResponse getResumeById(Long id) {
         Resume resume = getResumeAndCheckViewPermission(id);
+        assertNotBlindedForRecruiter(resume);
         return toResumeResponse(resume);
     }
 
@@ -199,6 +202,7 @@ public class ResumeServiceImpl implements ResumeService {
     @Transactional(readOnly = true)
     public Resource getResumeResource(Long id) {
         Resume resume = getResumeAndCheckViewPermission(id);
+        assertNotBlindedForRecruiter(resume);
         return fileStorage.loadAsResource(resume.getStorageKey());
     }
 
@@ -326,6 +330,19 @@ public class ResumeServiceImpl implements ResumeService {
 
     /** IN () rỗng không hợp lệ trong SQL: dùng một id không tồn tại khi không lọc theo id. */
     private static final List<Long> NO_IDS = List.of(-1L);
+
+    /**
+     * F19: CV nằm trong screening ẩn danh của recruiter thì recruiter đó không xem được dữ liệu CV / file gốc
+     * (kể cả khi chính họ upload), vì tên, email, ảnh nằm ngay trong đó. Tắt ẩn danh thì xem lại được.
+     */
+    private void assertNotBlindedForRecruiter(Resume resume) {
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (currentUser.getRole() == Role.RECRUITER && blindScreeningGuard.isHiddenFrom(resume.getId(), currentUser.getId())) {
+            log.info("Blocked resume view in blind screening: resumeId={}, recruiterId={}", resume.getId(), currentUser.getId());
+            throw new AppException(ErrorCode.UNAUTHORIZED,
+                    "Hồ sơ đang nằm trong phiên sàng lọc ẩn danh. Tắt chế độ ẩn danh để xem.");
+        }
+    }
 
     private Resume getResumeAndCheckViewPermission(Long id) {
         Resume resume = resumeRepository.findById(id)
