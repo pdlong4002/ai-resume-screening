@@ -121,6 +121,30 @@ class ScreeningResultsQueryTest {
         assertThat(page.getSize()).isEqualTo(ScreeningServiceImpl.MAX_PAGE_SIZE);
     }
 
+    @Test
+    void blindMode_HidesIdentity_KeepsRanking_AndCanBeTurnedOff() {
+        assertThat(screeningService.updateBlindMode(screening.getId(), true).isBlindMode()).isTrue();
+
+        PageResponse<ScreeningItemResponse> blind = results(1, 10, "candidateName", "asc", null, null, null);
+
+        // Sort theo tên bị bỏ qua khi ẩn danh -> vẫn theo điểm giảm dần như mặc định
+        assertThat(blind.getItems()).extracting(ScreeningItemResponse::getScore)
+                .containsExactly(90, 70, 50, 30, null);
+        assertThat(blind.getItems()).allSatisfy(item -> {
+            assertThat(item.isBlinded()).isTrue();
+            assertThat(item.getOriginalFilename()).isNull();
+            assertThat(item.getCandidateName()).isNull();
+            assertThat(item.getRawText()).isNull();
+        });
+
+        screeningService.updateBlindMode(screening.getId(), false);
+        PageResponse<ScreeningItemResponse> open = results(1, 10, "score", "desc", null, null, null);
+        assertThat(open.getItems()).allSatisfy(item -> {
+            assertThat(item.isBlinded()).isFalse();
+            assertThat(item.getOriginalFilename()).startsWith("cv");
+        });
+    }
+
     private PageResponse<ScreeningItemResponse> results(int page, int size, String sort, String direction,
                                                          ScreeningDecision decision, Integer min, Integer max) {
         return screeningService.getScreeningResults(screening.getId(), page, size, sort, direction, decision, min, max);

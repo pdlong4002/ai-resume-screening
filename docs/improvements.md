@@ -225,7 +225,7 @@ Cách dùng:
 | [x] | G22 | **N8a** gắn match result vào `job_applications`, API cho recruiter xem | 45 | G02 |
 | [x] | G23 | **N8b** FE Fit Report trước khi apply + trong `JdApplicantsModal` | 45 | G22 |
 | [x] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
-| [ ] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
+| [x] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
 | [ ] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
 | [ ] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
 | [ ] | G28 | **N10b** FE biểu đồ điểm theo phiên bản CV | 45 | G27 |

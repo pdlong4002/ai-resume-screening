@@ -1,5 +1,6 @@
 package com.screenly.screening.dto.response;
 
+import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.matching.dto.response.MatchBreakdownDto;
 import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.resume.enums.ResumeStatus;
@@ -23,8 +24,10 @@ public class ScreeningItemResponse {
     private String candidateName;
     private String candidateEmail;
     private ResumeStatus resumeStatus;
-    private com.screenly.ai.dto.ResumeStructuredData parsedData;
+    private ResumeStructuredData parsedData;
     private String rawText;
+    /** N11: true nếu thông tin nhận dạng ứng viên đã bị che (screening đang ở chế độ ẩn danh). */
+    private boolean blinded;
 
     // Match analysis info (populated when match is ready)
     private Long matchId;

@@ -18,6 +18,8 @@ public class ScreeningResponse {
     private String jdTitle;
     private String name;
     private ScreeningStatus status;
+    /** N11: sàng lọc ẩn danh đang bật. */
+    private boolean blindMode;
     private long totalResumes;
     private long shortlistedCount;
     private long rejectedCount;

@@ -5,6 +5,7 @@ import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.common.dto.PageResponse;
 import com.screenly.screening.dto.request.CreateScreeningRequest;
 import com.screenly.screening.dto.request.ImportTalentRequest;
+import com.screenly.screening.dto.request.UpdateBlindModeRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchUploadResponse;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
@@ -116,6 +117,16 @@ public class ScreeningController {
         log.info("REST request to update decision for item itemId={} in screening id={}", itemId, id);
         ScreeningItemResponse response = screeningService.updateItemDecision(id, itemId, request);
         return ResponseEntity.ok(ApiResponse.success("Updated candidate decision successfully", response));
+    }
+
+    @PatchMapping("/{id}/blind-mode")
+    @Operation(summary = "Bật/tắt sàng lọc ẩn danh: che tên, email, tên file, tên trường và text CV trong kết quả (N11)")
+    public ResponseEntity<ApiResponse<ScreeningResponse>> updateBlindMode(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody UpdateBlindModeRequest request) {
+        log.info("REST request to set blind mode={} for screening id={}", request.getEnabled(), id);
+        ScreeningResponse response = screeningService.updateBlindMode(id, request.getEnabled());
+        return ResponseEntity.ok(ApiResponse.success("Updated blind mode successfully", response));
     }
 
     @GetMapping(value = "/{id}/export.csv", produces = "text/csv; charset=UTF-8")

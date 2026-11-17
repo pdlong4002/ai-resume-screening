@@ -410,6 +410,12 @@ public class ScreeningServiceImpl implements ScreeningService {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         int safePage = Math.max(page, 1);
 
+        // Chế độ ẩn danh (N11): bỏ qua sort theo tên (thứ tự theo tên cũng làm lộ tên), dùng mặc định: điểm giảm dần.
+        if ("candidateName".equalsIgnoreCase(sort) && screening.isBlindMode()) {
+            sort = "score";
+            direction = "desc";
+        }
+
         // Sắp xếp theo tên ứng viên: tên nằm trong JSON đã parse nên không sort bằng SQL được -> xử lý trong bộ nhớ
         if ("candidateName".equalsIgnoreCase(sort)) {
             return getScreeningResultsInMemory(screening, safePage, safeSize, sort, direction, decision, minScore, maxScore);
@@ -433,7 +439,8 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         List<ScreeningItemResponse> pageItems = items.stream()
-                .map(item -> toItemResponse(item, resumeMap.get(item.getResumeId()), matchMap.get(item.getResumeId())))
+                .map(item -> toItemResponse(item, resumeMap.get(item.getResumeId()), matchMap.get(item.getResumeId()),
+                        screening.isBlindMode()))
                 .toList();
 
         return PageResponse.<ScreeningItemResponse>builder()
@@ -483,7 +490,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         for (ScreeningItem item : items) {
             Resume resume = resumeMap.get(item.getResumeId());
             MatchResult match = matchMap.get(item.getResumeId());
-            responses.add(toItemResponse(item, resume, match));
+            responses.add(toItemResponse(item, resume, match, screening.isBlindMode()));
         }
 
         // 4. Lọc theo khoảng điểm minScore / maxScore nếu có
@@ -556,7 +563,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 List.of(item.getResumeId()), screening.getJdId()
         ).stream().reduce(ScreeningServiceImpl::newerMatch).orElse(null);
 
-        return toItemResponse(item, resume, match);
+        return toItemResponse(item, resume, match, screening.isBlindMode());
     }
 
     @Override
@@ -577,7 +584,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         for (ScreeningItem item : items) {
             Resume resume = resumeMap.get(item.getResumeId());
             MatchResult match = matchMap.get(item.getResumeId());
-            itemResponses.add(toItemResponse(item, resume, match));
+            itemResponses.add(toItemResponse(item, resume, match, screening.isBlindMode()));
         }
 
         // Sắp xếp mặc định theo điểm từ cao đến thấp
@@ -666,6 +673,20 @@ public class ScreeningServiceImpl implements ScreeningService {
         log.info("Deleted screening campaign id={} and all associated screening items", id);
     }
 
+    @Override
+    @Transactional
+    public ScreeningResponse updateBlindMode(Long id, boolean enabled) {
+        Screening screening = getScreeningAndCheckOwnership(id);
+        if (screening.isBlindMode() != enabled) {
+            screening.setBlindMode(enabled);
+            screening = screeningRepository.save(screening);
+            auditLogService.record(AuditAction.SCREENING_BLIND_MODE_CHANGED, "SCREENING", screening.getId(),
+                    Map.of("enabled", enabled));
+            log.info("Screening id={} blind mode set to {}", id, enabled);
+        }
+        return toScreeningResponse(screening);
+    }
+
     // =========================================================================
     // Helper Methods
     // =========================================================================
@@ -732,6 +753,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .jdTitle(jdTitle)
                 .name(s.getName())
                 .status(s.getStatus())
+                .blindMode(s.isBlindMode())
                 .totalResumes(totalResumes)
                 .shortlistedCount(shortlistedCount)
                 .rejectedCount(rejectedCount)
@@ -741,7 +763,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .build();
     }
 
-    private ScreeningItemResponse toItemResponse(ScreeningItem item, Resume resume, MatchResult match) {
+    private ScreeningItemResponse toItemResponse(ScreeningItem item, Resume resume, MatchResult match, boolean blind) {
         ScreeningItemResponse.ScreeningItemResponseBuilder builder = ScreeningItemResponse.builder()
                 .id(item.getId())
                 .screeningId(item.getScreeningId())
@@ -792,7 +814,11 @@ public class ScreeningServiceImpl implements ScreeningService {
             }
         }
 
-        return builder.build();
+        ScreeningItemResponse response = builder.build();
+        if (blind) {
+            CandidateRedactor.redact(response);
+        }
+        return response;
     }
 
     private Comparator<ScreeningItemResponse> getComparator(String sort, String direction) {
