@@ -90,7 +90,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 
 ### Tính năng tạo khác biệt (xem phần Định vị ở mục 1 của spec)
 
-- [ ] **N8 🔴 ⏱~90p Fit Report dùng chung cho hai phía**
+- [x] **N8 🔴 ⏱~90p Fit Report dùng chung cho hai phía**
   - Trước khi apply, ứng viên thấy đúng điểm và breakdown mà recruiter sẽ thấy.
   - Lúc apply thì gắn kèm match result vào `job_applications`, và recruiter xem ngay trong `JdApplicantsModal`.
   - Phụ thuộc: F4 (phân quyền match cho recruiter).
@@ -222,8 +222,8 @@ Cách dùng:
 | [x] | G19 | **N9a** schema parse thêm `evidence`, prompt, kiểm tra đoạn trích có nằm trong `raw_text` | 45 | G09 |
 | [x] | G20 | **N9b** độ mạnh bằng chứng (liệt kê / dự án / công việc), lưu vào breakdown | 45 | G19 |
 | [x] | G21 | **N9c** FE hiển thị bằng chứng ở cột skill | 45 | G20 |
-| [ ] | G22 | **N8a** gắn match result vào `job_applications`, API cho recruiter xem | 45 | G02 |
-| [ ] | G23 | **N8b** FE Fit Report trước khi apply + trong `JdApplicantsModal` | 45 | G22 |
+| [x] | G22 | **N8a** gắn match result vào `job_applications`, API cho recruiter xem | 45 | G02 |
+| [x] | G23 | **N8b** FE Fit Report trước khi apply + trong `JdApplicantsModal` | 45 | G22 |
 | [x] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
 | [ ] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
 | [ ] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |

@@ -40,6 +40,7 @@ _Không có._
 - [x] **G40** (A6a fuzzy skill), **G44** (A8a chất lượng text), **G36 + G37** (F7 audit log), 2026-11-16
 - [x] **G47 + G48** (P7: tách ScreeningDetailPage, React Query polling, memo), 2026-11-16
 - [x] **G19 + G20 + G21 + G24** (N9 bằng chứng skill, A7 lời giải thích dựa trên bằng chứng), 2026-11-17
+- [x] **G22 + G23** (N8 Fit Report), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -57,6 +58,28 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G22 + G23 (N8 Fit Report)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~10 phút.
+- Branch: `feat/fit-report`, tạo từ `feat/skill-evidence` (PR #3 chưa merge) vì Fit Report dùng lại phần hiển thị bằng chứng.
+- **G22 (N8a, backend):**
+  - Apply phát `JobApplicationSubmittedEvent`. Module matching lắng nghe (sau commit, chạy async) để chắc chắn đã có match cho cặp (CV, JD); nếu CV chưa READY thì bỏ qua.
+  - Dùng event thay vì gọi thẳng, vì `matching → JobDescriptionService` đã tồn tại; gọi ngược `jd → MatchingService` sẽ tạo vòng phụ thuộc bean.
+  - `FitReportService.latestByResume` trả về `FitSummary` (matchId, điểm, điểm nếu tính skill tự xác nhận, số skill khớp, skill còn thiếu, skill tự xác nhận) từ match **mới nhất** của mỗi CV.
+  - `GET /jds/{id}/applications` và `/my-applications` có thêm trường `fit`. Việc ghép Fit được làm ở controller, sau khi service đã kiểm tra quyền.
+  - Recruiter xem báo cáo đầy đủ qua `GET /matches/{id}`. Quyền này đã có từ F4: chủ JD được xem khi CV đã apply vào JD đó.
+  - Dọn FQN trong `JobDescriptionController`.
+- **G23 (N8b, frontend):**
+  - Component `FitReportCard`: điểm, breakdown, các cột skill kèm bằng chứng và skill tự xác nhận.
+  - Modal apply có nút "Xem Fit Report", gọi đúng API match thông thường. Kết quả được lưu, nên recruiter thấy **đúng con số** ứng viên đã thấy. Nếu CV chưa parse xong thì hiện thông báo riêng (đọc message thật của backend thay vì message chung của axios).
+  - Danh sách ứng viên của recruiter: chip điểm bên cạnh tên, số skill khớp, tối đa 3 skill còn thiếu, skill tự xác nhận, và nút mở Fit Report đầy đủ.
+- Kiểm tra:
+  - `./mvnw clean test` cho **208 test, 0 lỗi**. Context Spring khởi động được, chứng tỏ không có vòng phụ thuộc. Test mới: 4 `FitReportServiceTest`, 1 `JobDescriptionServiceTest` (apply phát event, kiểm tra bằng `@RecordApplicationEvents`).
+  - `npm run build` OK, lint vẫn 22 warning như trước.
+  - ⚠️ Chưa click thử trên trình duyệt.
+- Commit: `17c9074` (backend G22), `32e9a92` (frontend G23).
+- Lưu ý: hồ sơ ứng tuyển cũ (apply trước khi có tính năng này) chỉ có Fit khi CV đó đã từng được match với JD. Nếu chưa, danh sách hiện "Fit Report đang được tạo" cho tới khi có match.
 
 ### 2026-11-17: G19 + G20 + G21 + G24 (bằng chứng cho từng skill, giải thích dựa trên bằng chứng)
 

@@ -346,8 +346,8 @@ GET    /jds/explore?keyword=                JD chưa CLOSED do recruiter/admin �
 PATCH  /jds/{id}/status                     OPEN/CLOSED
 DELETE /jds/{id}
 POST   /jds/{id}/apply                      {resumeId, note}
-GET    /jds/{id}/applications               (chủ JD)
-GET    /jds/my-applications
+GET    /jds/{id}/applications               (chủ JD) mỗi hồ sơ có `fit` = tóm tắt Fit Report (N8)
+GET    /jds/my-applications                 mỗi hồ sơ có `fit`
 DELETE /jds/applications/{applicationId}
 
 # Match
