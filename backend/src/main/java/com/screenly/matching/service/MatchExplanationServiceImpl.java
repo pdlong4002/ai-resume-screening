@@ -1,5 +1,8 @@
 package com.screenly.matching.service;
 
+import com.screenly.matching.dto.response.SkillImpact;
+import com.screenly.matching.dto.response.SkillEvidenceView;
+import com.screenly.matching.dto.ExplanationContext;
 import com.screenly.ai.client.LlmClient;
 import com.screenly.ai.dto.MatchExplanationDto;
 import com.screenly.ai.prompt.PromptTemplates;
@@ -29,7 +32,8 @@ public class MatchExplanationServiceImpl implements MatchExplanationService {
     private final SkillAliasRepository skillAliasRepository;
 
     @Override
-    public MatchExplanationDto generateExplanation(String jobTitle, ScoringResult scoringResult) {
+    public MatchExplanationDto generateExplanation(String jobTitle, ScoringResult scoringResult,
+                                                   ExplanationContext context) {
         if (scoringResult == null) {
             return generateFallbackExplanation(null);
         }
@@ -45,13 +49,17 @@ public class MatchExplanationServiceImpl implements MatchExplanationService {
                 .collect(Collectors.joining(", "));
         String missingStr = String.join(", ", scoringResult.getMissing());
 
+        ExplanationContext ctx = context != null ? context : ExplanationContext.empty();
         String userPrompt = PromptTemplates.buildMatchExplanationUserPrompt(
                 jobTitle,
                 scoringResult.getScore(),
                 breakdownSummary,
                 matchedStr,
                 partialStr,
-                missingStr
+                missingStr,
+                "English",
+                formatEvidence(ctx.evidence()),
+                formatMissingByImpact(ctx.missingImpacts())
         );
 
         MatchExplanationDto rawDto = null;
@@ -320,5 +328,38 @@ public class MatchExplanationServiceImpl implements MatchExplanationService {
                 breakdown.getSemantic() != null ? breakdown.getSemantic() : "N/A",
                 breakdown.getExperience() != null ? breakdown.getExperience() : "N/A",
                 breakdown.getEducation() != null ? breakdown.getEducation() : "N/A");
+    }
+
+    /**
+     * "Java [WORK]: built REST APIs with Java..." mỗi dòng một skill (G24). Đoạn trích lấy từ CV nên
+     * PromptTemplates sẽ bọc toàn bộ khối này như dữ liệu không tin cậy.
+     */
+    static String formatEvidence(Map<String, SkillEvidenceView> evidence) {
+        if (evidence == null || evidence.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        evidence.forEach((skill, view) -> {
+            sb.append("- ").append(skill).append(" [").append(view.getStrength()).append(']');
+            if (view.getVia() != null) {
+                sb.append(" (via ").append(view.getVia()).append(')');
+            }
+            if (view.getQuotes() != null && !view.getQuotes().isEmpty()) {
+                sb.append(": \"").append(view.getQuotes().get(0)).append('"');
+            }
+            sb.append('\n');
+        });
+        return sb.toString();
+    }
+
+    /** "Docker (REQUIRED), Redis (PREFERRED)" theo thứ tự ảnh hưởng tới điểm; cố ý không ghi số điểm. */
+    static String formatMissingByImpact(List<SkillImpact> impacts) {
+        if (impacts == null || impacts.isEmpty()) {
+            return "";
+        }
+        return impacts.stream()
+                .filter(i -> i.getGain() != null && i.getGain() > 0)
+                .map(i -> i.getSkill() + " (" + i.getRequirement() + ")")
+                .collect(Collectors.joining(", "));
     }
 }

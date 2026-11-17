@@ -186,7 +186,8 @@ CV và JD là **dữ liệu không tin cậy**.
   "skills": {"languages":[],"frameworks":[],"databases":[],"cloud":[],"tools":[],"other":[]},
   "certifications": [""],
   "totalYearsExperience": 0.0,
-  "highestEducationLevel": "HIGH_SCHOOL|COLLEGE|BACHELOR|MASTER|PHD|null"
+  "highestEducationLevel": "HIGH_SCHOOL|COLLEGE|BACHELOR|MASTER|PHD|null",
+  "skillEvidence": [{"skill": "", "quote": "trích nguyên văn từ CV", "source": "WORK|PROJECT|SKILLS|OTHER"}]
 }
 ```
 
@@ -244,13 +245,19 @@ mặc định: 0.45 / 0.25 / 0.20 / 0.10
   "missing": ["Kubernetes"],
   "summary": "…",
   "suggestions": ["…"],
-  "formulaVersion": "v1"
+  "evidence": {"Java": {"strength": "WORK|PROJECT|LISTED", "quotes": ["..."], "via": null}},
+  "formulaVersion": "v2"
 }
 ```
 
 - `matched`, `partial`, `missing` do **code** tính.
 - `summary` và `suggestions` do LLM viết, và LLM **chỉ được nhận** các danh sách trên.
 - Có guardrail (`MatchExplanationServiceImpl.sanitizeAndGuardrail`): câu nào nhắc tới skill không có trong dữ liệu đầu vào thì bị loại, hoặc fallback sang summary mẫu.
+- **Bằng chứng skill (N9):**
+  - Khi parse CV, LLM trả `skillEvidence` gồm đoạn trích nguyên văn và nguồn. `SkillEvidenceVerifier` chỉ giữ đoạn trích **thật sự có trong text CV** (đã chuẩn hóa khoảng trắng, hoa/thường, dấu nháy); đoạn bị diễn đạt lại hoặc bịa đều bị loại.
+  - `SkillEvidenceResolver` gán độ mạnh cho từng skill khớp: `WORK` > `PROJECT` > `LISTED` (dựa trên đoạn trích, nếu không có thì dựa trên `technologies`).
+  - Kết quả lưu trong `breakdown.evidence`. Phần này **chỉ để hiển thị và giải thích, không đổi điểm**.
+- **Lời giải thích (A7):** LLM nhận thêm bằng chứng (đặt trong khối dữ liệu không tin cậy) và danh sách skill còn thiếu xếp theo mức ảnh hưởng (không kèm số điểm). Mức ảnh hưởng do `SkillImpactCalculator` tính, dùng chung với What-If Simulator.
 
 ## 7. Database
 

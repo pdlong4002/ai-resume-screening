@@ -17,6 +17,7 @@ import com.screenly.jd.entity.JobApplication;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
+import com.screenly.matching.dto.response.SkillEvidenceView;
 import com.screenly.matching.entity.MatchResult;
 import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.entity.Resume;
@@ -171,12 +172,29 @@ public class MatchingServiceTest {
         jdSkillRepository.save(JdSkill.builder().jdId(testJd.getId()).skillId(springBootSkill.getId()).type(SkillRequirementType.REQUIRED).build());
 
         when(vectorStoreService.calculateSimilarity(anyLong(), anyString())).thenReturn(0.85);
-        when(matchExplanationService.generateExplanation(anyString(), any())).thenReturn(
+        when(matchExplanationService.generateExplanation(anyString(), any(), any())).thenReturn(
                 new MatchExplanationDto(
                         "Candidate matches 100% of required technical skills.",
                         List.of("Strong fit for the backend team", "Prepare for system design questions")
                 )
         );
+    }
+
+    // ===== N9 (G20): bằng chứng skill được lưu cùng match =====
+
+    @Test
+    void matchResumeWithJd_StoresSkillEvidence_AndReturnsItOnReload() {
+        MatchResponse created = matchingService.matchResumeWithJd(MatchRequest.builder()
+                .resumeId(readyResume.getId())
+                .jdId(testJd.getId())
+                .build());
+
+        // CV mẫu có Java, Spring Boot trong technologies của dự án -> độ mạnh PROJECT
+        assertEquals(SkillEvidenceView.Strength.PROJECT, created.getSkillEvidence().get("Java").getStrength());
+        assertEquals(SkillEvidenceView.Strength.PROJECT, created.getSkillEvidence().get("Spring Boot").getStrength());
+
+        MatchResponse reloaded = matchingService.getMatchById(created.getId());
+        assertEquals(SkillEvidenceView.Strength.PROJECT, reloaded.getSkillEvidence().get("Java").getStrength());
     }
 
     // ===== P1a: không giữ transaction DB khi gọi embedding / LLM =====
@@ -189,7 +207,7 @@ public class MatchingServiceTest {
             similarityInTx.set(TransactionSynchronizationManager.isActualTransactionActive());
             return 0.85;
         });
-        when(matchExplanationService.generateExplanation(anyString(), any())).thenAnswer(inv -> {
+        when(matchExplanationService.generateExplanation(anyString(), any(), any())).thenAnswer(inv -> {
             explanationInTx.set(TransactionSynchronizationManager.isActualTransactionActive());
             return new MatchExplanationDto("Summary", List.of("Suggestion"));
         });

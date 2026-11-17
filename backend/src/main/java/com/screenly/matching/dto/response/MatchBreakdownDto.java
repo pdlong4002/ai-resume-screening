@@ -30,4 +30,7 @@ public class MatchBreakdownDto {
 
     @Schema(description = "Normalized weights applied after renormalization")
     private Map<String, Double> weightsUsed;
+
+    @Schema(description = "Evidence per matched / partially matched JD skill (key = JD skill name)")
+    private Map<String, SkillEvidenceView> evidence;
 }

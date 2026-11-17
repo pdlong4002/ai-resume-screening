@@ -153,4 +153,17 @@ public class SkillServiceImpl implements SkillService {
         List<Long> related = skillRelationRepository.findRelatedSkillIds(skillId);
         return new HashSet<>(related);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, List<String>> getAliasesBySkillIds(Collection<Long> skillIds) {
+        if (skillIds == null || skillIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, List<String>> result = new HashMap<>();
+        for (SkillAlias alias : skillAliasRepository.findBySkillIdIn(skillIds)) {
+            result.computeIfAbsent(alias.getSkillId(), k -> new ArrayList<>()).add(alias.getAlias());
+        }
+        return result;
+    }
 }

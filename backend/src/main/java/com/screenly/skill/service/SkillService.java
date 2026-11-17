@@ -5,6 +5,7 @@ import com.screenly.skill.entity.Skill;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
 
 public interface SkillService {
 
@@ -44,4 +45,7 @@ public interface SkillService {
      * @return Set các ID của các skill liên quan
      */
     Set<Long> getRelatedSkillIds(Long skillId);
+
+    /** Alias (chữ thường) của các skill, theo skillId. Chỉ đọc, không tạo skill mới. */
+    Map<Long, List<String>> getAliasesBySkillIds(Collection<Long> skillIds);
 }

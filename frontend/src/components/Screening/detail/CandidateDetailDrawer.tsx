@@ -491,6 +491,7 @@ export const CandidateDetailDrawer: React.FC<CandidateDetailDrawerProps> = ({
                   matchedSkills={selectedCandidate.matchedSkills || []}
                   partialSkills={selectedCandidate.partialSkills || []}
                   missingSkills={selectedCandidate.missingSkills || []}
+                  skillEvidence={selectedCandidate.breakdown?.evidence}
                 />
               </div>
 

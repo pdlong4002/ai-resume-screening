@@ -162,6 +162,7 @@ The frontend uses React 19, TypeScript 6, Vite 8, and Tailwind v4 (through `@tai
 These are tracked in `docs/improvements.md`.
 
 - The Redis vector store is commented out. `VectorStoreConfig` falls back to an in-memory `SimpleVectorStore`, so embeddings are lost on restart.
-- `calculateSimilarity` returns a hard-coded 0.5 or 0.7 when it cannot find a vector (F1). Do not trust semantic scores until F1 is fixed.
+- `calculateSimilarity` returns `null` ("not applicable") when it cannot find a vector. After a restart every semantic score shows "N/A" until F1b (Redis VectorStore) is done.
 - `application.yml` still has `ddl-auto: update`, but the spec wants `validate` (F8).
-- Several AI calls run inside `@Transactional` methods and hold a DB connection the whole time (P1). Do not add new LLM or embedding calls inside a transaction.
+- JD creation still calls the LLM inside a `@Transactional` method (P1b). Matching no longer does (P1a), and a test guards it. Do not add new LLM or embedding calls inside a transaction.
+- Skill evidence (`skillEvidence`, `breakdown.evidence`) is display-only. Never let it change the score without bumping `formula-version`.

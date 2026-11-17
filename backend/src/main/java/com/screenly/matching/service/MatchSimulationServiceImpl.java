@@ -1,5 +1,6 @@
 package com.screenly.matching.service;
 
+import com.screenly.matching.service.SkillImpactCalculator.Target;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -11,10 +12,8 @@ import com.screenly.common.utils.FindAuthenticatedUser;
 import com.screenly.common.utils.JsonColumns;
 import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.repository.JobDescriptionRepository;
-import com.screenly.jd.enums.SkillRequirementType;
 import com.screenly.matching.dto.ScoringInput;
 import com.screenly.matching.dto.response.MatchBreakdownDto;
-import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.matching.dto.response.ScoringResult;
 import com.screenly.matching.dto.response.SimulationResponse;
 import com.screenly.matching.dto.response.SkillImpact;
@@ -29,7 +28,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -52,6 +50,7 @@ public class MatchSimulationServiceImpl implements MatchSimulationService {
     private final ResumeRepository resumeRepository;
     private final JobDescriptionRepository jdRepository;
     private final ScoringEngine scoringEngine;
+    private final SkillImpactCalculator impactCalculator;
     private final MatchScoringInputLoader scoringInputLoader;
     private final MatchAccessPolicy accessPolicy;
     private final MatchCacheService matchCacheService;
@@ -61,9 +60,6 @@ public class MatchSimulationServiceImpl implements MatchSimulationService {
 
     /** Dữ liệu đã nạp của một match. */
     private record MatchContext(MatchResult match, Resume resume, JobDescription jd, ScoringInput baseInput) {}
-
-    /** Một skill của JD mà ứng viên chưa khớp hoàn toàn. */
-    private record Target(Skill skill, SkillRequirementType requirement) {}
 
     @Override
     public SimulationResponse simulate(Long matchId, List<String> skills) {
@@ -117,30 +113,11 @@ public class MatchSimulationServiceImpl implements MatchSimulationService {
         ScoringInput base = ctx.baseInput();
         ScoringResult baseline = scoringEngine.calculateScore(base);
 
-        Map<String, Target> targets = findTargets(base, baseline);
+        Map<String, Target> targets = impactCalculator.findTargets(base, baseline);
         List<Skill> selected = resolveRequested(requestedSkills, targets);
         List<String> claimed = readClaimedSkills(ctx.match());
 
-        Set<String> partialNames = baseline.getPartial().stream()
-                .map(PartialMatch::getJd)
-                .map(MatchSimulationServiceImpl::key)
-                .collect(Collectors.toSet());
-
-        List<SkillImpact> impacts = new ArrayList<>();
-        for (Target target : targets.values()) {
-            int score = scoringEngine.calculateScore(
-                    scoringEngine.withAdditionalSkills(base, List.of(target.skill()))).getScore();
-            String name = target.skill().getCanonicalName();
-            impacts.add(SkillImpact.builder()
-                    .skill(name)
-                    .requirement(target.requirement().name())
-                    .currentStatus(partialNames.contains(key(name)) ? "PARTIAL" : "MISSING")
-                    .gain(score - baseline.getScore())
-                    .build());
-        }
-        impacts.sort(Comparator.comparing(SkillImpact::getGain, Comparator.reverseOrder())
-                .thenComparing(i -> SkillRequirementType.REQUIRED.name().equals(i.getRequirement()) ? 0 : 1)
-                .thenComparing(SkillImpact::getSkill, String.CASE_INSENSITIVE_ORDER));
+        List<SkillImpact> impacts = impactCalculator.computeImpacts(base, baseline);
 
         ScoringResult simulated = selected.isEmpty()
                 ? baseline
@@ -158,30 +135,6 @@ public class MatchSimulationServiceImpl implements MatchSimulationService {
                 .skillImpacts(markClaimed(impacts, claimed))
                 .claimedSkills(claimed)
                 .build();
-    }
-
-    /** Các skill của JD (bắt buộc trước, ưu tiên sau) mà ứng viên chưa khớp hoàn toàn. */
-    private static Map<String, Target> findTargets(ScoringInput base, ScoringResult baseline) {
-        Set<String> matched = baseline.getMatched().stream()
-                .map(MatchSimulationServiceImpl::key)
-                .collect(Collectors.toSet());
-        Map<String, Target> targets = new LinkedHashMap<>();
-        addTargets(targets, base.getJdRequiredSkills(), SkillRequirementType.REQUIRED, matched);
-        addTargets(targets, base.getJdPreferredSkills(), SkillRequirementType.PREFERRED, matched);
-        return targets;
-    }
-
-    private static void addTargets(Map<String, Target> targets, List<Skill> skills,
-                                   SkillRequirementType type, Set<String> matched) {
-        if (skills == null) {
-            return;
-        }
-        for (Skill skill : skills) {
-            String k = key(skill.getCanonicalName());
-            if (!matched.contains(k)) {
-                targets.putIfAbsent(k, new Target(skill, type));
-            }
-        }
     }
 
     private static List<Skill> resolveRequested(List<String> requested, Map<String, Target> targets) {

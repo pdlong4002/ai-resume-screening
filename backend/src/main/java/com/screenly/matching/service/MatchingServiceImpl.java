@@ -15,6 +15,8 @@ import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 import com.screenly.matching.config.MatchingProperties;
 import com.screenly.matching.dto.ScoringInput;
+import com.screenly.matching.dto.response.SkillEvidenceView;
+import com.screenly.matching.dto.ExplanationContext;
 import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchBreakdownDto;
 import com.screenly.matching.dto.response.MatchResponse;
@@ -58,6 +60,8 @@ public class MatchingServiceImpl implements MatchingService {
     private final MatchCacheService matchCacheService;
     private final MatchAccessPolicy accessPolicy;
     private final MatchScoringInputLoader scoringInputLoader;
+    private final SkillEvidenceResolver evidenceResolver;
+    private final SkillImpactCalculator impactCalculator;
     private final AuditLogService auditLogService;
 
     /*
@@ -130,7 +134,12 @@ public class MatchingServiceImpl implements MatchingService {
         ScoringResult scoringResult = scoringEngine.calculateScore(input);
 
         // 8. Generate transparent, anti-hallucination explanation via LLM with guardrail protection
-        MatchExplanationDto explanation = matchExplanationService.generateExplanation(jd.getTitle(), scoringResult);
+        // N9/A7: bằng chứng skill (chỉ hiển thị, không đổi điểm) + thứ tự ưu tiên skill còn thiếu cho lời giải thích
+        Map<String, SkillEvidenceView> evidence = evidenceResolver.resolve(input, scoringResult);
+        ExplanationContext explanationContext = new ExplanationContext(
+                evidence, impactCalculator.computeImpacts(input, scoringResult));
+        MatchExplanationDto explanation = matchExplanationService.generateExplanation(
+                jd.getTitle(), scoringResult, explanationContext);
 
         // 9. Persist MatchResult entity
         MatchBreakdownDto breakdownDto = MatchBreakdownDto.builder()
@@ -139,6 +148,7 @@ public class MatchingServiceImpl implements MatchingService {
                 .partial(scoringResult.getPartial())
                 .missing(scoringResult.getMissing())
                 .weightsUsed(scoringResult.getWeightsUsed())
+                .evidence(evidence)
                 .build();
 
         String breakdownJson;
@@ -310,6 +320,7 @@ public class MatchingServiceImpl implements MatchingService {
                 .partialSkills(breakdown != null && breakdown.getPartial() != null ? breakdown.getPartial() : Collections.emptyList())
                 .missingSkills(breakdown != null && breakdown.getMissing() != null ? breakdown.getMissing() : Collections.emptyList())
                 .weightsUsed(breakdown != null && breakdown.getWeightsUsed() != null ? breakdown.getWeightsUsed() : Collections.emptyMap())
+                .skillEvidence(breakdown != null && breakdown.getEvidence() != null ? breakdown.getEvidence() : Collections.emptyMap())
                 .claimedSkills(readClaimedSkills(match))
                 .scoreWithClaims(match.getClaimedScore())
                 .formulaVersion(match.getFormulaVersion())

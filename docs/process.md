@@ -39,6 +39,7 @@ _Không có._
 - [x] **G33 + G34 + G35** (P4 + F5: phân trang SQL, talent pool), 2026-11-16
 - [x] **G40** (A6a fuzzy skill), **G44** (A8a chất lượng text), **G36 + G37** (F7 audit log), 2026-11-16
 - [x] **G47 + G48** (P7: tách ScreeningDetailPage, React Query polling, memo), 2026-11-16
+- [x] **G19 + G20 + G21 + G24** (N9 bằng chứng skill, A7 lời giải thích dựa trên bằng chứng), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -56,6 +57,33 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G19 + G20 + G21 + G24 (bằng chứng cho từng skill, giải thích dựa trên bằng chứng)
+
+- Thời gian: ước lượng ~180 phút / thực tế ~25 phút (bị ngắt giữa chừng vì hết quota, sau đó làm tiếp từ bước commit frontend).
+- Branch: `feat/skill-evidence` (tạo từ `main` sau khi merge PR #2).
+- **G19 (N9a):**
+  - Prompt parse CV yêu cầu thêm `skillEvidence` cho mỗi skill: đoạn trích **nguyên văn** (tối đa 160 ký tự) và nguồn (WORK, PROJECT, SKILLS hoặc OTHER).
+  - `SkillEvidenceVerifier` chỉ giữ đoạn trích thật sự có trong text CV. Trước khi so khớp, cả hai bên được chuẩn hóa khoảng trắng, hoa/thường, Unicode, dấu nháy cong và gạch ngang. Đoạn bị diễn đạt lại hoặc bịa đều bị loại. Giới hạn 2 đoạn mỗi skill và 80 đoạn mỗi CV.
+  - `ResumeStructuredData` có thêm trường `skillEvidence`, kèm một constructor cũ (9 tham số) để code và test hiện có không phải sửa.
+- **G20 (N9b):**
+  - `SkillEvidenceResolver` gán độ mạnh `WORK > PROJECT > LISTED` cho từng skill khớp hoàn toàn và khớp một phần. Với khớp một phần, bằng chứng lấy từ skill liên quan mà ứng viên có.
+  - Tên skill được so khớp qua tên chuẩn, alias và fuzzy, chỉ đọc. Thêm `SkillService.getAliasesBySkillIds`.
+  - Kết quả lưu vào `breakdown.evidence` và trả về qua `MatchResponse.skillEvidence`. **Không đổi điểm.**
+- **G24 (A7):**
+  - Tách `SkillImpactCalculator`, dùng chung cho What-If Simulator và lời giải thích AI.
+  - Prompt giải thích nhận thêm bằng chứng (đặt trong khối dữ liệu không tin cậy, vì đoạn trích lấy từ CV) và danh sách skill còn thiếu xếp theo mức ảnh hưởng tới điểm, cố ý không kèm số điểm.
+  - System prompt có thêm quy tắc: chỉ nói skill "đã dùng trong công việc/dự án" khi độ mạnh xác nhận điều đó; với skill LISTED thì gợi ý viết thêm một dòng CV cụ thể; ưu tiên gợi ý cho các skill có ảnh hưởng lớn nhất.
+- **G21 (N9c):**
+  - Chip skill ở cột Khớp có biểu tượng độ mạnh (💼 công việc, 🧩 dự án, 📋 chỉ liệt kê). Bấm vào chip thì mở ô hiện đoạn trích nguyên văn từ CV, kèm chú thích.
+  - Dùng ở cả trang Match Result lẫn modal ứng viên của recruiter. Match cũ chưa có bằng chứng vẫn hiển thị như trước.
+- Kiểm tra:
+  - `./mvnw clean test` cho **202 test, 0 lỗi**, cộng 1 test tích hợp mới trong `MatchingServiceTest` (bằng chứng được lưu và đọc lại).
+  - Test mới: 4 `SkillEvidenceVerifierTest` (giữ đoạn đúng nguyên văn, loại đoạn diễn đạt lại hoặc bịa, giới hạn, nguồn lạ), 2 `SkillEvidenceResolverTest` (WORK/PROJECT/LISTED, alias, khớp một phần), 1 `MatchExplanationServiceTest` (prompt có thứ tự ưu tiên, đoạn trích nằm trong khối không tin cậy, không có số điểm).
+  - `npm run build` OK, lint vẫn 22 warning như trước.
+  - ⚠️ Chưa chạy với Gemini thật, nên chưa đo được tỉ lệ đoạn trích LLM trả về qua được bước kiểm tra. Chưa click thử giao diện.
+- Commit: `4d35938` (backend G19/G20/G24), `78679ff` (frontend G21).
+- Lưu ý: CV đã parse trước đây chưa có `skillEvidence`. Với những CV đó, độ mạnh dựa vào `technologies` và không có đoạn trích; upload lại CV thì sẽ có.
 
 ### 2026-11-16: G47 + G48 (tách ScreeningDetailPage, React Query, memo)
 

@@ -5,6 +5,17 @@ export interface ScoreBreakdown {
   education?: number | null;
 }
 
+/** Độ mạnh bằng chứng của một skill khớp (N9): WORK > PROJECT > LISTED. Chỉ hiển thị, không đổi điểm. */
+export type EvidenceStrength = 'WORK' | 'PROJECT' | 'LISTED';
+
+export interface SkillEvidenceView {
+  strength: EvidenceStrength;
+  /** Đoạn trích nguyên văn từ CV (đã được kiểm tra là có thật trong CV) */
+  quotes?: string[];
+  /** Với khớp một phần: skill liên quan mà ứng viên có */
+  via?: string | null;
+}
+
 /** Khớp một phần: JD cần `jd`, ứng viên có skill liên quan `candidateHas`. Tên field khớp với backend (F16). */
 export interface PartialMatch {
   jd: string;
@@ -29,6 +40,8 @@ export interface MatchResponse {
   partialSkills: PartialMatch[];
   missingSkills: string[];
   weightsUsed?: Record<string, number>;
+  /** Bằng chứng từ CV cho từng skill khớp (key = tên skill trong JD) */
+  skillEvidence?: Record<string, SkillEvidenceView>;
   /** Skill ứng viên tự xác nhận; không làm đổi điểm chính thức */
   claimedSkills?: string[];
   /** Điểm nếu tính skill tự xác nhận; null khi chưa xác nhận skill nào */

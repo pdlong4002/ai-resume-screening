@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.client.LlmClient;
 import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.ai.prompt.PromptTemplates;
+import com.screenly.ai.service.SkillEvidenceVerifier;
 import com.screenly.ai.service.StructuredDataValidator;
 import com.screenly.ai.service.VectorStoreService;
 import com.screenly.resume.entity.Resume;
@@ -102,6 +103,8 @@ public class ResumeAsyncListener {
 
             // 4. Validate và chuẩn hóa schema dữ liệu
             ResumeStructuredData sanitized = structuredDataValidator.validateAndSanitize(rawExtracted);
+            // G19: chỉ giữ đoạn trích bằng chứng THẬT SỰ có trong text CV (loại đoạn LLM bịa / sửa)
+            sanitized = sanitized.withSkillEvidence(SkillEvidenceVerifier.verify(sanitized.skillEvidence(), rawText));
             String json = objectMapper.writeValueAsString(sanitized);
             resume.setParsedJson(json);
             resume.setTotalYearsExperience(sanitized.totalYearsExperience());

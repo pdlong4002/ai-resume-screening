@@ -94,7 +94,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Trước khi apply, ứng viên thấy đúng điểm và breakdown mà recruiter sẽ thấy.
   - Lúc apply thì gắn kèm match result vào `job_applications`, và recruiter xem ngay trong `JdApplicantsModal`.
   - Phụ thuộc: F4 (phân quyền match cho recruiter).
-- [ ] **N9 🔴 ⏱~150p Bằng chứng cho từng skill**
+- [x] **N9 🔴 ⏱~150p Bằng chứng cho từng skill**
   - Mỗi skill matched hoặc partial kèm 1–2 đoạn trích từ CV làm bằng chứng, có độ mạnh theo 3 mức: chỉ liệt kê < dùng trong dự án < dùng trong công việc có số năm.
   - Làm sao: lúc parse CV, LLM trả thêm `evidence` (trích nguyên văn) cho mỗi skill. Code kiểm tra đoạn trích phải thật sự nằm trong `raw_text`, không có thì bỏ.
   - Nếu muốn độ mạnh bằng chứng ảnh hưởng tới điểm Skill thì phải bump `formula-version`.
@@ -124,7 +124,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 - [ ] **A6 🟡 ⏱~60p Skill "Unmapped" làm bẩn từ điển:** `SkillServiceImpl.normalizeSkill` tự tạo skill mới cho mọi tên chưa biết, nên lỗi chính tả như `Postgress` thành một skill riêng và không bao giờ khớp với PostgreSQL. Cách sửa:
   - Trước khi tạo mới, thử fuzzy match (khoảng cách chỉnh sửa ≤ 2 sau khi chuẩn hóa) hoặc so embedding với các skill đã có.
   - Đưa skill unmapped vào hàng chờ duyệt cho admin (N6), thay vì để nó thành skill chính thức.
-- [ ] **A7 🟡 ⏱~45p Explanation chung chung:** LLM hiện chỉ nhận danh sách tên skill, nên lời khuyên thường na ná nhau. Cách sửa: gửi kèm bằng chứng (N9), trọng số của từng skill còn thiếu và yêu cầu số năm. Guardrail vẫn giữ nguyên.
+- [x] **A7 🟡 ⏱~45p Explanation chung chung:** LLM hiện chỉ nhận danh sách tên skill, nên lời khuyên thường na ná nhau. Cách sửa: gửi kèm bằng chứng (N9), trọng số của từng skill còn thiếu và yêu cầu số năm. Guardrail vẫn giữ nguyên.
 - [ ] **A8 🟡 ⏱~60p Trích xuất PDF khó** (bố cục 2 cột, PDF scan): đánh dấu chất lượng text sau Tika (tỉ lệ ký tự lạ, độ dài quá ngắn). Text quá ngắn thì báo người dùng ngay thay vì để LLM đoán. Tùy chọn: dùng Gemini đọc thẳng PDF (multimodal) làm phương án dự phòng.
 - [ ] **A9 🟢 ⏱~45p Đo chi phí và độ trễ:** dùng Micrometer đếm token, độ trễ và số lần retry cho mỗi loại lời gọi AI, xem qua `/actuator/metrics`.
 
@@ -219,12 +219,12 @@ Cách dùng:
 | [x] | G16 | **N1b** migration lưu override + `PATCH /matches/{id}/claim-skill` | 40 | G15 |
 | [x] | G17 | **N1c** FE widget simulator (tick skill, hiện điểm cộng thêm, sắp theo mức tăng điểm) | 45 | G15 |
 | [x] | G18 | **N1d** FE nút "Tôi có kỹ năng này" + animation điểm + i18n | 25 | G16 |
-| [ ] | G19 | **N9a** schema parse thêm `evidence`, prompt, kiểm tra đoạn trích có nằm trong `raw_text` | 45 | G09 |
-| [ ] | G20 | **N9b** độ mạnh bằng chứng (liệt kê / dự án / công việc), lưu vào breakdown | 45 | G19 |
-| [ ] | G21 | **N9c** FE hiển thị bằng chứng ở cột skill | 45 | G20 |
+| [x] | G19 | **N9a** schema parse thêm `evidence`, prompt, kiểm tra đoạn trích có nằm trong `raw_text` | 45 | G09 |
+| [x] | G20 | **N9b** độ mạnh bằng chứng (liệt kê / dự án / công việc), lưu vào breakdown | 45 | G19 |
+| [x] | G21 | **N9c** FE hiển thị bằng chứng ở cột skill | 45 | G20 |
 | [ ] | G22 | **N8a** gắn match result vào `job_applications`, API cho recruiter xem | 45 | G02 |
 | [ ] | G23 | **N8b** FE Fit Report trước khi apply + trong `JdApplicantsModal` | 45 | G22 |
-| [ ] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
+| [x] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
 | [ ] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
 | [ ] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
 | [ ] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
