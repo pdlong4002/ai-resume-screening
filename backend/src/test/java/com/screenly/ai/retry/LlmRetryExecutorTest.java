@@ -1,5 +1,6 @@
 package com.screenly.ai.retry;
 
+import com.screenly.ai.metrics.AiMetrics;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,7 @@ class LlmRetryExecutorTest {
 
     private LlmRetryProperties properties;
     private LlmRetryExecutor retryExecutor;
+    private AiMetrics metrics;
 
     @BeforeEach
     void setUp() {
@@ -27,7 +29,8 @@ class LlmRetryExecutorTest {
         properties.setMaxDelayMs(50);
         properties.setJitter(false);
 
-        retryExecutor = new LlmRetryExecutor(properties);
+        metrics = AiMetrics.inMemory();
+        retryExecutor = new LlmRetryExecutor(properties, metrics);
     }
 
     @Test
@@ -149,5 +152,32 @@ class LlmRetryExecutorTest {
         assertEquals(2000, retryExecutor.computeDelay(2));
         assertEquals(4000, retryExecutor.computeDelay(3));
         assertEquals(5000, retryExecutor.computeDelay(4), "Must be capped at maxDelayMs");
+    }
+
+    // ===== A9 (G46): metrics =====
+
+    @Test
+    void metrics_RecordRetriesAndOneTimedCallPerOperation() {
+        AtomicInteger callCount = new AtomicInteger(0);
+        retryExecutor.executeWithRetry(() -> {
+            if (callCount.incrementAndGet() < 3) {
+                throw new WebClientResponseException(HttpStatus.TOO_MANY_REQUESTS.value(), "429", null, null, null);
+            }
+            return "OK";
+        }, "extractJson:Test");
+
+        assertEquals(2.0, metrics.registry().get(AiMetrics.RETRIES).tag("operation", "extractJson:Test").counter().count());
+        assertEquals(1L, metrics.registry().get(AiMetrics.CALL)
+                .tag("operation", "extractJson:Test").tag("outcome", "success").timer().count());
+    }
+
+    @Test
+    void metrics_FailedCallIsTimedAsFailure() {
+        assertThrows(AppException.class, () -> retryExecutor.executeWithRetry(() -> {
+            throw new IllegalArgumentException("bad input");
+        }, "generate"));
+
+        assertEquals(1L, metrics.registry().get(AiMetrics.CALL)
+                .tag("operation", "generate").tag("outcome", "failure").timer().count());
     }
 }

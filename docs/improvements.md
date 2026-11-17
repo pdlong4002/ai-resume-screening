@@ -135,7 +135,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
   - Đưa skill unmapped vào hàng chờ duyệt cho admin (N6), thay vì để nó thành skill chính thức.
 - [x] **A7 🟡 ⏱~45p Explanation chung chung:** LLM hiện chỉ nhận danh sách tên skill, nên lời khuyên thường na ná nhau. Cách sửa: gửi kèm bằng chứng (N9), trọng số của từng skill còn thiếu và yêu cầu số năm. Guardrail vẫn giữ nguyên.
 - [ ] **A8 🟡 ⏱~60p Trích xuất PDF khó** (bố cục 2 cột, PDF scan): đánh dấu chất lượng text sau Tika (tỉ lệ ký tự lạ, độ dài quá ngắn). Text quá ngắn thì báo người dùng ngay thay vì để LLM đoán. Tùy chọn: dùng Gemini đọc thẳng PDF (multimodal) làm phương án dự phòng.
-- [ ] **A9 🟢 ⏱~45p Đo chi phí và độ trễ:** dùng Micrometer đếm token, độ trễ và số lần retry cho mỗi loại lời gọi AI, xem qua `/actuator/metrics`.
+- [x] **A9 🟢 ⏱~45p Đo chi phí và độ trễ:** dùng Micrometer đếm token, độ trễ và số lần retry cho mỗi loại lời gọi AI, xem qua `/actuator/metrics`.
 
 ## 2c. Trợ lý AI RAG (C*), thiết kế ở mục 16 của spec
 
@@ -263,7 +263,7 @@ Cách dùng:
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G92 | **N13** nút + modal tải nhiều CV trong Kho ứng viên | 35 | |
 | [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
-| [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
+| [x] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
 | [x] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
 | [x] | G48 | **P7b** `refetchInterval` + memo cho `ScreeningDetailPage` | 45 | G47 |
 

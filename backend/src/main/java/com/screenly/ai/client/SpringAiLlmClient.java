@@ -3,11 +3,15 @@ package com.screenly.ai.client;
 import com.fasterxml.jackson.core.JsonLocation;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.screenly.ai.metrics.AiMetrics;
 import com.screenly.ai.retry.LlmRetryExecutor;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
@@ -37,6 +41,7 @@ public class SpringAiLlmClient implements LlmClient {
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper;
     private final LlmRetryExecutor retryExecutor;
+    private final AiMetrics metrics;
     private final StructuredOutputMode structuredOutputMode;
     private final int jsonRepairAttempts;
     /** A3: temperature cho bước bóc tách CV/JD (0 = ổn định, cùng input ra cùng output). */
@@ -47,6 +52,7 @@ public class SpringAiLlmClient implements LlmClient {
     public SpringAiLlmClient(ChatClient.Builder chatClientBuilder,
                              ObjectMapper objectMapper,
                              LlmRetryExecutor retryExecutor,
+                             AiMetrics metrics,
                              @Value("${screenly.ai.structured-output:json_schema}") String structuredOutput,
                              @Value("${screenly.ai.json-repair-attempts:1}") int jsonRepairAttempts,
                              @Value("${screenly.ai.temperature.extraction:0.0}") double extractionTemperature,
@@ -54,6 +60,7 @@ public class SpringAiLlmClient implements LlmClient {
         this.chatClient = chatClientBuilder.build();
         this.objectMapper = objectMapper;
         this.retryExecutor = retryExecutor;
+        this.metrics = metrics;
         this.structuredOutputMode = StructuredOutputMode.valueOf(structuredOutput.trim().toUpperCase(Locale.ROOT));
         this.jsonRepairAttempts = Math.max(0, jsonRepairAttempts);
         this.extractionTemperature = extractionTemperature;
@@ -64,11 +71,11 @@ public class SpringAiLlmClient implements LlmClient {
     public String generate(String systemPrompt, String userContent) {
         return retryExecutor.executeWithRetry(() -> {
             try {
-                return chatClient.prompt()
+                return contentAndRecordTokens(chatClient.prompt()
                         .system(systemPrompt)
                         .user(userContent)
                         .call()
-                        .content();
+                        .chatResponse(), "generate");
             } catch (Exception e) {
                 log.warn("LLM generate attempt failed: {}", e.getClass().getSimpleName());
                 if (e instanceof RuntimeException re) {
@@ -98,7 +105,7 @@ public class SpringAiLlmClient implements LlmClient {
         // Lỗi mạng / 429 / 5xx: retryExecutor lo. JSON sai: extractJsonWithRepair hỏi lại kèm thông báo lỗi.
         return extractJsonWithRepair(basePrompt, responseType,
                 userPrompt -> retryExecutor.executeWithRetry(
-                        () -> callModel(systemPrompt, userPrompt, converter, temperature), operation));
+                        () -> callModel(systemPrompt, userPrompt, converter, temperature, operation), operation));
     }
 
     /**
@@ -128,13 +135,26 @@ public class SpringAiLlmClient implements LlmClient {
     }
 
     private String callModel(String systemPrompt, String userPrompt, BeanOutputConverter<?> converter,
-                             double temperature) {
-        return chatClient.prompt()
+                             double temperature, String operation) {
+        return contentAndRecordTokens(chatClient.prompt()
                 .system(systemPrompt)
                 .user(userPrompt)
                 .options(callOptions(converter, temperature))
                 .call()
-                .content();
+                .chatResponse(), operation);
+    }
+
+    /** Lấy text trả về và ghi số token Gemini báo về (A9). Mỗi lần gọi (kể cả lần sửa JSON) đều tốn token. */
+    private String contentAndRecordTokens(ChatResponse response, String operation) {
+        if (response == null) {
+            return null;
+        }
+        if (response.getMetadata() != null && response.getMetadata().getUsage() != null) {
+            Usage usage = response.getMetadata().getUsage();
+            metrics.recordTokens(operation, usage.getPromptTokens(), usage.getCompletionTokens());
+        }
+        Generation result = response.getResult();
+        return result != null && result.getOutput() != null ? result.getOutput().getText() : null;
     }
 
     /** Option theo từng lời gọi: temperature (A3) + cách ép JSON (A4). Model lấy từ cấu hình mặc định. */

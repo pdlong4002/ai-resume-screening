@@ -1,5 +1,6 @@
 package com.screenly.ai.embedding;
 
+import com.screenly.ai.metrics.AiMetrics;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.Embedding;
@@ -92,5 +93,18 @@ class QueryCachingEmbeddingModelTest {
         }
 
         assertThat(model.calls.get() - afterIndexing).isEqualTo(1);
+    }
+
+    @Test
+    void metrics_CountHitsAndMisses() {
+        AiMetrics metrics = AiMetrics.inMemory();
+        QueryCachingEmbeddingModel cached = new QueryCachingEmbeddingModel(new CountingModel(), null, 10, metrics);
+
+        cached.embed("jd");
+        cached.embed("jd");
+        cached.embed("jd");
+
+        assertThat(metrics.registry().get(AiMetrics.EMBEDDING_QUERY).tag("result", "miss").counter().count()).isEqualTo(1.0);
+        assertThat(metrics.registry().get(AiMetrics.EMBEDDING_QUERY).tag("result", "hit").counter().count()).isEqualTo(2.0);
     }
 }

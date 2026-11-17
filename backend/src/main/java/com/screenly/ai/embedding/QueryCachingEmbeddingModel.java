@@ -1,5 +1,6 @@
 package com.screenly.ai.embedding;
 
+import com.screenly.ai.metrics.AiMetrics;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.embedding.EmbeddingRequest;
@@ -28,12 +29,19 @@ public class QueryCachingEmbeddingModel implements EmbeddingModel {
     private final EmbeddingModel delegate;
     private final Integer dimensions;
     private final Map<String, float[]> cache;
+    /** A9: đếm hit/miss của cache; null = không đo (test). */
+    private final AiMetrics metrics;
 
     /**
      * @param dimensions số chiều ghim cố định, hoặc {@code null} để dùng của model thật
      * @param maxEntries số vector truy vấn tối đa giữ trong cache (0 = tắt cache)
      */
     public QueryCachingEmbeddingModel(EmbeddingModel delegate, Integer dimensions, int maxEntries) {
+        this(delegate, dimensions, maxEntries, null);
+    }
+
+    public QueryCachingEmbeddingModel(EmbeddingModel delegate, Integer dimensions, int maxEntries, AiMetrics metrics) {
+        this.metrics = metrics;
         this.delegate = delegate;
         this.dimensions = dimensions;
         this.cache = new LinkedHashMap<>(16, 0.75f, true) {
@@ -50,9 +58,11 @@ public class QueryCachingEmbeddingModel implements EmbeddingModel {
         synchronized (cache) {
             float[] hit = cache.get(key);
             if (hit != null) {
+                record(true);
                 return hit.clone();
             }
         }
+        record(false);
         // Gọi API ngoài khóa: hai luồng cùng miss thì embed 2 lần, chấp nhận được (không chặn các truy vấn khác)
         float[] vector = delegate.embed(text);
         synchronized (cache) {
@@ -74,6 +84,12 @@ public class QueryCachingEmbeddingModel implements EmbeddingModel {
     @Override
     public int dimensions() {
         return dimensions != null ? dimensions : delegate.dimensions();
+    }
+
+    private void record(boolean hit) {
+        if (metrics != null) {
+            metrics.recordEmbeddingQuery(hit);
+        }
     }
 
     int cacheSize() {
