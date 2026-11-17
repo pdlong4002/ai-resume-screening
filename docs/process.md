@@ -29,8 +29,9 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 ## Đang làm
 
 - **Lô `feat/vector-blind-history` đã xong và đã push** (G03, G05, G25–G28, G91). Còn chờ bạn mở PR (link bên dưới).
-- **Lô `feat/redis-cache-reindex`** (tách từ `feat/vector-blind-history`, G90 + G07 + G08) đã xong, **chưa push**.
-- ⚠️ **Có 2 file `.env`:** backend chạy trong `backend/` nên đọc **`backend/.env`**, không phải `.env` ở gốc. `backend/.env` vẫn có `EMBEDDING_MODEL=text-embedding-004` và `LLM_API_KEY` khác với file gốc. Key trong `backend/.env` đang hết quota Gemini (429). Cần bạn chọn giữ file nào.
+- **Lô `feat/redis-cache-reindex`** (tách từ `feat/vector-blind-history`, G90 + G07 + G08) đã xong và đã push. Mở PR sau 2 PR ở dưới: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/redis-cache-reindex?expand=1
+- **`.env`:** backend giờ chỉ đọc `.env` ở thư mục gốc (chạy từ `backend/` hay từ gốc đều được). `backend/.env` cũ đã đổi tên thành `backend/.env.old` (git ignore, key trong đó hết quota). **Restart backend đang chạy ở 8080** để nó đọc cấu hình mới.
+- Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`.
 - **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
   - Trước khi chạy: sửa `.env` thành `EMBEDDING_MODEL=gemini-embedding-001` (`text-embedding-004` đã bị Google gỡ).
   - Checklist:

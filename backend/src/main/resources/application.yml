@@ -7,7 +7,11 @@ spring:
   application:
     name: screenly-backend
   config:
-    import: optional:file:.env[.properties]
+    # Chỉ dùng MỘT file .env ở thư mục gốc repo. Chạy từ backend/ thì nó là ../.env, chạy từ gốc thì là .env.
+    # (Trước đây chạy từ backend/ sẽ đọc backend/.env, dễ lệch với file gốc.)
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
 
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:screenly_db}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&createDatabaseIfNotExist=true
