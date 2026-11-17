@@ -26,11 +26,11 @@ public class SpringAiLlmClient implements LlmClient {
     /**
      * Cách ép LLM trả JSON (A4), cấu hình qua {@code screenly.ai.structured-output}:
      * <ul>
-     *   <li>{@code prompt} (mặc định): chỉ dẫn format JSON trong prompt, như trước đây.</li>
+     *   <li>{@code prompt}: chỉ dẫn format JSON trong prompt, như trước đây.</li>
      *   <li>{@code json_object}: thêm {@code response_format: json_object} (JSON mode của provider).</li>
-     *   <li>{@code json_schema}: thêm {@code response_format: json_schema} sinh từ class kết quả.</li>
+     *   <li>{@code json_schema} (mặc định từ G03): thêm {@code response_format: json_schema} sinh từ class kết quả.</li>
      * </ul>
-     * Chỉ bật json_object / json_schema sau khi đã thử với Gemini thật (G03).
+     * json_schema đã thử với Gemini 2.5 Flash (G03); json_object không giữ đúng kiểu field nên không dùng.
      */
     enum StructuredOutputMode { PROMPT, JSON_OBJECT, JSON_SCHEMA }
 
@@ -39,17 +39,25 @@ public class SpringAiLlmClient implements LlmClient {
     private final LlmRetryExecutor retryExecutor;
     private final StructuredOutputMode structuredOutputMode;
     private final int jsonRepairAttempts;
+    /** A3: temperature cho bước bóc tách CV/JD (0 = ổn định, cùng input ra cùng output). */
+    private final double extractionTemperature;
+    /** A3: temperature cho bước viết lời giải thích (cho phép lời văn tự nhiên hơn). */
+    private final double explanationTemperature;
 
     public SpringAiLlmClient(ChatClient.Builder chatClientBuilder,
                              ObjectMapper objectMapper,
                              LlmRetryExecutor retryExecutor,
-                             @Value("${screenly.ai.structured-output:prompt}") String structuredOutput,
-                             @Value("${screenly.ai.json-repair-attempts:1}") int jsonRepairAttempts) {
+                             @Value("${screenly.ai.structured-output:json_schema}") String structuredOutput,
+                             @Value("${screenly.ai.json-repair-attempts:1}") int jsonRepairAttempts,
+                             @Value("${screenly.ai.temperature.extraction:0.0}") double extractionTemperature,
+                             @Value("${screenly.ai.temperature.explanation:0.3}") double explanationTemperature) {
         this.chatClient = chatClientBuilder.build();
         this.objectMapper = objectMapper;
         this.retryExecutor = retryExecutor;
         this.structuredOutputMode = StructuredOutputMode.valueOf(structuredOutput.trim().toUpperCase(Locale.ROOT));
         this.jsonRepairAttempts = Math.max(0, jsonRepairAttempts);
+        this.extractionTemperature = extractionTemperature;
+        this.explanationTemperature = explanationTemperature;
     }
 
     @Override
@@ -73,14 +81,24 @@ public class SpringAiLlmClient implements LlmClient {
 
     @Override
     public <T> T extractJson(String systemPrompt, String userContent, Class<T> responseType) {
+        return callJson(systemPrompt, userContent, responseType, extractionTemperature, "extractJson:");
+    }
+
+    @Override
+    public <T> T explainJson(String systemPrompt, String userContent, Class<T> responseType) {
+        return callJson(systemPrompt, userContent, responseType, explanationTemperature, "explainJson:");
+    }
+
+    private <T> T callJson(String systemPrompt, String userContent, Class<T> responseType,
+                           double temperature, String operationPrefix) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(responseType);
         String basePrompt = userContent + "\n\n" + converter.getFormat();
-        String operation = "extractJson:" + responseType.getSimpleName();
+        String operation = operationPrefix + responseType.getSimpleName();
 
         // Lỗi mạng / 429 / 5xx: retryExecutor lo. JSON sai: extractJsonWithRepair hỏi lại kèm thông báo lỗi.
         return extractJsonWithRepair(basePrompt, responseType,
                 userPrompt -> retryExecutor.executeWithRetry(
-                        () -> callModel(systemPrompt, userPrompt, converter), operation));
+                        () -> callModel(systemPrompt, userPrompt, converter, temperature), operation));
     }
 
     /**
@@ -109,24 +127,25 @@ public class SpringAiLlmClient implements LlmClient {
         }
     }
 
-    private String callModel(String systemPrompt, String userPrompt, BeanOutputConverter<?> converter) {
-        ChatClient.ChatClientRequestSpec request = chatClient.prompt()
+    private String callModel(String systemPrompt, String userPrompt, BeanOutputConverter<?> converter,
+                             double temperature) {
+        return chatClient.prompt()
                 .system(systemPrompt)
-                .user(userPrompt);
-        OpenAiChatOptions.Builder options = structuredOutputOptions(converter);
-        if (options != null) {
-            request = request.options(options);
-        }
-        return request.call().content();
+                .user(userPrompt)
+                .options(callOptions(converter, temperature))
+                .call()
+                .content();
     }
 
-    private OpenAiChatOptions.Builder structuredOutputOptions(BeanOutputConverter<?> converter) {
+    /** Option theo từng lời gọi: temperature (A3) + cách ép JSON (A4). Model lấy từ cấu hình mặc định. */
+    private OpenAiChatOptions.Builder callOptions(BeanOutputConverter<?> converter, double temperature) {
+        OpenAiChatOptions.Builder options = OpenAiChatOptions.builder().temperature(temperature);
         return switch (structuredOutputMode) {
-            case PROMPT -> null;
-            case JSON_OBJECT -> OpenAiChatOptions.builder().responseFormat(OpenAiChatModel.ResponseFormat.builder()
+            case PROMPT -> options;
+            case JSON_OBJECT -> options.responseFormat(OpenAiChatModel.ResponseFormat.builder()
                     .type(OpenAiChatModel.ResponseFormat.Type.JSON_OBJECT)
                     .build());
-            case JSON_SCHEMA -> OpenAiChatOptions.builder().responseFormat(OpenAiChatModel.ResponseFormat.builder()
+            case JSON_SCHEMA -> options.responseFormat(OpenAiChatModel.ResponseFormat.builder()
                     .type(OpenAiChatModel.ResponseFormat.Type.JSON_SCHEMA)
                     .jsonSchema(converter.getJsonSchema())
                     .build());

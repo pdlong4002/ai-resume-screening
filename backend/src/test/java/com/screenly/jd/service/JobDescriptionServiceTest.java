@@ -1,5 +1,14 @@
 package com.screenly.jd.service;
 
+import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.enums.ResumeStatus;
+import com.screenly.resume.entity.Resume;
+import com.screenly.jd.repository.JobApplicationRepository;
+import com.screenly.jd.dto.response.JobApplicationResponse;
+import com.screenly.jd.dto.request.JdApplyRequest;
+import com.screenly.jd.event.JobApplicationSubmittedEvent;
+import org.springframework.test.context.event.RecordApplicationEvents;
+import org.springframework.test.context.event.ApplicationEvents;
 import com.screenly.ai.client.LlmClient;
 import com.screenly.ai.dto.JdStructuredData;
 import com.screenly.auth.entity.User;
@@ -33,6 +42,7 @@ import com.screenly.jd.repository.JdSkillRepository;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@RecordApplicationEvents
 public class JobDescriptionServiceTest {
 
     @Autowired
@@ -193,5 +203,37 @@ public class JobDescriptionServiceTest {
         AppException ex = assertThrows(AppException.class, () -> jdService.getJobDescription(privateJd.getId()));
         assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
         assertTrue(jdService.getExploreJobs(null).stream().noneMatch(j -> j.getId().equals(privateJd.getId())));
+    }
+
+    // ===== N8 (G22): nộp hồ sơ phát event để module matching tạo Fit Report =====
+
+    @Autowired
+    private ApplicationEvents applicationEvents;
+
+    @Autowired
+    private ResumeRepository resumeRepository;
+
+    @Autowired
+    private JobApplicationRepository jobApplicationRepository;
+
+    @Test
+    void applyToJob_PublishesSubmittedEvent_ForFitReport() {
+        JobDescription posted = saveJd(recruiter.getId(), "Fit Job", JdStatus.OPEN);
+        User candidate = saveUserAndLogin("fit_candidate@example.com", Role.CANDIDATE);
+        Resume resume = resumeRepository.save(Resume.builder()
+                .ownerId(candidate.getId()).originalFilename("cv.pdf").storageKey("fit-cv")
+                .contentType("application/pdf").sizeBytes(1L).status(ResumeStatus.READY).build());
+
+        JdApplyRequest request = new JdApplyRequest();
+        request.setResumeId(resume.getId());
+        JobApplicationResponse application = jdService.applyToJob(posted.getId(), request);
+
+        assertEquals(1, applicationEvents.stream(JobApplicationSubmittedEvent.class)
+                .filter(e -> e.applicationId().equals(application.getId())
+                        && e.resumeId().equals(resume.getId())
+                        && e.jdId().equals(posted.getId()))
+                .count());
+        jobApplicationRepository.deleteAll();
+        resumeRepository.deleteAll();
     }
 }

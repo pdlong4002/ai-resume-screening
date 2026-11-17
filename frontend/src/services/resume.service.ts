@@ -7,10 +7,14 @@ export const resumeService = {
   /**
    * Upload resume file (PDF or DOCX <= 5MB)
    * Endpoint: POST /api/resumes
+   * previousResumeId (N10): bản CV cũ mà file này là bản mới; hệ thống tự match lại các JD bản cũ đã match.
    */
-  uploadResume: async (file: File): Promise<ResumeUploadResponse> => {
+  uploadResume: async (file: File, previousResumeId?: number): Promise<ResumeUploadResponse> => {
     const formData = new FormData();
     formData.append('file', file);
+    if (previousResumeId) {
+      formData.append('previousResumeId', String(previousResumeId));
+    }
 
     const response = await apiClient.post<ApiResponse<ResumeUploadResponse>>(
       API_ENDPOINTS.RESUMES.BASE,

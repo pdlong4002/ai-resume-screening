@@ -1,5 +1,9 @@
 package com.screenly.jd.controller;
 
+import java.util.stream.Collectors;
+import java.util.Map;
+import com.screenly.matching.service.FitReportService;
+import com.screenly.matching.dto.response.FitSummary;
 import com.screenly.common.dto.ApiResponse;
 import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.jd.dto.request.JdCreateRequest;
@@ -14,6 +18,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import com.screenly.jd.dto.request.JdApplyRequest;
+import com.screenly.jd.dto.request.JdStatusUpdateRequest;
+import com.screenly.jd.dto.response.JobApplicationResponse;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/jds")
@@ -22,6 +30,7 @@ import java.util.List;
 public class JobDescriptionController {
 
     private final JobDescriptionService jdService;
+    private final FitReportService fitReportService;
 
     @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping
@@ -72,33 +81,37 @@ public class JobDescriptionController {
     @Operation(summary = "Update JD hiring status (OPEN / CLOSED)")
     public ResponseEntity<ApiResponse<JdResponse>> updateJdStatus(
             @PathVariable("id") Long id,
-            @RequestBody @jakarta.validation.Valid com.screenly.jd.dto.request.JdStatusUpdateRequest request) {
+            @RequestBody @Valid JdStatusUpdateRequest request) {
         JdResponse response = jdService.updateJdStatus(id, request.getStatus());
         return ResponseEntity.ok(ApiResponse.success("Trạng thái tuyển dụng đã được cập nhật thành công", response));
     }
 
     @PostMapping("/{id}/apply")
     @Operation(summary = "Apply to a job description with candidate resume")
-    public ResponseEntity<ApiResponse<com.screenly.jd.dto.response.JobApplicationResponse>> applyToJob(
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> applyToJob(
             @PathVariable("id") Long id,
-            @RequestBody @jakarta.validation.Valid com.screenly.jd.dto.request.JdApplyRequest request) {
-        com.screenly.jd.dto.response.JobApplicationResponse response = jdService.applyToJob(id, request);
+            @RequestBody @Valid JdApplyRequest request) {
+        JobApplicationResponse response = jdService.applyToJob(id, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Hồ sơ ứng tuyển đã được gửi thành công!", response));
     }
 
     @GetMapping("/{id}/applications")
     @Operation(summary = "Get list of candidate applications for a specific JD (Recruiter/Admin)")
-    public ResponseEntity<ApiResponse<List<com.screenly.jd.dto.response.JobApplicationResponse>>> getJdApplications(
+    public ResponseEntity<ApiResponse<List<JobApplicationResponse>>> getJdApplications(
             @PathVariable("id") Long id) {
-        List<com.screenly.jd.dto.response.JobApplicationResponse> response = jdService.getJdApplications(id);
+        // jdService đã kiểm tra quyền xem danh sách; Fit Report (N8) ghép ở đây để tránh vòng phụ thuộc jd <-> matching
+        List<JobApplicationResponse> response = withFit(id, jdService.getJdApplications(id));
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     @GetMapping("/my-applications")
     @Operation(summary = "Get list of jobs applied by current candidate")
-    public ResponseEntity<ApiResponse<List<com.screenly.jd.dto.response.JobApplicationResponse>>> getMyApplications() {
-        List<com.screenly.jd.dto.response.JobApplicationResponse> response = jdService.getMyApplications();
+    public ResponseEntity<ApiResponse<List<JobApplicationResponse>>> getMyApplications() {
+        List<JobApplicationResponse> response = jdService.getMyApplications();
+        response.stream()
+                .collect(Collectors.groupingBy(JobApplicationResponse::getJdId))
+                .forEach((jdId, apps) -> withFit(jdId, apps));
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
@@ -108,5 +121,13 @@ public class JobDescriptionController {
             @PathVariable("applicationId") Long applicationId) {
         jdService.deleteJobApplication(applicationId);
         return ResponseEntity.ok(ApiResponse.success("Hồ sơ ứng tuyển đã được xóa thành công", null));
+    }
+
+    /** Gắn tóm tắt Fit Report (N8) vào từng hồ sơ ứng tuyển của cùng một JD. */
+    private List<JobApplicationResponse> withFit(Long jdId, List<JobApplicationResponse> applications) {
+        Map<Long, FitSummary> fits = fitReportService.latestByResume(jdId,
+                applications.stream().map(JobApplicationResponse::getResumeId).toList());
+        applications.forEach(app -> app.setFit(fits.get(app.getResumeId())));
+        return applications;
     }
 }

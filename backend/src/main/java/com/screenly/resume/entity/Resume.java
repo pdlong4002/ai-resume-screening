@@ -8,7 +8,8 @@ import lombok.*;
 @Entity
 @Table(name = "resumes", indexes = {
         @Index(name = "idx_resumes_owner_id", columnList = "owner_id"),
-        @Index(name = "idx_resumes_screening_id", columnList = "screening_id")
+        @Index(name = "idx_resumes_screening_id", columnList = "screening_id"),
+        @Index(name = "idx_resumes_previous_resume_id", columnList = "previous_resume_id")
 })
 @Getter
 @Setter
@@ -26,6 +27,10 @@ public class Resume extends BaseEntity {
 
     @Column(name = "screening_id")
     private Long screeningId;
+
+    /** N10: bản CV cũ hơn của cùng ứng viên (chuỗi phiên bản v1 -> v2 -> ...), null nếu là bản đầu. */
+    @Column(name = "previous_resume_id")
+    private Long previousResumeId;
 
     @Column(name = "original_filename", nullable = false, length = 255)
     private String originalFilename;

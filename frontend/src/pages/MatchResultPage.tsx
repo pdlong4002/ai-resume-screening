@@ -20,6 +20,7 @@ import {
   SkillsComparisonColumns,
   AiExplanationCard,
   WhatIfSimulator,
+  ScoreHistoryCard,
   AnimatedNumber,
 } from '../components/Match';
 import { CardSkeleton, ConfirmModal } from '../common';
@@ -302,6 +303,9 @@ export const MatchResultPage: React.FC = () => {
         onToggleClaim={handleToggleClaim}
         refreshKey={simulatorRefreshKey}
       />
+
+      {/* N10b: điểm của JD này qua các phiên bản CV */}
+      <ScoreHistoryCard resumeId={match.resumeId} jdId={match.jdId} />
 
       {/* AI Grounded Explanation Card */}
       <AiExplanationCard explanation={match.explanation} />

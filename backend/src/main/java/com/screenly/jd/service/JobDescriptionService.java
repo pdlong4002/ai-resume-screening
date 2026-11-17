@@ -4,7 +4,9 @@ import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.dto.response.JdResponse;
 import com.screenly.jd.dto.response.JdSampleResponse;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.enums.JdStatus;
@@ -46,6 +48,12 @@ public interface JobDescriptionService {
      * Xóa một JD do người dùng hiện tại tạo (kèm xóa vector trong Redis).
      */
     void deleteJobDescription(Long id);
+
+    /**
+     * N10: tiêu đề của các JD theo id (JD không còn thì bỏ qua). Không kiểm tra quyền: chỉ dùng cho JD
+     * mà người gọi đã có match hợp lệ.
+     */
+    Map<Long, String> getTitles(Collection<Long> ids);
 
     /**
      * Khám phá danh sách việc làm đang tuyển dụng (dành cho cả ứng viên và HR).

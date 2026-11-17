@@ -64,7 +64,7 @@ public class MatchExplanationServiceImpl implements MatchExplanationService {
 
         MatchExplanationDto rawDto = null;
         try {
-            rawDto = llmClient.extractJson(
+            rawDto = llmClient.explainJson(
                     PromptTemplates.MATCH_EXPLANATION_SYSTEM_PROMPT,
                     userPrompt,
                     MatchExplanationDto.class

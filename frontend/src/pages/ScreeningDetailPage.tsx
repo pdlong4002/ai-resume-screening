@@ -9,6 +9,7 @@ import {
   Loader2,
   RefreshCw,
   Eye,
+  EyeOff,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -48,6 +49,7 @@ export const ScreeningDetailPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [loadingScreening, setLoadingScreening] = useState(true);
   const [loadingItems, setLoadingItems] = useState(true);
+  const [isTogglingBlind, setIsTogglingBlind] = useState(false);
 
   // Pagination & filter state
   const [page, setPage] = useState(1);
@@ -215,6 +217,26 @@ export const ScreeningDetailPage: React.FC = () => {
       min: Math.min(...scores),
     };
   }, [items]);
+
+  // N11: bật/tắt sàng lọc ẩn danh. Backend che thông tin, nên tải lại kết quả sau khi đổi.
+  const handleToggleBlindMode = async () => {
+    if (!screening) return;
+    const enabled = !screening.blindMode;
+    setIsTogglingBlind(true);
+    try {
+      const updated = await screeningService.updateBlindMode(screeningId, enabled);
+      setScreening(updated);
+      setSelectedCandidate(null);
+      setIsResumeModalOpen(false);
+      if (enabled && sortOption === 'name_asc') setSortOption('score_desc');
+      await fetchResults();
+      toast.success(enabled ? t.blindMode.enabledToast : t.blindMode.disabledToast);
+    } catch {
+      toast.error(t.blindMode.failed);
+    } finally {
+      setIsTogglingBlind(false);
+    }
+  };
 
   // Handle Export CSV
   const handleExportCsv = async () => {
@@ -446,6 +468,31 @@ export const ScreeningDetailPage: React.FC = () => {
             <span>{t.screening.uploadBatch}</span>
           </button>
 
+          {screening && (
+            <button
+              type="button"
+              onClick={handleToggleBlindMode}
+              disabled={isTogglingBlind}
+              role="switch"
+              aria-checked={screening.blindMode}
+              title={t.blindMode.hint}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-full border transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait ${
+                screening.blindMode
+                  ? 'bg-slate-800 hover:bg-slate-900 text-white border-slate-800'
+                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
+              {isTogglingBlind ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : screening.blindMode ? (
+                <EyeOff className="w-4 h-4" />
+              ) : (
+                <Eye className="w-4 h-4" />
+              )}
+              <span>{t.blindMode.label}</span>
+            </button>
+          )}
+
           <button
             onClick={handleExportCsv}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d522e] hover:bg-[#174726] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
@@ -455,6 +502,14 @@ export const ScreeningDetailPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* N11: nhắc rằng đang ẩn danh */}
+      {screening?.blindMode && (
+        <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-2.5 text-xs text-slate-700" role="status">
+          <EyeOff className="w-4 h-4 text-slate-500 shrink-0" />
+          <span>{t.blindMode.banner}</span>
+        </div>
+      )}
 
       {/* Real-time Task Progress Alert */}
       {activeTaskId && (
@@ -549,7 +604,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
       {/* Fullscreen Parsed Resume Modal */}
       <ParsedResumeModal
-        isOpen={isResumeModalOpen}
+        isOpen={isResumeModalOpen && !selectedCandidate?.blinded}
         resume={resumeModalData}
         onClose={() => setIsResumeModalOpen(false)}
       />

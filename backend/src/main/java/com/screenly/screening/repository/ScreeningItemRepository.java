@@ -15,6 +15,11 @@ import java.util.Optional;
 @Repository
 public interface ScreeningItemRepository extends JpaRepository<ScreeningItem, Long> {
 
+    /** F19: CV có nằm trong một screening đang bật ẩn danh của recruiter này không. */
+    @Query("SELECT COUNT(i) > 0 FROM ScreeningItem i JOIN Screening s ON i.screeningId = s.id "
+            + "WHERE i.resumeId = :resumeId AND s.recruiterId = :recruiterId AND s.blindMode = true")
+    boolean existsInBlindScreeningOfRecruiter(@Param("resumeId") Long resumeId, @Param("recruiterId") Long recruiterId);
+
     List<ScreeningItem> findByScreeningIdOrderByCreatedAtDesc(Long screeningId);
 
     Page<ScreeningItem> findByScreeningId(Long screeningId, Pageable pageable);

@@ -5,26 +5,34 @@ import { resumeService, taskService } from '../../services';
 import { TOAST_MESSAGES } from '../../constants';
 import { Portal } from '../../common';
 import { useLanguageStore } from '../../store';
+import type { ResumeResponse } from '../../types';
 
 export interface ResumeUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (resumeId: number) => void;
+  /** N10: CV hiện có của ứng viên; nếu có thì cho chọn "đây là bản mới của CV ..." */
+  existingResumes?: ResumeResponse[];
 }
 
 export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  existingResumes,
 }) => {
   const { t } = useLanguageStore();
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusText, setStatusText] = useState('');
+  const [previousResumeId, setPreviousResumeId] = useState<number | undefined>(undefined);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
+
+  // Chỉ CV của chính ứng viên đã xử lý xong mới làm bản cũ được (CV trong screening của recruiter thì không)
+  const versionCandidates = (existingResumes ?? []).filter((r) => r.status === 'READY' && !r.screeningId);
 
   const validateAndSetFile = (selectedFile: File) => {
     const validExtensions = ['.pdf', '.docx'];
@@ -76,7 +84,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
 
     try {
       // 1. Upload file and obtain taskId
-      const uploadResult = await resumeService.uploadResume(file);
+      const uploadResult = await resumeService.uploadResume(file, previousResumeId);
       const taskId = uploadResult.taskId;
       const resumeId = uploadResult.resumeId;
 
@@ -101,6 +109,7 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
     setFile(null);
     setIsProcessing(false);
     setStatusText('');
+    setPreviousResumeId(undefined);
     onClose();
   };
 
@@ -179,6 +188,31 @@ export const ResumeUploadModal: React.FC<ResumeUploadModalProps> = ({
             >
               {t.uploadModal.change}
             </button>
+          </div>
+        )}
+
+        {/* N10: chọn bản cũ để theo dõi điểm qua các phiên bản */}
+        {file && !isProcessing && versionCandidates.length > 0 && (
+          <div className="space-y-1.5">
+            <label htmlFor="previous-resume" className="block text-xs font-semibold text-slate-700">
+              {t.uploadModal.previousVersionLabel}
+            </label>
+            <select
+              id="previous-resume"
+              value={previousResumeId ?? ''}
+              onChange={(e) => setPreviousResumeId(e.target.value ? Number(e.target.value) : undefined)}
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#184e36]/20 cursor-pointer"
+            >
+              <option value="">{t.uploadModal.previousVersionNone}</option>
+              {versionCandidates.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.parsedData?.fullName ? `${r.originalFilename} (${r.parsedData.fullName})` : r.originalFilename}
+                </option>
+              ))}
+            </select>
+            {previousResumeId && (
+              <p className="text-[11px] text-slate-500">{t.uploadModal.previousVersionHint}</p>
+            )}
           </div>
         )}
 

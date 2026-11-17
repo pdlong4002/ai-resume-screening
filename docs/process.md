@@ -5,7 +5,7 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 ## Quy trình làm việc
 
 1. **Đề xuất:** Claude đề xuất các mục và ghi vào `docs/improvements.md`.
-2. **Chọn:** bạn chọn **nhóm** (G01–G89, mỗi nhóm ≤ 45 phút, xem mục 5 của `improvements.md`) hoặc mã mục lẻ. Những gì bạn chọn được đưa vào **Hàng đợi** bên dưới.
+2. **Chọn:** bạn chọn **nhóm** (G01–G91, mỗi nhóm ≤ 45 phút, xem mục 5 của `improvements.md`) hoặc mã mục lẻ. Những gì bạn chọn được đưa vào **Hàng đợi** bên dưới.
 3. **Làm:** khi bạn ra lệnh (ví dụ "làm G01" hoặc "làm G01–G03"):
    - Trước khi bắt đầu, Claude báo **tổng thời gian ước lượng** (lấy từ ⏱ trong `improvements.md`, chỉnh lại nếu đọc code thấy khác).
    - Claude làm đúng các mục đó, không làm sang mục khác. Gặp vấn đề ngoài phạm vi thì chỉ ghi lại để báo, không tự sửa.
@@ -17,11 +17,38 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 ## Hàng đợi (đã chọn, chưa làm)
 
-_Chưa có. Chọn mã mục trong `improvements.md` để đưa vào đây._
+Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
+
+- [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
+- [x] **G05** F1b Redis VectorStore
+- [x] **G25** N11a ẩn danh trong screening (backend)
+- [x] **G26** N11b công tắc ẩn danh (FE)
+- [x] **G27** N10a match lại khi upload CV mới + API lịch sử điểm
+- [x] **G28** N10b biểu đồ điểm theo phiên bản CV
 
 ## Đang làm
 
-_Không có._
+- **Lô `feat/vector-blind-history` đã xong và đã push** (G03, G05, G25–G28, G91). Còn chờ bạn mở PR (link bên dưới).
+- **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
+  - Trước khi chạy: sửa `.env` thành `EMBEDDING_MODEL=gemini-embedding-001` (`text-embedding-004` đã bị Google gỡ).
+  - Checklist:
+    - [x] Backend khởi động, Flyway chạy V1–V9 trên MySQL 9.0 (Claude đã kiểm tra)
+    - [ ] Upload CV và xem panel bằng chứng skill
+    - [ ] What-If simulator và claim skill
+    - [ ] Fit Report trước khi ứng tuyển và trong danh sách ứng viên của recruiter
+    - [ ] Tiến độ batch và badge trạng thái
+    - [ ] PDF scan báo lỗi rõ ràng
+    - [ ] Phân trang talent pool
+    - [ ] Semantic score có điểm (không còn "N/A") và vẫn còn sau khi restart backend
+    - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
+    - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
+  - Git (2026-11-17): PR #3 `feat/skill-evidence` đã merge. Đã push `feat/fit-report` và `feat/vector-blind-history` (nhánh sau chứa nhánh trước). Mở PR theo thứ tự:
+    1. https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/fit-report?expand=1
+    2. Sau khi PR 1 merge: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
+  - Nhóm gợi ý tiếp theo:
+    - G90 (F18 sửa `RedisConfig`: cache/rate limit Redis chưa từng chạy, ~30p, cần Docker)
+    - G07 (P1b + F1c index lại CV/JD cũ vào Redis), G08 (P2 dùng lại vector JD)
+    - G46 (A9 metrics), G41–G43 (admin quản lý skill)
 
 ## Đã xong
 
@@ -40,6 +67,10 @@ _Không có._
 - [x] **G40** (A6a fuzzy skill), **G44** (A8a chất lượng text), **G36 + G37** (F7 audit log), 2026-11-16
 - [x] **G47 + G48** (P7: tách ScreeningDetailPage, React Query polling, memo), 2026-11-16
 - [x] **G19 + G20 + G21 + G24** (N9 bằng chứng skill, A7 lời giải thích dựa trên bằng chứng), 2026-11-17
+- [x] **G22 + G23** (N8 Fit Report), 2026-11-17
+- [x] **G03** (F8 + A3 + phần còn lại A4), **G05** (F1b), **G25 + G26** (N11 ẩn danh), 2026-11-17
+- [x] **G27 + G28** (N10 lịch sử điểm theo phiên bản CV), 2026-11-17
+- [x] **G91** (F19 chặn xem CV gốc khi ẩn danh), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -57,6 +88,82 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G91 (F19) + dọn việc tồn đọng
+
+- Thời gian: ước lượng ~30 phút / thực tế ~15 phút.
+- Quyết định của bạn: push các nhánh, thêm F18 vào backlog, chặn xem CV khi ẩn danh, sửa CLAUDE.md, xóa `data/resume_*.json`.
+- Đã làm:
+  - F19: `GET /resumes/{id}` và `/file` trả lỗi cho recruiter khi CV nằm trong screening ẩn danh của chính họ (kể cả CV họ tự upload), qua `BlindScreeningGuard` của module screening. Admin và ứng viên chủ CV không bị ảnh hưởng.
+  - F18 (G90) thêm vào backlog, chưa làm.
+  - CLAUDE.md: quy tắc AI ghi đúng chat qua OpenAI-compatible, embedding qua Google GenAI; thêm pitfall F18. SPEC §8: thêm `previousResumeId`, `/matches/history`, `/screenings/{id}/blind-mode`, quy tắc F19.
+  - Commit xóa `data/resume_1.json`, `data/resume_2.json`.
+- Kiểm tra: `mvnw test` 223/223.
+- Còn lại / lưu ý: push 3 nhánh (xem "Đang làm").
+
+### 2026-11-17: G27 + G28 (N10 lịch sử điểm theo phiên bản CV)
+
+- Thời gian: ước lượng ~70 phút / thực tế ~45 phút.
+- Quyết định của bạn: phiên bản CV = upload kèm CV cũ (`previous_resume_id`), tự match lại tối đa 10 JD.
+- Đã làm:
+  - G27: V9 `resumes.previous_resume_id` (FK, SET NULL khi xóa bản cũ). `POST /resumes` nhận `previousResumeId` (chỉ CV của chính mình). CV mới READY thì `ResumeVersionReadyEvent` match lại nền với tối đa `screenly.matching.rematch-limit` (10) JD gần nhất của bản cũ, tuần tự, ngoài transaction. `GET /api/matches/history?resumeId=` trả chuỗi phiên bản + điểm theo từng JD.
+  - G28: modal upload có ô "Đây là bản mới của"; `ScoreHistoryCard` (recharts) trong trang kết quả match, hiện "v1: 66 → v2: 85 (+19)".
+- File chính: `ScoreHistoryServiceImpl`, `ResumeVersionRematchListener`, `ResumeServiceImpl.getVersionChain`, `V9__resume_previous_version.sql`, `ScoreHistoryCard.tsx`, `ResumeUploadModal.tsx`.
+- Kiểm tra: `mvnw test` 222/222; chạy thật trên MySQL + Gemini: V9 OK, v1 66 → v2 85 tự match lại, `previousResumeId` của người khác bị từ chối; `npm run build` + lint OK. Giao diện chưa xem bằng mắt (chỉ build/type check).
+- Còn lại / lưu ý (cần bạn quyết định):
+  - `RedisConfig` dùng `@ConditionalOnBean(RedisConnectionFactory)` nên cache match và rate limit Redis chưa từng chạy (đang dùng cache RAM). Có thêm thành mục backlog không?
+  - Chế độ ẩn danh chưa chặn recruiter gọi thẳng `GET /resumes/{id}` và `/file`.
+  - CLAUDE.md mục "Project rules" vẫn ghi mọi kết nối Gemini qua endpoint OpenAI-compatible; từ G05 embedding đi qua Google GenAI. Có sửa không?
+  - `data/resume_1.json`, `data/resume_2.json` bị xóa trên đĩa (không phải Claude xóa), chưa commit.
+  - Push 3 nhánh / mở PR khi bạn đồng ý.
+
+### 2026-11-17: G03 + G05 + G25 + G26
+
+- Thời gian: ước lượng ~180 phút / thực tế ~75 phút (G27, G28 chưa làm).
+- Đã làm:
+  - G03: thêm `spring-boot-starter-flyway`. Boot 4 tách autoconfig nên trước đây V1–V7 chưa từng chạy, từ điển skill V2 chưa nạp (211 skill đều UNMAPPED). Đã drop và tạo lại `screenly_db` (bạn đồng ý). `ddl-auto: validate`. Model: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` 768 chiều (`text-embedding-004` trả 404). Temperature 0 cho extraction, 0.3 cho explanation (`explainJson`). Mặc định `json_schema`, đã thử với Gemini thật.
+  - G05: `RedisVectorStore` tự cấu hình (filter `resumeId`, fallback RAM khi Redis tắt). Trước đây không có VectorStore nào vì `@ConditionalOnBean` luôn sai. Embedding chuyển sang Spring AI Google GenAI (endpoint OpenAI-compatible bỏ `index: 0`), SPEC §0 đã sửa. Quy score Redis `(1+cos)/2` về cos.
+  - G25/G26: `blind_mode` (V8), `PATCH /screenings/{id}/blind-mode` + audit, che tên/email/file/trường/text CV và che trong evidence/summary; FE công tắc + "Ứng viên #id".
+- Kiểm tra: `mvnw test` 213/213; boot thật trên MySQL 9.0 + Redis: Flyway V1–V8 OK, semantic có điểm, còn sau restart; `npm run build` + lint OK (không lỗi).
+- Còn lại / lưu ý:
+  - `.env` của bạn: đổi `EMBEDDING_MODEL=gemini-embedding-001` (đang là `text-embedding-004`).
+  - Vấn đề ngoài phạm vi: `RedisConfig` dùng `@ConditionalOnBean(RedisConnectionFactory)` nên cache/rate limit Redis chưa bao giờ chạy (cùng lỗi với VectorStore). Chế độ ẩn danh chưa chặn `GET /resumes/{id}` và `/file` cho recruiter.
+  - `data/resume_1.json`, `data/resume_2.json` bị xóa trên đĩa (không phải mình xóa), chưa commit.
+
+### 2026-11-17: Hạ tầng local (Docker chỉ chạy Redis)
+
+- Thời gian: không tính vào backlog (việc hạ tầng).
+- Đã làm:
+  - `docker-compose.yml` chuyển sang image `redis/redis-stack`, bỏ mount `data/init.sql` (một phần F9).
+  - Comment khối MySQL lại, vì cổng 3306 đã bị MySQL90 của Windows chiếm.
+  - CLAUDE.md ghi lại cách chạy hạ tầng mới.
+- Kiểm tra: `docker compose config -q` hợp lệ; `screenly-redis` đang healthy.
+- Còn lại / lưu ý:
+  - `.env`: `DB_*` phải khớp với tài khoản MySQL trên Windows.
+  - Điền `GEMINI_API_KEY` (để trống sẽ ghi đè `LLM_API_KEY`).
+  - Đổi `JWT_SECRET`.
+
+### 2026-11-17: G22 + G23 (N8 Fit Report)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~10 phút.
+- Branch: `feat/fit-report`, tạo từ `feat/skill-evidence` (PR #3 chưa merge) vì Fit Report dùng lại phần hiển thị bằng chứng.
+- **G22 (N8a, backend):**
+  - Apply phát `JobApplicationSubmittedEvent`. Module matching lắng nghe (sau commit, chạy async) để chắc chắn đã có match cho cặp (CV, JD); nếu CV chưa READY thì bỏ qua.
+  - Dùng event thay vì gọi thẳng, vì `matching → JobDescriptionService` đã tồn tại; gọi ngược `jd → MatchingService` sẽ tạo vòng phụ thuộc bean.
+  - `FitReportService.latestByResume` trả về `FitSummary` (matchId, điểm, điểm nếu tính skill tự xác nhận, số skill khớp, skill còn thiếu, skill tự xác nhận) từ match **mới nhất** của mỗi CV.
+  - `GET /jds/{id}/applications` và `/my-applications` có thêm trường `fit`. Việc ghép Fit được làm ở controller, sau khi service đã kiểm tra quyền.
+  - Recruiter xem báo cáo đầy đủ qua `GET /matches/{id}`. Quyền này đã có từ F4: chủ JD được xem khi CV đã apply vào JD đó.
+  - Dọn FQN trong `JobDescriptionController`.
+- **G23 (N8b, frontend):**
+  - Component `FitReportCard`: điểm, breakdown, các cột skill kèm bằng chứng và skill tự xác nhận.
+  - Modal apply có nút "Xem Fit Report", gọi đúng API match thông thường. Kết quả được lưu, nên recruiter thấy **đúng con số** ứng viên đã thấy. Nếu CV chưa parse xong thì hiện thông báo riêng (đọc message thật của backend thay vì message chung của axios).
+  - Danh sách ứng viên của recruiter: chip điểm bên cạnh tên, số skill khớp, tối đa 3 skill còn thiếu, skill tự xác nhận, và nút mở Fit Report đầy đủ.
+- Kiểm tra:
+  - `./mvnw clean test` cho **208 test, 0 lỗi**. Context Spring khởi động được, chứng tỏ không có vòng phụ thuộc. Test mới: 4 `FitReportServiceTest`, 1 `JobDescriptionServiceTest` (apply phát event, kiểm tra bằng `@RecordApplicationEvents`).
+  - `npm run build` OK, lint vẫn 22 warning như trước.
+  - ⚠️ Chưa click thử trên trình duyệt.
+- Commit: `17c9074` (backend G22), `32e9a92` (frontend G23).
+- Lưu ý: hồ sơ ứng tuyển cũ (apply trước khi có tính năng này) chỉ có Fit khi CV đó đã từng được match với JD. Nếu chưa, danh sách hiện "Fit Report đang được tạo" cho tới khi có match.
 
 ### 2026-11-17: G19 + G20 + G21 + G24 (bằng chứng cho từng skill, giải thích dựa trên bằng chứng)
 

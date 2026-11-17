@@ -1,5 +1,7 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.event.JobApplicationSubmittedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -34,6 +36,7 @@ import com.screenly.auth.enums.Role;
 import com.screenly.resume.entity.Resume;
 import com.screenly.screening.repository.ScreeningRepository;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -69,6 +72,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final VectorStoreService vectorStoreService;
     private final FindAuthenticatedUser securityUtils;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     private final MatchCacheService matchCacheService;
     private final ScreeningRepository screeningRepository;
@@ -236,6 +240,16 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             return false;
         }
         return jobApplicationRepository.existsByJdIdAndResumeId(jdId, resumeId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, String> getTitles(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        return jdRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(JobDescription::getId, JobDescription::getTitle, (a, b) -> a));
     }
 
     @Override
@@ -449,6 +463,8 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         application = jobApplicationRepository.save(application);
         log.info("Candidate id={} applied to JD id={} with resume id={}", currentUser.getId(), jdId, resume.getId());
+        // N8: module matching tạo Fit Report (match) sau khi commit, chạy nền
+        eventPublisher.publishEvent(new JobApplicationSubmittedEvent(application.getId(), resume.getId(), jdId));
 
         return toJobApplicationResponse(application, jd, currentUser, resume);
     }

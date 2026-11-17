@@ -26,6 +26,11 @@ public class FakeLlmClient implements LlmClient {
     }
 
     @Override
+    public <T> T explainJson(String systemPrompt, String userContent, Class<T> responseType) {
+        return extractJson(systemPrompt, userContent, responseType);
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public <T> T extractJson(String systemPrompt, String userContent, Class<T> responseType) {
         log.info("[FakeLlmClient] extractJson called for type: {}", responseType.getSimpleName());

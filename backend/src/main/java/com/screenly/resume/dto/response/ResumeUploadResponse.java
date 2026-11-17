@@ -15,4 +15,5 @@ public class ResumeUploadResponse {
     private Long taskId;
     private ResumeStatus status;
     private String originalFilename;
+    private Long previousResumeId;
 }

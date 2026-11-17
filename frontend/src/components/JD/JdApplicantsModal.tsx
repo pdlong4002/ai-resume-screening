@@ -11,6 +11,7 @@ import {
   Sparkles,
   Trash2,
   AlertTriangle,
+  ClipboardCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService, resumeService } from '../../services';
@@ -18,6 +19,7 @@ import type { JdResponse, JobApplicationResponse, ResumeResponse } from '../../t
 import { useLanguageStore } from '../../store';
 import { Portal, Skeleton } from '../../common';
 import { ParsedResumeModal, ResumePdfPreviewModal } from '../Resume';
+import { FitReportCard } from '../Match';
 
 interface JdApplicantsModalProps {
   isOpen: boolean;
@@ -47,6 +49,9 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({
   // Deleting applicant application state
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
+  // N8: Fit Report đang mở (theo id hồ sơ ứng tuyển)
+  const [openFitId, setOpenFitId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!isOpen || !jd) return;
@@ -162,8 +167,22 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({
                         {app.candidateName?.charAt(0).toUpperCase() || 'C'}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-xs font-bold text-slate-900 truncate">
-                          {app.candidateName}
+                        <h4 className="text-xs font-bold text-slate-900 truncate flex items-center gap-2">
+                          <span className="truncate">{app.candidateName}</span>
+                          {app.fit && (
+                            <span
+                              className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
+                                app.fit.score >= 75
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : app.fit.score >= 50
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-rose-50 text-rose-700 border-rose-200'
+                              }`}
+                              title={t.fitReport.title}
+                            >
+                              {app.fit.score}/100
+                            </span>
+                          )}
                         </h4>
                         {app.candidateEmail && (
                           <p className="text-[11px] text-slate-500 flex items-center gap-1 truncate mt-0.5">
@@ -290,6 +309,40 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({
                       )}
                     </div>
                   )}
+
+                  {/* N8: Fit Report - cùng con số ứng viên đã thấy khi apply */}
+                  <div className="pt-1 space-y-2">
+                    {app.fit ? (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                          <button
+                            type="button"
+                            onClick={() => setOpenFitId(openFitId === app.id ? null : app.id)}
+                            aria-expanded={openFitId === app.id}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200 text-[#174726] font-semibold hover:bg-emerald-50 transition-colors"
+                          >
+                            <ClipboardCheck className="w-3 h-3" />
+                            {openFitId === app.id ? t.fitReport.hide : t.fitReport.open}
+                          </button>
+                          <span>{t.fitReport.matchedCount.replace('{count}', String(app.fit.matchedCount))}</span>
+                          {app.fit.missingSkills.length > 0 && (
+                            <span className="text-rose-600">
+                              {t.fitReport.missing}: {app.fit.missingSkills.slice(0, 3).join(', ')}
+                              {app.fit.missingSkills.length > 3 ? ` +${app.fit.missingSkills.length - 3}` : ''}
+                            </span>
+                          )}
+                          {app.fit.claimedSkills.length > 0 && (
+                            <span className="text-sky-700">
+                              {t.fitReport.claimed}: {app.fit.claimedSkills.join(', ')}
+                            </span>
+                          )}
+                        </div>
+                        {openFitId === app.id && <FitReportCard matchId={app.fit.matchId} />}
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-slate-400 italic">{t.fitReport.notAvailable}</p>
+                    )}
+                  </div>
                 </div>
               ))
             )}

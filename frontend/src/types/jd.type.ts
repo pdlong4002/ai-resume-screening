@@ -1,3 +1,4 @@
+import type { FitSummary } from './match.type';
 export interface SkillItem {
   id: number;
   canonicalName: string;
@@ -56,6 +57,8 @@ export interface JobApplicationResponse {
   note?: string;
   status: JobApplicationStatus;
   createdAt: string;
+  /** Fit Report (N8): null nếu CV chưa được match với JD này */
+  fit?: FitSummary | null;
 }
 
 export interface JdApplyRequest {
