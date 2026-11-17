@@ -174,6 +174,6 @@ These are tracked in `docs/improvements.md`.
 - CVs/JDs indexed before G05 are not in Redis until reindexed (F1c / G07), so their semantic score stays "N/A".
 - Flyway runs through `spring-boot-starter-flyway` (Boot 4 split it out; `flyway-core` alone never ran migrations before G03). `ddl-auto` is `validate`, so every entity change needs a migration.
 - Gemini models: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` forced to `EMBEDDING_DIM` (768). `text-embedding-004` is gone (404). Structured output defaults to `json_schema`.
-- `RedisConfig` gates its beans on `@ConditionalOnBean(RedisConnectionFactory)`, which never matches in a user `@Configuration`, so the Redis match cache and rate limit fall back to in-memory (F18).
+- Redis beans live in `ScreenlyRedisAutoConfiguration` (registered in `META-INF/spring/...AutoConfiguration.imports`, runs after `DataRedisAutoConfiguration`). `@ConditionalOnBean` in a normal `@Configuration` is evaluated too early and never matches; that bug kept the Redis cache and rate limit off until G90. The rate limiter uses `StringRedisTemplate` because Lua args must be plain strings.
 - JD creation still calls the LLM inside a `@Transactional` method (P1b). Matching no longer does (P1a), and a test guards it. Do not add new LLM or embedding calls inside a transaction.
 - Skill evidence (`skillEvidence`, `breakdown.evidence`) is display-only. Never let it change the score without bumping `formula-version`.

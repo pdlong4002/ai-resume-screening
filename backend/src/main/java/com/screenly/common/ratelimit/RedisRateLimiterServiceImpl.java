@@ -3,7 +3,7 @@ package com.screenly.common.ratelimit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +21,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RedisRateLimiterServiceImpl implements RateLimiterService {
 
-    private final ObjectProvider<RedisTemplate<String, Object>> redisTemplateProvider;
+    /**
+     * StringRedisTemplate (bean có sẵn của Boot): tham số Lua phải là chuỗi số thường. RedisTemplate JSON serialize
+     * chúng thành "\"123\"", tonumber() trả nil và script lỗi, nên trước đây rate limit luôn fail-open (F18).
+     */
+    private final ObjectProvider<StringRedisTemplate> redisTemplateProvider;
 
     private static final String SLIDING_WINDOW_LUA = """
             local key = KEYS[1]
@@ -60,7 +64,7 @@ public class RedisRateLimiterServiceImpl implements RateLimiterService {
     @Override
     @SuppressWarnings("unchecked")
     public RateLimitResult tryAcquire(String key, int limit, int durationInSeconds) {
-        RedisTemplate<String, Object> redis = redisTemplateProvider.getIfAvailable();
+        StringRedisTemplate redis = redisTemplateProvider.getIfAvailable();
         if (redis == null) {
             log.debug("RedisTemplate unavailable for rate limiting. Allowing request for key [{}] (fail-open)", key);
             return RateLimitResult.allowed(limit - 1);
