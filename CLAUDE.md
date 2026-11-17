@@ -171,6 +171,7 @@ These are tracked in `docs/improvements.md`.
 
 - The Redis vector store is commented out. `VectorStoreConfig` falls back to an in-memory `SimpleVectorStore`, so embeddings are lost on restart.
 - `calculateSimilarity` returns `null` ("not applicable") when it cannot find a vector. After a restart every semantic score shows "N/A" until F1b (Redis VectorStore) is done.
-- `application.yml` still has `ddl-auto: update`, but the spec wants `validate` (F8).
+- Flyway runs through `spring-boot-starter-flyway` (Boot 4 split it out; `flyway-core` alone never ran migrations before G03). `ddl-auto` is `validate`, so every entity change needs a migration.
+- Gemini models: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` forced to `EMBEDDING_DIM` (768). `text-embedding-004` is gone (404). Structured output defaults to `json_schema`.
 - JD creation still calls the LLM inside a `@Transactional` method (P1b). Matching no longer does (P1a), and a test guards it. Do not add new LLM or embedding calls inside a transaction.
 - Skill evidence (`skillEvidence`, `breakdown.evidence`) is display-only. Never let it change the score without bumping `formula-version`.

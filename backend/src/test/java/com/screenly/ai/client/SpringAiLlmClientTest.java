@@ -28,7 +28,7 @@ class SpringAiLlmClientTest {
     private SpringAiLlmClient client(int repairAttempts) {
         ChatClient.Builder builder = mock(ChatClient.Builder.class);
         when(builder.build()).thenReturn(mock(ChatClient.class));
-        return new SpringAiLlmClient(builder, new ObjectMapper(), mock(LlmRetryExecutor.class), "prompt", repairAttempts);
+        return new SpringAiLlmClient(builder, new ObjectMapper(), mock(LlmRetryExecutor.class), "prompt", repairAttempts, 0.0, 0.3);
     }
 
     /** Model giả: trả lần lượt các response, ghi lại các prompt nhận được. */

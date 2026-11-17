@@ -22,7 +22,8 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      # F8: schema chỉ do Flyway quản lý; Hibernate chỉ kiểm tra entity khớp với bảng
+      ddl-auto: validate
     show-sql: false
     open-in-view: false
     properties:
@@ -52,9 +53,13 @@ spring:
       chat:
         options:
           model: ${LLM_MODEL:gemini-2.5-flash}
+          # A3: mặc định 0 (bóc tách ổn định); bước explanation đặt riêng qua screenly.ai.temperature
+          temperature: 0.0
       embedding:
         options:
-          model: ${EMBEDDING_MODEL:text-embedding-004}
+          # A3: text-embedding-004 đã bị Google gỡ (404). gemini-embedding-001 mặc định 3072 chiều, ép về EMBEDDING_DIM.
+          model: ${EMBEDDING_MODEL:gemini-embedding-001}
+          dimensions: ${EMBEDDING_DIM:768}
 
 #    vectorstore:
 #      redis:
@@ -103,10 +108,14 @@ screenly:
   ai:
     provider: ${LLM_PROVIDER:gemini}
     api-key: ${LLM_API_KEY:}
-    model: ${LLM_MODEL:gemini-1.5-flash}
-    embedding-model: ${EMBEDDING_MODEL:text-embedding-004}
-    # A4: cách ép LLM trả JSON: prompt (mặc định) | json_object | json_schema. Chỉ bật 2 chế độ sau khi đã thử với Gemini thật.
-    structured-output: ${LLM_STRUCTURED_OUTPUT:prompt}
+    model: ${LLM_MODEL:gemini-2.5-flash}
+    embedding-model: ${EMBEDDING_MODEL:gemini-embedding-001}
+    # A3: temperature theo từng bước (extraction ổn định, explanation tự nhiên hơn)
+    temperature:
+      extraction: ${LLM_TEMPERATURE_EXTRACTION:0.0}
+      explanation: ${LLM_TEMPERATURE_EXPLANATION:0.3}
+    # A4: cách ép LLM trả JSON: prompt | json_object | json_schema (mặc định, đã thử với Gemini 2.5 Flash ở G03: CV, JD, explanation đều parse được)
+    structured-output: ${LLM_STRUCTURED_OUTPUT:json_schema}
     # Số lần hỏi lại khi LLM trả JSON sai (kèm thông báo lỗi)
     json-repair-attempts: ${LLM_JSON_REPAIR_ATTEMPTS:1}
     embedding-dim: ${EMBEDDING_DIM:768}

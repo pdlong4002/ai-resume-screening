@@ -17,7 +17,14 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 ## Hàng đợi (đã chọn, chưa làm)
 
-_Chưa có. Chọn mã mục trong `improvements.md` để đưa vào đây._
+Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
+
+- [ ] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
+- [ ] **G05** F1b Redis VectorStore
+- [ ] **G25** N11a ẩn danh trong screening (backend)
+- [ ] **G26** N11b công tắc ẩn danh (FE)
+- [ ] **G27** N10a match lại khi upload CV mới + API lịch sử điểm
+- [ ] **G28** N10b biểu đồ điểm theo phiên bản CV
 
 ## Đang làm
 

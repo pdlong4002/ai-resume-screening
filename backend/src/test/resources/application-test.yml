@@ -29,7 +29,7 @@ spring:
       api-key: test-dummy-key
       chat:
         options:
-          model: gemini-1.5-flash
+          model: gemini-2.5-flash
     vectorstore:
       redis:
         initialize-schema: false
@@ -55,8 +55,8 @@ screenly:
   ai:
     provider: gemini
     api-key: test-key
-    model: gemini-1.5-flash
-    embedding-model: text-embedding-004
+    model: gemini-2.5-flash
+    embedding-model: gemini-embedding-001
     embedding-dim: 768
   storage:
     upload-dir: ./target/test-uploads

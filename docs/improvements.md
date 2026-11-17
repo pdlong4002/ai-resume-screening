@@ -38,7 +38,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F7 🟡 ⏱~60p Audit log chưa dùng**
   - Vấn đề: bảng `audit_logs` đã có trong V1 nhưng chưa có entity hay service ghi vào.
   - Cách sửa: ghi log khi upload, xóa, shortlist/reject, export CSV.
-- [ ] **F8 🟡 ⏱~20p Lệch giữa schema và migration**
+- [x] **F8 🟡 ⏱~20p Lệch giữa schema và migration**
   - Vấn đề: bật cả `ddl-auto: update` lẫn Flyway.
   - Cách sửa: đổi `ddl-auto` sang `validate`.
 - [ ] **F9 🟢 ⏱~30p Tài liệu và file thiếu**
@@ -115,7 +115,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
     - Tương quan thứ hạng với đáp án (Spearman).
   - Kết quả mỗi lần chạy ghi vào `process.md`. Đây chính là số liệu cho R5.
 - [x] **A2 🔴 ⏱~10p Log làm lộ CV:** `SpringAiLlmClient.extractJson` ghi nguyên `rawResponse` ra log khi parse lỗi, và response này chứa dữ liệu CV. Cách sửa: chỉ log độ dài và loại lỗi.
-- [ ] **A3 🔴 ⏱~20p Cấu hình model và độ ổn định**
+- [x] **A3 🔴 ⏱~20p Cấu hình model và độ ổn định**
   - Comment trong `PromptTemplates` ghi "temperature 0" nhưng `application.yml` chưa hề đặt `temperature`. Cách sửa: đặt `temperature: 0` cho bước extraction và khoảng 0.3 cho bước explanation.
   - `.env.example` vẫn dùng `gemini-1.5-flash`, còn code mặc định là `gemini-2.5-flash`. Kiểm tra lại model nào còn được hỗ trợ (dòng 1.5 nhiều khả năng đã ngừng), rồi thống nhất dùng một model.
   - Kiểm tra `text-embedding-004` so với `gemini-embedding-001`. Đổi model embedding thì phải đổi số chiều và index lại toàn bộ.
@@ -193,7 +193,7 @@ Cách dùng:
 | [x] | G02b | **F14** recruiter chỉ xem/tải CV của mình hoặc của ứng viên đã apply | 30 | |
 | [x] | G02c | **F15** kiểm tra quyền xem JD | 20 | |
 | [x] | G02d | **F16** sửa tên field `PartialMatch` ở FE · **F17** sửa trọng số skill ưu tiên/bắt buộc (cần bạn chọn phương án a/b/c) | 40 | |
-| [ ] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
+| [x] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
 | [x] | G04 | **P6** lazy load route · **F1a** gỡ điểm giả 0.5/0.7, thiếu vector thì đánh dấu semantic "không áp dụng" | 20 | |
 
 ### Giai đoạn 2: Nền móng AI, ~385p
