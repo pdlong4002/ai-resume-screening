@@ -1,5 +1,7 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.event.JobApplicationSubmittedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -69,6 +71,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final VectorStoreService vectorStoreService;
     private final FindAuthenticatedUser securityUtils;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     private final MatchCacheService matchCacheService;
     private final ScreeningRepository screeningRepository;
@@ -449,6 +452,8 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         application = jobApplicationRepository.save(application);
         log.info("Candidate id={} applied to JD id={} with resume id={}", currentUser.getId(), jdId, resume.getId());
+        // N8: module matching tạo Fit Report (match) sau khi commit, chạy nền
+        eventPublisher.publishEvent(new JobApplicationSubmittedEvent(application.getId(), resume.getId(), jdId));
 
         return toJobApplicationResponse(application, jd, currentUser, resume);
     }

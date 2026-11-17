@@ -1,5 +1,6 @@
 package com.screenly.jd.dto.response;
 
+import com.screenly.matching.dto.response.FitSummary;
 import com.screenly.jd.enums.JobApplicationStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -28,4 +29,7 @@ public class JobApplicationResponse {
     private String note;
     private JobApplicationStatus status;
     private Instant createdAt;
+
+    /** Fit Report (N8): điểm + tóm tắt match của CV này với JD; null nếu CV chưa được match. */
+    private FitSummary fit;
 }
