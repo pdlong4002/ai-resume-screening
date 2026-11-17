@@ -5,6 +5,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.ai.vectorstore.redis.RedisVectorStore;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -89,14 +91,12 @@ public class VectorStoreServiceImpl implements VectorStoreService {
             SearchRequest searchRequest = SearchRequest.builder()
                     .query(queryText)
                     .topK(topK)
-                    .similarityThreshold(threshold)
+                    .similarityThreshold(toStoreScore(vectorStore, threshold))
+                    // F1b: chỉ lấy CV ngay trong truy vấn, để top-K không bị JD chiếm chỗ
+                    .filterExpression(new FilterExpressionBuilder().eq("type", "RESUME").build())
                     .build();
 
-            List<Document> documents = vectorStore.similaritySearch(searchRequest);
-            // Lọc ra các document thuộc loại RESUME
-            return documents.stream()
-                    .filter(doc -> "RESUME".equals(doc.getMetadata().get("type")))
-                    .toList();
+            return vectorStore.similaritySearch(searchRequest);
         } catch (Exception e) {
             log.error("Error executing similarity search in VectorStore for queryText", e);
             return Collections.emptyList();
@@ -105,6 +105,7 @@ public class VectorStoreServiceImpl implements VectorStoreService {
 
     @Override
     public List<SemanticSearchResultDto> searchSimilar(String queryText, int topK, double threshold) {
+        VectorStore vectorStore = getVectorStore();
         List<Document> documents = searchSimilarResumes(queryText, topK, threshold);
         return documents.stream().map(doc -> {
             Long resumeId = null;
@@ -117,10 +118,7 @@ public class VectorStoreServiceImpl implements VectorStoreService {
                 } catch (NumberFormatException ignored) {}
             }
 
-            Double score = doc.getScore();
-            if (score == null) {
-                score = 0.0;
-            }
+            Double score = doc.getScore() != null ? toCosine(vectorStore, doc.getScore()) : 0.0;
 
             String text = doc.getText();
             String snippet = text != null ? (text.length() > 250 ? text.substring(0, 250) + "..." : text) : "";
@@ -154,29 +152,39 @@ public class VectorStoreServiceImpl implements VectorStoreService {
         }
 
         try {
-            String targetDocId = "resume:" + resumeId;
+            // F1b: filter đúng CV cần so (không lấy top-K toàn hệ thống rồi dò), nên CV nào đã index cũng có điểm
+            FilterExpressionBuilder filter = new FilterExpressionBuilder();
             SearchRequest searchRequest = SearchRequest.builder()
                     .query(jdContent)
-                    .topK(100)
-                    .similarityThreshold(0.0)
+                    .topK(1)
+                    .similarityThresholdAll()
+                    .filterExpression(filter.and(filter.eq("type", "RESUME"), filter.eq("resumeId", resumeId)).build())
                     .build();
 
             List<Document> documents = vectorStore.similaritySearch(searchRequest);
-            for (Document doc : documents) {
-                Object metaResumeId = doc.getMetadata().get("resumeId");
-                boolean matches = targetDocId.equals(doc.getId()) ||
-                        (metaResumeId != null && resumeId.toString().equals(metaResumeId.toString()));
-                if (matches && doc.getScore() != null) {
-                    return Math.max(0.0, Math.min(1.0, doc.getScore()));
-                }
+            if (!documents.isEmpty() && documents.getFirst().getScore() != null) {
+                return Math.max(0.0, Math.min(1.0, toCosine(vectorStore, documents.getFirst().getScore())));
             }
 
-            log.warn("Resume {} not found in VectorStore results: semantic score not applicable", resumeId);
+            log.warn("Resume {} not indexed in VectorStore: semantic score not applicable", resumeId);
             return null;
         } catch (Exception e) {
             log.error("Failed to compute similarity score for resumeId={}: semantic score not applicable", resumeId, e);
             return null;
         }
+    }
+
+    /*
+     * Thang điểm (G05): RedisVectorStore (COSINE) trả score = (1 + cos) / 2, còn SimpleVectorStore trả cos.
+     * Calibration semantic [lo=0.50, hi=0.90] (SPEC §6) tính trên cos, nên quy score của Redis về cos
+     * để hai store cho cùng một điểm. Đây chỉ là đổi thang tuyến tính; cosine vẫn do VectorStore tính.
+     */
+    static double toCosine(VectorStore store, double storeScore) {
+        return store instanceof RedisVectorStore ? 2 * storeScore - 1 : storeScore;
+    }
+
+    static double toStoreScore(VectorStore store, double cosine) {
+        return store instanceof RedisVectorStore ? (1 + cosine) / 2 : cosine;
     }
 
     @Override

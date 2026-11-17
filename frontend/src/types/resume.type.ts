@@ -48,6 +48,8 @@ export interface ResumeResponse {
   id: number;
   ownerId: number;
   screeningId?: number;
+  /** N10: bản CV cũ hơn mà bản này thay thế */
+  previousResumeId?: number;
   originalFilename: string;
   contentType: string;
   sizeBytes: number;
@@ -63,4 +65,5 @@ export interface ResumeUploadResponse {
   taskId: number;
   status: ResumeStatus;
   originalFilename: string;
+  previousResumeId?: number;
 }

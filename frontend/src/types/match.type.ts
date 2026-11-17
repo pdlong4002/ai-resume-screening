@@ -90,3 +90,31 @@ export interface FitSummary {
   missingSkills: string[];
   claimedSkills: string[];
 }
+
+/** N10: điểm qua từng phiên bản CV, nhóm theo JD (GET /api/matches/history) */
+export interface ScoreHistoryVersion {
+  resumeId: number;
+  /** 1 = bản cũ nhất */
+  version: number;
+  originalFilename: string;
+  uploadedAt?: string;
+}
+
+export interface ScoreHistoryPoint {
+  resumeId: number;
+  version: number;
+  matchId: number;
+  score: number;
+  matchedAt?: string;
+}
+
+export interface ScoreHistorySeries {
+  jdId: number;
+  jdTitle: string;
+  points: ScoreHistoryPoint[];
+}
+
+export interface ScoreHistoryResponse {
+  versions: ScoreHistoryVersion[];
+  series: ScoreHistorySeries[];
+}

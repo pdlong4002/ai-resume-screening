@@ -648,6 +648,7 @@ export const NewMatchPage: React.FC = () => {
         isOpen={isUploadModalOpen}
         onClose={() => setIsUploadModalOpen(false)}
         onSuccess={() => fetchResumes()}
+        existingResumes={resumes}
       />
     </div>
   );

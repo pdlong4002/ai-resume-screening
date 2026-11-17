@@ -127,7 +127,10 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
           >
             <option value="score_desc">{t.screeningDetail.scoreDesc}</option>
             <option value="score_asc">{t.screeningDetail.scoreAsc}</option>
-            <option value="name_asc">{t.screeningDetail.candidateName}</option>
+            {/* N11: thứ tự theo tên cũng làm lộ tên, nên tắt khi ẩn danh (backend cũng bỏ qua sort này) */}
+            <option value="name_asc" disabled={screening?.blindMode}>
+              {screening?.blindMode ? t.blindMode.nameSortDisabled : t.screeningDetail.candidateName}
+            </option>
           </select>
 
           <select
@@ -223,10 +226,14 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
                     {/* Candidate info */}
                     <td className="py-3 px-3">
                       <div className="font-bold text-slate-900 truncate max-w-[200px]">
-                        {candidate.candidateName || t.screening.unnamedCandidate}
+                        {candidate.blinded
+                          ? t.blindMode.candidateAlias.replace('{id}', String(candidate.id))
+                          : candidate.candidateName || t.screening.unnamedCandidate}
                       </div>
                       <div className="text-[11px] text-slate-400 truncate max-w-[200px]">
-                        {candidate.candidateEmail || candidate.originalFilename}
+                        {candidate.blinded
+                          ? t.blindMode.hiddenInfo
+                          : candidate.candidateEmail || candidate.originalFilename}
                       </div>
                     </td>
 

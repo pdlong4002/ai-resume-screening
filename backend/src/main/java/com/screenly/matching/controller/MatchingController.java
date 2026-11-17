@@ -11,6 +11,8 @@ import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.MatchResponse;
 import com.screenly.matching.service.MatchingService;
 import com.screenly.matching.service.MatchSimulationService;
+import com.screenly.matching.service.ScoreHistoryService;
+import com.screenly.matching.dto.response.ScoreHistoryResponse;
 import com.screenly.matching.dto.request.SkillListRequest;
 import com.screenly.matching.dto.response.SimulationResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,6 +36,7 @@ public class MatchingController {
     private final MatchingService matchingService;
     private final ResumeService resumeService;
     private final MatchSimulationService matchSimulationService;
+    private final ScoreHistoryService scoreHistoryService;
 
     @RateLimit(limit = 15, durationInSeconds = 60, key = "match.calculate")
     @PostMapping
@@ -51,6 +54,12 @@ public class MatchingController {
         log.info("REST request to get match result id={}", id);
         MatchResponse response = matchingService.getMatchById(id);
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/history")
+    @Operation(summary = "Score history across the versions of a resume (v1 -> v2 -> ...), grouped by JD (N10)")
+    public ResponseEntity<ApiResponse<ScoreHistoryResponse>> getScoreHistory(@RequestParam("resumeId") Long resumeId) {
+        return ResponseEntity.ok(ApiResponse.success(scoreHistoryService.getHistory(resumeId)));
     }
 
     @GetMapping("/me")

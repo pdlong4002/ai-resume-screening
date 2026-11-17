@@ -136,6 +136,18 @@ export const screeningService = {
   },
 
   /**
+   * Bật/tắt sàng lọc ẩn danh (N11): che tên, email, tên file, tên trường và text CV
+   * Endpoint: PATCH /api/screenings/{id}/blind-mode
+   */
+  updateBlindMode: async (id: number | string, enabled: boolean): Promise<ScreeningResponse> => {
+    const response = await apiClient.patch<ApiResponse<ScreeningResponse>>(
+      API_ENDPOINTS.SCREENINGS.BLIND_MODE(id),
+      { enabled }
+    );
+    return response.data.result;
+  },
+
+  /**
    * Tải file CSV báo cáo kết quả sàng lọc
    * Endpoint: GET /api/screenings/{id}/export.csv
    */

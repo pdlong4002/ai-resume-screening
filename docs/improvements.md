@@ -38,7 +38,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F7 🟡 ⏱~60p Audit log chưa dùng**
   - Vấn đề: bảng `audit_logs` đã có trong V1 nhưng chưa có entity hay service ghi vào.
   - Cách sửa: ghi log khi upload, xóa, shortlist/reject, export CSV.
-- [ ] **F8 🟡 ⏱~20p Lệch giữa schema và migration**
+- [x] **F8 🟡 ⏱~20p Lệch giữa schema và migration**
   - Vấn đề: bật cả `ddl-auto: update` lẫn Flyway.
   - Cách sửa: đổi `ddl-auto` sang `validate`.
 - [ ] **F9 🟢 ⏱~30p Tài liệu và file thiếu**
@@ -65,6 +65,12 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F17 🟡 ⏱~30p Skill ưu tiên có thể nặng hơn skill bắt buộc** (phát hiện khi làm G15–G18, nhờ simulator)
   - Vấn đề: thành phần Skill = 70% × tỉ lệ skill bắt buộc + 30% × tỉ lệ skill ưu tiên. Nếu JD có 4 skill bắt buộc và chỉ 1 skill ưu tiên, thì thêm skill ưu tiên đó được **+15 điểm**, còn thêm 1 skill bắt buộc chỉ được **+12 điểm**. Kết quả này ngược với trực giác.
   - Cách sửa (cần bạn chọn): (a) chia điểm theo từng skill, mỗi skill bắt buộc nặng gấp N lần skill ưu tiên; (b) giới hạn phần ưu tiên khi JD có ít skill ưu tiên; (c) giữ nguyên và ghi rõ trong README. Đổi công thức thì phải bump `formula-version`.
+- [ ] **F18 🟡 ⏱~30p Cache và rate limit Redis chưa từng chạy** (phát hiện khi làm G05)
+  - Vấn đề: `RedisConfig` dùng `@ConditionalOnBean(RedisConnectionFactory)` trong `@Configuration` của app. Điều kiện này được xét trước khi autoconfig tạo `RedisConnectionFactory` nên luôn sai: log báo "RedisConnectionFactory is not available", cache match dùng RAM (mất khi restart, không chia sẻ giữa các instance) và rate limit không có Redis.
+  - Cách sửa: bỏ `@ConditionalOnBean`, lấy `RedisConnectionFactory` qua `ObjectProvider` (Redis vẫn là tùy chọn), hoặc đưa bean vào auto-configuration riêng. Kiểm tra bằng boot thật với Redis Docker.
+- [x] **F19 🟡 ⏱~30p Recruiter mở được CV gốc khi đang ẩn danh** (phát hiện khi làm G25)
+  - Vấn đề: chế độ ẩn danh chỉ che dữ liệu trong kết quả screening; `GET /resumes/{id}` và `/file` vẫn trả tên, email, file gốc.
+  - Cách sửa: chặn 2 endpoint này cho recruiter khi CV nằm trong screening ẩn danh của chính họ (kể cả CV họ tự upload).
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -98,8 +104,8 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Mỗi skill matched hoặc partial kèm 1–2 đoạn trích từ CV làm bằng chứng, có độ mạnh theo 3 mức: chỉ liệt kê < dùng trong dự án < dùng trong công việc có số năm.
   - Làm sao: lúc parse CV, LLM trả thêm `evidence` (trích nguyên văn) cho mỗi skill. Code kiểm tra đoạn trích phải thật sự nằm trong `raw_text`, không có thì bỏ.
   - Nếu muốn độ mạnh bằng chứng ảnh hưởng tới điểm Skill thì phải bump `formula-version`.
-- [ ] **N10 🟡 ⏱~90p Lịch sử điểm theo phiên bản CV:** khi upload lại CV thì match lại với các JD đã từng match, và vẽ biểu đồ điểm theo thời gian (dạng "v1: 52 → v3: 78"). Làm sau N1.
-- [ ] **N11 🟡 ⏱~60p Sàng lọc ẩn danh:** công tắc trong screening để ẩn tên, email, ảnh, tên trường và giới tính. Chỉ hiện điểm, breakdown và bằng chứng. Ghi audit log mỗi lần bật/tắt (F7).
+- [x] **N10 🟡 ⏱~90p Lịch sử điểm theo phiên bản CV:** khi upload lại CV thì match lại với các JD đã từng match, và vẽ biểu đồ điểm theo thời gian (dạng "v1: 52 → v3: 78"). Làm sau N1.
+- [x] **N11 🟡 ⏱~60p Sàng lọc ẩn danh:** công tắc trong screening để ẩn tên, email, ảnh, tên trường và giới tính. Chỉ hiện điểm, breakdown và bằng chứng. Ghi audit log mỗi lần bật/tắt (F7).
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -115,7 +121,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
     - Tương quan thứ hạng với đáp án (Spearman).
   - Kết quả mỗi lần chạy ghi vào `process.md`. Đây chính là số liệu cho R5.
 - [x] **A2 🔴 ⏱~10p Log làm lộ CV:** `SpringAiLlmClient.extractJson` ghi nguyên `rawResponse` ra log khi parse lỗi, và response này chứa dữ liệu CV. Cách sửa: chỉ log độ dài và loại lỗi.
-- [ ] **A3 🔴 ⏱~20p Cấu hình model và độ ổn định**
+- [x] **A3 🔴 ⏱~20p Cấu hình model và độ ổn định**
   - Comment trong `PromptTemplates` ghi "temperature 0" nhưng `application.yml` chưa hề đặt `temperature`. Cách sửa: đặt `temperature: 0` cho bước extraction và khoảng 0.3 cho bước explanation.
   - `.env.example` vẫn dùng `gemini-1.5-flash`, còn code mặc định là `gemini-2.5-flash`. Kiểm tra lại model nào còn được hỗ trợ (dòng 1.5 nhiều khả năng đã ngừng), rồi thống nhất dùng một model.
   - Kiểm tra `text-embedding-004` so với `gemini-embedding-001`. Đổi model embedding thì phải đổi số chiều và index lại toàn bộ.
@@ -193,14 +199,14 @@ Cách dùng:
 | [x] | G02b | **F14** recruiter chỉ xem/tải CV của mình hoặc của ứng viên đã apply | 30 | |
 | [x] | G02c | **F15** kiểm tra quyền xem JD | 20 | |
 | [x] | G02d | **F16** sửa tên field `PartialMatch` ở FE · **F17** sửa trọng số skill ưu tiên/bắt buộc (cần bạn chọn phương án a/b/c) | 40 | |
-| [ ] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
+| [x] | G03 | **F8** `ddl-auto: validate` (cần MySQL chạy) · **A3** temperature, thống nhất model chat/embedding · thử `LLM_STRUCTURED_OUTPUT=json_schema` (hoặc `json_object`) với Gemini thật và bật nếu chạy ổn (phần còn lại của A4) | 40 | ➕ Docker, API key |
 | [x] | G04 | **P6** lazy load route · **F1a** gỡ điểm giả 0.5/0.7, thiếu vector thì đánh dấu semantic "không áp dụng" | 20 | |
 
 ### Giai đoạn 2: Nền móng AI, ~385p
 
 | ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
 | --- | --- | --- | --- | --- |
-| [ ] | G05 | **F1b** bật Redis VectorStore, tính semantic score bằng filter `resumeId` | 45 | G04, ➕ Redis (Docker) |
+| [x] | G05 | **F1b** bật Redis VectorStore, tính semantic score bằng filter `resumeId` | 45 | G04, ➕ Redis (Docker) |
 | [x] | G06 | **P1a** đưa embedding/LLM ra khỏi transaction trong `matchResumeWithJdInternal` | 20 | |
 | [ ] | G07 | **P1b** tương tự cho bước tạo JD · **F1c** endpoint/job index lại CV và JD cũ vào Redis | 45 | G05, ➕ Redis (Docker) |
 | [ ] | G08 | **P2** lưu và dùng lại vector JD | 45 | G05, ➕ Redis (Docker) |
@@ -225,10 +231,10 @@ Cách dùng:
 | [x] | G22 | **N8a** gắn match result vào `job_applications`, API cho recruiter xem | 45 | G02 |
 | [x] | G23 | **N8b** FE Fit Report trước khi apply + trong `JdApplicantsModal` | 45 | G22 |
 | [x] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
-| [ ] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
-| [ ] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
-| [ ] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
-| [ ] | G28 | **N10b** FE biểu đồ điểm theo phiên bản CV | 45 | G27 |
+| [x] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
+| [x] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
+| [x] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
+| [x] | G28 | **N10b** FE biểu đồ điểm theo phiên bản CV | 45 | G27 |
 
 ### Giai đoạn 4: Chất lượng hệ thống, ~600p
 
@@ -251,6 +257,8 @@ Cách dùng:
 | [ ] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
+| [ ] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
+| [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
 | [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
 | [x] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
 | [x] | G48 | **P7b** `refetchInterval` + memo cho `ScreeningDetailPage` | 45 | G47 |

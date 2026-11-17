@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 public class MatchingProperties {
 
     private String formulaVersion = "v2";
+    /** N10a: số JD tối đa được tự match lại khi upload bản CV mới (mỗi JD 1 lời gọi LLM cho phần giải thích). */
+    private int rematchLimit = 10;
     private Weights weights = new Weights();
     private SemanticCalibration semanticCalibration = new SemanticCalibration();
     private SkillConfig skill = new SkillConfig();

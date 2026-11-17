@@ -9,6 +9,8 @@ import com.screenly.ai.service.VectorStoreService;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.repository.ResumeSkillRepository;
+import com.screenly.skill.service.SkillService;
 import com.screenly.resume.service.TikaExtractionService;
 import com.screenly.storage.FileStorage;
 import com.screenly.task.service.TaskTrackingService;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 
@@ -61,10 +64,13 @@ public class ResumeAsyncListenerTest {
     private TaskTrackingService taskTrackingService;
 
     @Mock
-    private com.screenly.skill.service.SkillService skillService;
+    private SkillService skillService;
 
     @Mock
-    private com.screenly.resume.repository.ResumeSkillRepository resumeSkillRepository;
+    private ResumeSkillRepository resumeSkillRepository;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -82,7 +88,8 @@ public class ResumeAsyncListenerTest {
                 taskTrackingService,
                 skillService,
                 resumeSkillRepository,
-                objectMapper
+                objectMapper,
+                eventPublisher
         );
     }
 
@@ -123,6 +130,29 @@ public class ResumeAsyncListenerTest {
         verify(vectorStoreService).saveResume(eq(resumeId), eq(CV_TEXT), anyMap());
         verify(taskTrackingService).updateCompleted(taskId);
         assertEquals(ResumeStatus.READY, resume.getStatus());
+        // Bản đầu tiên (không có bản cũ) -> không match lại gì (N10a)
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    void processResume_NewVersionOfOldResume_PublishesVersionReadyEvent() {
+        Resume resume = Resume.builder()
+                .id(2L).ownerId(10L).previousResumeId(1L)
+                .originalFilename("cv_v2.pdf").storageKey("key-v2.pdf").status(ResumeStatus.UPLOADED)
+                .build();
+        ResumeStructuredData data = new ResumeStructuredData("Alice", "alice@example.com", List.of(), List.of(),
+                List.of(), new SkillsDto(List.of("Java"), List.of(), List.of(), List.of(), List.of(), List.of()),
+                List.of(), 3.0, "BACHELOR");
+        when(resumeRepository.findById(2L)).thenReturn(Optional.of(resume));
+        when(fileStorage.loadAsResource("key-v2.pdf")).thenReturn(new ByteArrayResource("x".getBytes()));
+        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn(CV_TEXT);
+        when(llmClient.extractJson(anyString(), anyString(), eq(ResumeStructuredData.class))).thenReturn(data);
+        when(structuredDataValidator.validateAndSanitize(any(ResumeStructuredData.class))).thenReturn(data);
+
+        listener.processResumeDirect(2L, 200L);
+
+        assertEquals(ResumeStatus.READY, resume.getStatus());
+        verify(eventPublisher).publishEvent(new ResumeVersionReadyEvent(2L, 1L));
     }
 
     @Test

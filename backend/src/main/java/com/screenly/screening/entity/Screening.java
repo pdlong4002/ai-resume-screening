@@ -33,4 +33,9 @@ public class Screening extends BaseEntity {
     @Column(name = "status", nullable = false, length = 50)
     @Builder.Default
     private ScreeningStatus status = ScreeningStatus.PENDING;
+
+    /** N11: sàng lọc ẩn danh. Bật thì kết quả không lộ tên, email, tên file, tên trường, text CV. */
+    @Column(name = "blind_mode", nullable = false)
+    @Builder.Default
+    private boolean blindMode = false;
 }

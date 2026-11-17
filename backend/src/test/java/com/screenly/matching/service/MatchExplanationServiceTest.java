@@ -80,13 +80,13 @@ public class MatchExplanationServiceTest {
                 List.of(
                         SkillImpact.builder().skill("Kubernetes").requirement("REQUIRED").gain(9).build(),
                         SkillImpact.builder().skill("Docker").requirement("REQUIRED").gain(7).build()));
-        when(llmClient.extractJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
+        when(llmClient.explainJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
                 .thenReturn(new MatchExplanationDto("Java is backed by work experience.", List.of("Learn Kubernetes.")));
 
         explanationService.generateExplanation("Backend", scoringResult, context);
 
         ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
-        verify(llmClient).extractJson(anyString(), userPrompt.capture(), eq(MatchExplanationDto.class));
+        verify(llmClient).explainJson(anyString(), userPrompt.capture(), eq(MatchExplanationDto.class));
         String prompt = userPrompt.getValue();
         assertTrue(prompt.contains("Missing skills by impact (largest first): Kubernetes (REQUIRED), Docker (REQUIRED)"));
         assertTrue(prompt.contains("Java [WORK]"));
@@ -117,7 +117,7 @@ public class MatchExplanationServiceTest {
                 )
         );
 
-        when(llmClient.extractJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
+        when(llmClient.explainJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
                 .thenReturn(llmResponse);
 
         MatchExplanationDto result = explanationService.generateExplanation("Senior Java Engineer", scoringResult);
@@ -145,7 +145,7 @@ public class MatchExplanationServiceTest {
                 List.of("Practice Docker containers.")
         );
 
-        when(llmClient.extractJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
+        when(llmClient.explainJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
                 .thenReturn(llmResponse);
 
         MatchExplanationDto result = explanationService.generateExplanation("Java Developer", scoringResult);
@@ -177,7 +177,7 @@ public class MatchExplanationServiceTest {
                 )
         );
 
-        when(llmClient.extractJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
+        when(llmClient.explainJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
                 .thenReturn(llmResponse);
 
         MatchExplanationDto result = explanationService.generateExplanation("Backend Engineer", scoringResult);
@@ -207,7 +207,7 @@ public class MatchExplanationServiceTest {
                 )
         );
 
-        when(llmClient.extractJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
+        when(llmClient.explainJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
                 .thenReturn(llmResponse);
 
         MatchExplanationDto result = explanationService.generateExplanation("Java Developer", scoringResult);
@@ -229,7 +229,7 @@ public class MatchExplanationServiceTest {
                 .build();
 
         // Simulate LLM rate limit or network exception
-        when(llmClient.extractJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
+        when(llmClient.explainJson(anyString(), anyString(), eq(MatchExplanationDto.class)))
                 .thenThrow(new RuntimeException("OpenAI API rate limit exceeded"));
 
         MatchExplanationDto result = explanationService.generateExplanation("Senior Engineer", scoringResult);

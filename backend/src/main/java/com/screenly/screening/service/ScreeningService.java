@@ -72,4 +72,10 @@ public interface ScreeningService {
      * Xóa một phiên screening và các liên kết liên quan.
      */
     void deleteScreening(Long id);
+
+    /**
+     * Bật/tắt sàng lọc ẩn danh (N11a): khi bật, kết quả và file CSV che thông tin nhận dạng ứng viên.
+     * Mỗi lần đổi trạng thái được ghi audit log.
+     */
+    ScreeningResponse updateBlindMode(Long id, boolean enabled);
 }

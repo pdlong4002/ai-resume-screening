@@ -16,6 +16,7 @@ import com.screenly.storage.FileStorage;
 import com.screenly.task.service.TaskTrackingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.io.Resource;
 import org.springframework.scheduling.annotation.Async;
@@ -44,6 +45,7 @@ public class ResumeAsyncListener {
     private final SkillService skillService;
     private final ResumeSkillRepository resumeSkillRepository;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Lắng nghe Spring ApplicationEvent khi có hồ sơ mới được upload.
@@ -150,6 +152,11 @@ public class ResumeAsyncListener {
                 taskTrackingService.updateCompleted(taskId);
             }
             log.info("Resume processing finished successfully: resumeId={}, taskId={}", resumeId, taskId);
+
+            // 8. N10a: bản mới của một CV cũ -> match lại với các JD bản cũ đã match (chạy nền, ở module matching)
+            if (resume.getPreviousResumeId() != null) {
+                eventPublisher.publishEvent(new ResumeVersionReadyEvent(resume.getId(), resume.getPreviousResumeId()));
+            }
 
         } catch (Exception e) {
             log.error("Failed to process resume: resumeId={}, taskId={}", resumeId, taskId, e);

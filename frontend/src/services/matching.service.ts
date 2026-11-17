@@ -1,6 +1,13 @@
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../constants';
-import type { ApiResponse, MatchRequest, MatchResponse, PageResponse, SimulationResponse } from '../types';
+import type {
+  ApiResponse,
+  MatchRequest,
+  MatchResponse,
+  PageResponse,
+  ScoreHistoryResponse,
+  SimulationResponse,
+} from '../types';
 
 export const matchingService = {
   /**
@@ -67,6 +74,17 @@ export const matchingService = {
       API_ENDPOINTS.MATCHES.CLAIMED_SKILLS(matchId),
       { skills }
     );
+    return response.data.result;
+  },
+
+  /**
+   * N10: điểm qua từng phiên bản của CV (chuỗi chứa resumeId), nhóm theo JD
+   * Endpoint: GET /api/matches/history?resumeId=
+   */
+  getScoreHistory: async (resumeId: number | string): Promise<ScoreHistoryResponse> => {
+    const response = await apiClient.get<ApiResponse<ScoreHistoryResponse>>(API_ENDPOINTS.MATCHES.HISTORY, {
+      params: { resumeId },
+    });
     return response.data.result;
   },
 };

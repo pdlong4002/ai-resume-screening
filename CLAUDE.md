@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Workflow: propose → user selects → user commands → done.** The full process is in `docs/process.md`.
   - The backlog lives in `docs/improvements.md`. Item IDs: `F*` = broken features, `N*` = new features, `A*` = AI screening quality, `C*` = RAG assistant, `P*` = performance, `R*` = leftover roadmap.
   - When the user picks items, add them to the "Hàng đợi" section of `process.md`.
-  - Work is assigned in **groups** `G01`–`G89`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
+  - Work is assigned in **groups** `G01`–`G91`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
   - Implement only the groups or item IDs the user names (for example "làm G01" or "làm F3"). Check the group's "Cần trước" column first. Don't start other work on your own.
   - When a group is done, tick it in the group table. Tick the parent item only after all of its parts are done.
   - Before starting, give a total time estimate in minutes. Base it on each item's `⏱~Xp` tag, adjusted after reading the code. When finished, report the actual time and log it in `process.md`.
@@ -45,7 +45,7 @@ Exact library versions live in `backend/pom.xml` and `frontend/package.json`.
 
 - **The LLM never produces scores.** Scoring is deterministic Java code in `ScoringEngine`. The LLM only extracts structured data and writes explanations from facts the engine has already computed.
 - Do not add technology outside the spec's stack. That means no Kafka, n8n, or microservices.
-- All AI work goes through Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`), with Gemini reached through its OpenAI-compatible endpoint. Do not hand-write HTTP clients or cosine/vector math.
+- All AI work goes through Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`). Chat reaches Gemini through its OpenAI-compatible endpoint; embeddings use Spring AI's Google GenAI module (native Gemini API, same key). Do not hand-write HTTP clients or cosine/vector math.
 - **No inline fully-qualified class names** (`java.util.Objects.equals(...)`, `com.screenly.x.Foo foo`). Add an `import` and use the simple name. Any file you touch should be cleaned up this way.
   - Keep the FQN only when two classes with the same simple name are used in one file (e.g. `java.util.Date` vs `java.sql.Date`).
   - `java.lang.*` types and classes from the same package need no import.
@@ -169,8 +169,11 @@ The frontend uses React 19, TypeScript 6, Vite 8, and Tailwind v4 (through `@tai
 
 These are tracked in `docs/improvements.md`.
 
-- The Redis vector store is commented out. `VectorStoreConfig` falls back to an in-memory `SimpleVectorStore`, so embeddings are lost on restart.
-- `calculateSimilarity` returns `null` ("not applicable") when it cannot find a vector. After a restart every semantic score shows "N/A" until F1b (Redis VectorStore) is done.
-- `application.yml` still has `ddl-auto: update`, but the spec wants `validate` (F8).
+- Vector store: `VectorStoreConfig` builds a `RedisVectorStore` (index `screenly-index`, filterable metadata `type`/`resumeId`/`jdId`/`ownerId`) and falls back to in-memory `SimpleVectorStore` if Redis is down at startup (`screenly.vector-store.type`, tests use `simple`). Redis returns `(1+cos)/2`; `VectorStoreServiceImpl.toCosine` maps it back so the semantic calibration is store-independent.
+- Embeddings go through Spring AI Google GenAI (`spring.ai.google.genai.embedding.*`), not `spring.ai.openai`: Gemini's OpenAI-compatible endpoint omits `index: 0` and the openai-java SDK rejects it. Chat still uses the OpenAI-compatible endpoint.
+- CVs/JDs indexed before G05 are not in Redis until reindexed (F1c / G07), so their semantic score stays "N/A".
+- Flyway runs through `spring-boot-starter-flyway` (Boot 4 split it out; `flyway-core` alone never ran migrations before G03). `ddl-auto` is `validate`, so every entity change needs a migration.
+- Gemini models: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` forced to `EMBEDDING_DIM` (768). `text-embedding-004` is gone (404). Structured output defaults to `json_schema`.
+- `RedisConfig` gates its beans on `@ConditionalOnBean(RedisConnectionFactory)`, which never matches in a user `@Configuration`, so the Redis match cache and rate limit fall back to in-memory (F18).
 - JD creation still calls the LLM inside a `@Transactional` method (P1b). Matching no longer does (P1a), and a test guards it. Do not add new LLM or embedding calls inside a transaction.
 - Skill evidence (`skillEvidence`, `breakdown.evidence`) is display-only. Never let it change the score without bumping `formula-version`.

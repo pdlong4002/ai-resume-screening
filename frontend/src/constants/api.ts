@@ -36,6 +36,7 @@ export const API_ENDPOINTS = {
     MY: '/matches/me',
     SIMULATE: (id: number | string) => `/matches/${id}/simulate`,
     CLAIMED_SKILLS: (id: number | string) => `/matches/${id}/claimed-skills`,
+    HISTORY: '/matches/history',
     SEARCH: '/matches/search',
   },
   TASKS: {
@@ -49,5 +50,6 @@ export const API_ENDPOINTS = {
     ITEM: (id: number | string, itemId: number | string) => `/screenings/${id}/items/${itemId}`,
     IMPORT: (id: number | string) => `/screenings/${id}/import-resumes`,
     EXPORT: (id: number | string) => `/screenings/${id}/export.csv`,
+    BLIND_MODE: (id: number | string) => `/screenings/${id}/blind-mode`,
   },
 } as const;
