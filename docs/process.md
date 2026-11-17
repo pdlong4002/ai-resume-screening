@@ -46,6 +46,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
     - [ ] Semantic score có điểm (không còn "N/A") và vẫn còn sau khi restart backend
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
     - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
+    - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
   - Git (2026-11-17): PR #3 `feat/skill-evidence` đã merge. Đã push `feat/fit-report` và `feat/vector-blind-history` (nhánh sau chứa nhánh trước). Mở PR theo thứ tự:
     1. https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/fit-report?expand=1
     2. Sau khi PR 1 merge: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
@@ -76,6 +77,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G27 + G28** (N10 lịch sử điểm theo phiên bản CV), 2026-11-17
 - [x] **G91** (F19 chặn xem CV gốc khi ẩn danh), 2026-11-17
 - [x] **G90** (F18 Redis cache + rate limit), **G07** (P1b + F1c), **G08** (P2), 2026-11-17
+- [x] **G92** (N13 tải nhiều CV vào Kho ứng viên), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -93,6 +95,13 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G92 (N13 tải nhiều CV vào Kho ứng viên)
+
+- Thời gian: ước lượng ~35 phút / thực tế ~20 phút.
+- Đã làm: nút "Tải CV lên" trên trang Kho ứng viên mở `BulkResumeUploadModal`: chọn/kéo thả nhiều PDF/DOCX (≤ 5MB, tối đa 10 file mỗi lượt vì rate limit upload 10 lần/phút), upload lần lượt, chờ AI phân tích song song, mỗi file có trạng thái riêng (đang chờ / đang tải / AI đang phân tích / xong / lỗi kèm lý do). Xong thì tải lại danh sách. i18n en + vi. Backend không đổi (recruiter đã được phép `POST /api/resumes`).
+- Kiểm tra: `npm run build` + lint OK (không lỗi mới). Chạy thật: `recruiter@screenly.ai` upload 2 CV → cả 2 READY, Kho ứng viên từ 1 lên 3, file nằm ở `uploads/` gốc (đã xóa CV test). Giao diện chưa xem bằng mắt.
+- Còn lại / lưu ý: muốn hơn 10 file mỗi lượt thì phải nới rate limit `resume.upload` hoặc dùng batch screening.
 
 ### 2026-11-17: G90 + G07 + G08 (Redis thật sự chạy, index lại, dùng lại vector JD)
 

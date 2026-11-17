@@ -17,12 +17,13 @@ import {
   Briefcase,
   Loader2,
   Trash2,
+  UploadCloud,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resumeService, screeningService } from '../services';
 import type { ResumeResponse, ScreeningResponse } from '../types';
 import { Skeleton, EmptyState, LoadMoreButton } from '../common';
-import { ParsedResumeModal } from '../components/Resume';
+import { BulkResumeUploadModal, ParsedResumeModal } from '../components/Resume';
 import { useLanguageStore } from '../store';
 import { formatYearsExperience } from '../utils';
 
@@ -47,6 +48,8 @@ export const TalentPoolPage: React.FC = () => {
 
   const [candidates, setCandidates] = useState<ResumeResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  // N13: tải nhiều CV vào kho
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
   // G35: talent pool phân trang ở backend
   const [poolPage, setPoolPage] = useState(1);
   const [poolTotal, setPoolTotal] = useState(0);
@@ -265,6 +268,14 @@ export const TalentPoolPage: React.FC = () => {
             className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsUploadOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d522e] hover:bg-[#174726] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
+          >
+            <UploadCloud className="w-4 h-4" />
+            <span>{t.bulkUpload.openButton}</span>
           </button>
         </div>
       </div>
@@ -813,6 +824,14 @@ export const TalentPoolPage: React.FC = () => {
         defaultTab={modalDefaultTab}
         onClose={() => setSelectedResume(null)}
         onDelete={(id) => handleDeleteCandidate(id)}
+      />
+      {/* N13: tải nhiều CV vào kho, xong thì tải lại danh sách */}
+      <BulkResumeUploadModal
+        isOpen={isUploadOpen}
+        onClose={() => setIsUploadOpen(false)}
+        onFinished={(succeeded) => {
+          if (succeeded > 0) fetchCandidates(activeQuery, selectedSkill || undefined);
+        }}
       />
     </div>
   );
