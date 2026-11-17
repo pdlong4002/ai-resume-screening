@@ -28,7 +28,8 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 
 ## Đang làm
 
-- **Git (2026-11-17):** mọi nhánh đã vào `main` (PR #3, #4, #6 và merge `feat/redis-cache-reindex`). PR #5/#7 là merge nhầm chiều `main` → `feat/fit-report`, chỉ thêm merge commit, không đổi code. Việc mới: tạo nhánh mới từ `main`.
+- **Git (2026-11-17):** `main` có mọi thứ đến G92. Nhánh `feat/metrics-async-jd` (G46, G31, G32) đã merge vào `main`.
+- **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
 - File CV: luôn lưu ở `uploads/resumes` của gốc repo. Trong đó có 12 file của DB cũ (đã xóa ở G03), không còn bản ghi nào trỏ tới; xóa được nếu không cần.
@@ -47,8 +48,9 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
     - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
   - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
-    - G31 + G32 (P3 tạo JD async, F2 so khớp project bằng ID skill)
-    - G46 (A9 metrics), G41–G43 (admin quản lý skill)
+    - G93 (F20 khóa `/actuator/**`, nên làm trước khi deploy)
+    - G13 + G14 (A5 chia CV/JD theo section trước khi embed)
+    - G41–G43 (admin quản lý skill), G45 (Gemini đọc PDF scan)
 
 ## Đã xong
 
@@ -73,6 +75,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G91** (F19 chặn xem CV gốc khi ẩn danh), 2026-11-17
 - [x] **G90** (F18 Redis cache + rate limit), **G07** (P1b + F1c), **G08** (P2), 2026-11-17
 - [x] **G92** (N13 tải nhiều CV vào Kho ứng viên), 2026-11-17
+- [x] **G46** (A9 metrics AI), **G31 + G32** (P3 tạo JD chạy nền, F2 so khớp project bằng id skill, formula v3), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -90,6 +93,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G46 + G31 + G32 (metrics AI, tạo JD chạy nền, project relevance theo id skill)
+
+- Thời gian: ước lượng ~105 phút / thực tế ~60 phút.
+- Đã làm:
+  - G46 (A9): `AiMetrics` ghi `screenly.ai.call` (độ trễ theo operation + outcome, tính cả retry), `screenly.ai.retries`, `screenly.ai.tokens` (input/output từ usage của Gemini), `screenly.ai.embedding.query` (hit/miss cache P2).
+  - G31 (P3a): `POST /api/jds/submit` trả 202 `{taskId}`; `JdSubmissionService` gọi LLM ở nền qua `createJobDescriptionAs`. Task `PARSE_JD` bắt đầu với `refId = 0`, có id JD khi DONE; retry task này bị từ chối (text JD không được lưu).
+  - G32 (P3b): `jdService.createJobDescription` ở FE dùng submit → poll → tải JD cho JD từ text; JD mẫu vẫn đồng bộ; các trang gọi không phải sửa. (F2): project relevance khớp bằng id skill (`SkillService.resolveSkillIds`, chỉ đọc) hoặc tên trùng chính xác; bỏ so chuỗi con. Bump `formula-version` v2 → v3.
+- Kiểm tra: `mvnw clean test` 243/243; `npm run build` + lint OK. Chạy thật: submit trả về ~150 ms (trước đây chờ LLM 3–5 s), task DONE với `refId` = id JD, retry PARSE_JD báo lỗi rõ; match mới lưu `v3`; `/actuator/metrics` có 4 lời gọi AI, 4832 token, 1 embedding miss. Đã xóa JD/match test.
+- Còn lại / lưu ý:
+  - `/actuator/**` đang công khai trong `SecurityConfig` (có từ trước): ai cũng xem được metrics. Nên giới hạn khi deploy.
+  - CV upload qua backend cũ (model embedding cũ) chưa có vector: gọi reindex.
 
 ### 2026-11-17: G92 (N13 tải nhiều CV vào Kho ứng viên)
 

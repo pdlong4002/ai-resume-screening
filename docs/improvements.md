@@ -19,7 +19,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Vấn đề: `VectorStoreServiceImpl.calculateSimilarity` chỉ tìm top 100 tài liệu gần nhất. CV không nằm trong top đó thì nhận **0.5**, không có vector store thì nhận **0.7**. `SimpleVectorStore` lưu trong RAM nên restart là mất hết embedding, và điểm sai bị lưu vào DB và cache như kết quả hợp lệ.
   - Cách sửa: lưu embedding của CV/JD bền vững và tính similarity trực tiếp giữa đúng 2 tài liệu (CV, JD). Thiếu vector thì báo lỗi hoặc gắn cờ, không tự gán số.
   - ⚠️ Mục 0 của spec cấm tự viết hàm cosine và yêu cầu dùng Redis VectorStore của Spring AI. Hướng ưu tiên vì vậy là bật Redis VectorStore (Redis Stack đã có trong docker-compose) rồi search có filter `resumeId`. Nếu muốn tự tính cosine thì phải đổi spec trước.
-- [ ] **F2 🟢 ⏱~30p So khớp "project relevance" quá lỏng**
+- [x] **F2 🟢 ⏱~30p So khớp "project relevance" quá lỏng**
   - Logic đúng theo spec: `ScoringEngine` (khoảng dòng 288–306) đã lấy `technologies` từ experience/project.
   - Vấn đề: so khớp bằng `contains` hai chiều trên chuỗi, nên `java` khớp nhầm với `javascript`, và một chuỗi ngắn như `c` khớp với hầu hết mọi thứ.
   - Cách sửa: chuẩn hóa `technologies` qua `SkillService` (alias → canonical) rồi so sánh bằng ID. Bump `formula-version` khi đổi.
@@ -71,6 +71,9 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F19 🟡 ⏱~30p Recruiter mở được CV gốc khi đang ẩn danh** (phát hiện khi làm G25)
   - Vấn đề: chế độ ẩn danh chỉ che dữ liệu trong kết quả screening; `GET /resumes/{id}` và `/file` vẫn trả tên, email, file gốc.
   - Cách sửa: chặn 2 endpoint này cho recruiter khi CV nằm trong screening ẩn danh của chính họ (kể cả CV họ tự upload).
+- [ ] **F20 🟡 ⏱~20p `/actuator/**` mở công khai** (phát hiện khi làm G46)
+  - Vấn đề: `SecurityConfig` để `/actuator/**` trong danh sách không cần đăng nhập, nên ai cũng xem được `/actuator/metrics` (số token, độ trễ, tên các lời gọi AI) và chi tiết `/actuator/health` (`show-details: always`).
+  - Cách sửa: chỉ để `/actuator/health` công khai (không kèm chi tiết, hoặc chi tiết chỉ khi đã đăng nhập); `/actuator/metrics` và `/actuator/info` chỉ cho ADMIN. Thêm test bảo mật.
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -135,7 +138,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
   - Đưa skill unmapped vào hàng chờ duyệt cho admin (N6), thay vì để nó thành skill chính thức.
 - [x] **A7 🟡 ⏱~45p Explanation chung chung:** LLM hiện chỉ nhận danh sách tên skill, nên lời khuyên thường na ná nhau. Cách sửa: gửi kèm bằng chứng (N9), trọng số của từng skill còn thiếu và yêu cầu số năm. Guardrail vẫn giữ nguyên.
 - [ ] **A8 🟡 ⏱~60p Trích xuất PDF khó** (bố cục 2 cột, PDF scan): đánh dấu chất lượng text sau Tika (tỉ lệ ký tự lạ, độ dài quá ngắn). Text quá ngắn thì báo người dùng ngay thay vì để LLM đoán. Tùy chọn: dùng Gemini đọc thẳng PDF (multimodal) làm phương án dự phòng.
-- [ ] **A9 🟢 ⏱~45p Đo chi phí và độ trễ:** dùng Micrometer đếm token, độ trễ và số lần retry cho mỗi loại lời gọi AI, xem qua `/actuator/metrics`.
+- [x] **A9 🟢 ⏱~45p Đo chi phí và độ trễ:** dùng Micrometer đếm token, độ trễ và số lần retry cho mỗi loại lời gọi AI, xem qua `/actuator/metrics`.
 
 ## 2c. Trợ lý AI RAG (C*), thiết kế ở mục 16 của spec
 
@@ -153,7 +156,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 
 - [x] **P1 🔴 ⏱~60p Gọi LLM/embedding trong `@Transactional`**: xảy ra ở bước tạo JD và `matchResumeWithJdInternal`, làm giữ connection DB nhiều giây (pool chỉ có 10). Cách sửa: gọi AI bên ngoài transaction, chỉ mở transaction ngắn lúc lưu.
 - [x] **P2 🟡 ⏱~45p Embed lại JD mỗi lần match**: batch 50 CV thì embed cùng một JD 50 lần. Cách sửa: lưu vector JD và dùng lại.
-- [ ] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
+- [x] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
 - [x] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
 - [x] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
 - [x] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
@@ -245,8 +248,8 @@ Cách dùng:
 | --- | --- | --- | --- | --- |
 | [x] | G29 | **F6** batch báo tiến độ x/N + trạng thái `PARTIAL` | 25 | |
 | [x] | G30 | **P5** executor riêng cho batch, chạy song song 2–4 | 25 | G29 |
-| [ ] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
-| [ ] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
+| [x] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
+| [x] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
 | [x] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |
 | [x] | G34 | **F5a** talent pool truy vấn theo `resume_skills` + owner + ứng viên đã apply | 25 | |
 | [x] | G35 | **P4b** phân trang talent pool và `/matches/me` · **F5b** chỉnh FE talent pool | 45 | G34 |
@@ -261,9 +264,10 @@ Cách dùng:
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
+| [ ] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
 | [x] | G92 | **N13** nút + modal tải nhiều CV trong Kho ứng viên | 35 | |
 | [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
-| [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
+| [x] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
 | [x] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
 | [x] | G48 | **P7b** `refetchInterval` + memo cho `ScreeningDetailPage` | 45 | G47 |
 

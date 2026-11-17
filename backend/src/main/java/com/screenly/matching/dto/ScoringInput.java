@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Set;
 
 @Data
 @NoArgsConstructor
@@ -20,6 +21,8 @@ public class ScoringInput {
     private Double candidateTotalYears;
     private String candidateEducationLevel;
     private List<String> candidateTechnologies;
+    /** F2: id skill của {@code candidateTechnologies} (tra từ điển, không tạo mới). Null = chỉ so tên chính xác. */
+    private Set<Long> candidateTechnologySkillIds;
     private ResumeStructuredData resumeStructuredData;
 
     // Job Description details

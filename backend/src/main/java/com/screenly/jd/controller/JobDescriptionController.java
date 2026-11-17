@@ -9,6 +9,8 @@ import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.dto.response.JdResponse;
 import com.screenly.jd.dto.response.JdSampleResponse;
+import com.screenly.jd.dto.response.JdSubmitResponse;
+import com.screenly.jd.service.JdSubmissionService;
 import com.screenly.jd.service.JobDescriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +33,7 @@ public class JobDescriptionController {
 
     private final JobDescriptionService jdService;
     private final FitReportService fitReportService;
+    private final JdSubmissionService jdSubmissionService;
 
     @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping
@@ -39,6 +42,17 @@ public class JobDescriptionController {
         JdResponse response = jdService.createJobDescription(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Job description created and analyzed successfully", response));
+    }
+
+    /**
+     * P3a: dùng chung hạn mức với POST /jds (cùng key jd.create). Trả 202 ngay; JD được phân tích ở nền.
+     */
+    @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
+    @PostMapping("/submit")
+    @Operation(summary = "Submit JD text for background analysis; poll /api/tasks/{taskId}, its refId is the JD id when DONE")
+    public ResponseEntity<ApiResponse<JdSubmitResponse>> submitJobDescription(@RequestBody JdCreateRequest request) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(ApiResponse.success("Job description accepted for analysis", jdSubmissionService.submit(request)));
     }
 
     @GetMapping("/samples")

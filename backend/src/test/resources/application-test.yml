@@ -65,7 +65,8 @@ screenly:
   vector-store:
     type: simple
   matching:
-    formula-version: v2
+    # v3 (F2, G32): project relevance so khớp skill bằng id thay vì chuỗi con
+    formula-version: v3
     weights:
       skill: 0.45
       semantic: 0.25

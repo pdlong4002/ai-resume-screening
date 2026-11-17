@@ -74,6 +74,16 @@ public class TaskTrackingServiceImpl implements TaskTrackingService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void updateCompletedWithRef(Long taskId, Long refId) {
+        ProcessingTask task = getTask(taskId);
+        task.setRefId(refId);
+        task.setStatus(TaskStatus.DONE);
+        taskRepository.save(task);
+        log.info("Task completed successfully: id={}, refId={}", taskId, refId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void updateFailed(Long taskId, String errorMessage) {
         ProcessingTask task = getTask(taskId);
         task.setStatus(TaskStatus.FAILED);
@@ -135,6 +145,12 @@ public class TaskTrackingServiceImpl implements TaskTrackingService {
             log.warn("Access denied: User {} tried to retry task {} owned by {}",
                     currentUser.getId(), taskId, task.getOwnerId());
             throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        // P3a: text JD không được lưu lại khi tạo ở nền, nên không có gì để chạy lại; người dùng gửi lại JD
+        if (task.getType() == TaskType.PARSE_JD) {
+            throw new AppException(ErrorCode.INVALID_INPUT,
+                    "Job description tasks cannot be retried. Please submit the job description again.");
         }
 
         task.setStatus(TaskStatus.PENDING);

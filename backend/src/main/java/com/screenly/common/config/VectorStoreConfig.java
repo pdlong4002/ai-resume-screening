@@ -1,6 +1,7 @@
 package com.screenly.common.config;
 
 import com.screenly.ai.embedding.QueryCachingEmbeddingModel;
+import com.screenly.ai.metrics.AiMetrics;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
@@ -34,6 +35,7 @@ public class VectorStoreConfig {
 
     @Bean
     public VectorStore vectorStore(EmbeddingModel embeddingModel,
+                                   AiMetrics aiMetrics,
                                    @Value("${screenly.vector-store.type:redis}") String type,
                                    @Value("${spring.data.redis.host:localhost}") String host,
                                    @Value("${spring.data.redis.port:6379}") int port,
@@ -42,7 +44,7 @@ public class VectorStoreConfig {
                                    @Value("${screenly.ai.embedding-dim:768}") int dimensions,
                                    @Value("${screenly.vector-store.query-cache-size:256}") int queryCacheSize) {
         if (!"redis".equalsIgnoreCase(type.trim())) {
-            return simpleVectorStore(new QueryCachingEmbeddingModel(embeddingModel, null, queryCacheSize),
+            return simpleVectorStore(new QueryCachingEmbeddingModel(embeddingModel, null, queryCacheSize, aiMetrics),
                     "screenly.vector-store.type=" + type);
         }
 
@@ -63,13 +65,13 @@ public class VectorStoreConfig {
             client.ping();
         } catch (Exception e) {
             client.close();
-            return simpleVectorStore(new QueryCachingEmbeddingModel(embeddingModel, null, queryCacheSize), "Redis " + host + ":" + port + " unreachable ("
+            return simpleVectorStore(new QueryCachingEmbeddingModel(embeddingModel, null, queryCacheSize, aiMetrics), "Redis " + host + ":" + port + " unreachable ("
                     + e.getClass().getSimpleName() + ")");
         }
 
         log.info("Configuring RedisVectorStore: index={}, dim={}, redis={}:{}", INDEX_NAME, dimensions, host, port);
         // Ghim số chiều theo cấu hình (G05) + cache vector truy vấn, tức text JD khi match (P2, G08)
-        return RedisVectorStore.builder(client, new QueryCachingEmbeddingModel(embeddingModel, dimensions, queryCacheSize))
+        return RedisVectorStore.builder(client, new QueryCachingEmbeddingModel(embeddingModel, dimensions, queryCacheSize, aiMetrics))
                 .indexName(INDEX_NAME)
                 .prefix(KEY_PREFIX)
                 .metadataFields(

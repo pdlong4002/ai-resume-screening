@@ -85,6 +85,7 @@ public class ScoringEngine {
                 input.getCandidateTotalYears(),
                 input.getJdMinYears(),
                 input.getCandidateTechnologies(),
+                input.getCandidateTechnologySkillIds(),
                 input.getJdRequiredSkills()
         );
 
@@ -282,6 +283,22 @@ public class ScoringEngine {
             List<String> candidateTechnologies,
             List<Skill> jdRequiredSkills
     ) {
+        return calculateExperienceComponent(candidateTotalYears, jdMinYears, candidateTechnologies, null, jdRequiredSkills);
+    }
+
+    /**
+     * Thành phần Kinh nghiệm = years ratio + project relevance.
+     * F2 (formula v3): một skill bắt buộc của JD tính là "có trong dự án/công việc" khi id của nó nằm trong
+     * {@code candidateTechnologySkillIds} (technologies đã tra qua từ điển skill), hoặc tên trùng KHỚP CHÍNH XÁC.
+     * Trước đây so chuỗi con hai chiều nên "java" khớp nhầm "javascript" và "c" khớp gần như mọi thứ.
+     */
+    public Double calculateExperienceComponent(
+            Double candidateTotalYears,
+            Integer jdMinYears,
+            List<String> candidateTechnologies,
+            Set<Long> candidateTechnologySkillIds,
+            List<Skill> jdRequiredSkills
+    ) {
         boolean hasMinYears = (jdMinYears != null && jdMinYears > 0);
         boolean hasRequiredSkills = (jdRequiredSkills != null && !jdRequiredSkills.isEmpty());
 
@@ -300,12 +317,13 @@ public class ScoringEngine {
                     .collect(Collectors.toSet())
                     : Collections.emptySet();
 
+            Set<Long> techIds = candidateTechnologySkillIds != null ? candidateTechnologySkillIds : Collections.emptySet();
             int matchedCount = 0;
             for (Skill req : jdRequiredSkills) {
-                String canonicalLower = req.getCanonicalName().toLowerCase().trim();
-                boolean found = candidateTechLower.contains(canonicalLower)
-                        || candidateTechLower.stream().anyMatch(t -> t.contains(canonicalLower) || canonicalLower.contains(t));
-                if (found) {
+                boolean byId = req.getId() != null && techIds.contains(req.getId());
+                boolean byName = req.getCanonicalName() != null
+                        && candidateTechLower.contains(req.getCanonicalName().toLowerCase().trim());
+                if (byId || byName) {
                     matchedCount++;
                 }
             }
@@ -419,6 +437,8 @@ public class ScoringEngine {
                 .candidateTotalYears(totalYears)
                 .candidateEducationLevel(highestEdu)
                 .candidateTechnologies(technologies)
+                // F2: tra id skill một lần (chỉ đọc từ điển), dùng cho project relevance
+                .candidateTechnologySkillIds(technologies.isEmpty() ? Set.of() : skillService.resolveSkillIds(technologies))
                 .resumeStructuredData(data)
                 .jdRequiredSkills(jdRequiredSkills)
                 .jdPreferredSkills(jdPreferredSkills)
@@ -440,15 +460,21 @@ public class ScoringEngine {
         List<Skill> skills = new ArrayList<>(base.getCandidateSkills() != null ? base.getCandidateSkills() : List.of());
         List<String> technologies = new ArrayList<>(
                 base.getCandidateTechnologies() != null ? base.getCandidateTechnologies() : List.of());
+        Set<Long> technologyIds = new HashSet<>(
+                base.getCandidateTechnologySkillIds() != null ? base.getCandidateTechnologySkillIds() : Set.of());
         for (Skill extra : extraSkills) {
             skills.add(extra);
             technologies.add(extra.getCanonicalName());
+            if (extra.getId() != null) {
+                technologyIds.add(extra.getId());
+            }
         }
         return ScoringInput.builder()
                 .candidateSkills(skills)
                 .candidateTotalYears(base.getCandidateTotalYears())
                 .candidateEducationLevel(base.getCandidateEducationLevel())
                 .candidateTechnologies(technologies)
+                .candidateTechnologySkillIds(technologyIds)
                 .resumeStructuredData(base.getResumeStructuredData())
                 .jdRequiredSkills(base.getJdRequiredSkills())
                 .jdPreferredSkills(base.getJdPreferredSkills())

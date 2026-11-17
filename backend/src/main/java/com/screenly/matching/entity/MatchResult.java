@@ -46,5 +46,5 @@ public class MatchResult extends BaseEntity {
 
     @Column(name = "formula_version", nullable = false, length = 20)
     @Builder.Default
-    private String formulaVersion = "v2";
+    private String formulaVersion = "v3";
 }

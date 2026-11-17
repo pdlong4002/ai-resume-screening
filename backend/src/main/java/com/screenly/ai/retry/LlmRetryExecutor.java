@@ -1,5 +1,6 @@
 package com.screenly.ai.retry;
 
+import com.screenly.ai.metrics.AiMetrics;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ import java.util.function.Supplier;
 public class LlmRetryExecutor {
 
     private final LlmRetryProperties properties;
+    private final AiMetrics metrics;
 
     /**
      * Thực thi một tác vụ gọi LLM kèm cơ chế Retry Exponential Backoff.
@@ -34,6 +36,19 @@ public class LlmRetryExecutor {
      * @return Kết quả từ action
      */
     public <T> T executeWithRetry(Supplier<T> action, String operationName) {
+        long start = System.nanoTime();
+        boolean success = false;
+        try {
+            T result = runWithRetry(action, operationName);
+            success = true;
+            return result;
+        } finally {
+            // A9: độ trễ tính cả thời gian chờ giữa các lần retry, đúng với thời gian người dùng phải đợi
+            metrics.recordCall(operationName, System.nanoTime() - start, success);
+        }
+    }
+
+    private <T> T runWithRetry(Supplier<T> action, String operationName) {
         int attempt = 0;
         int maxAttempts = Math.max(1, properties.getMaxAttempts());
 
@@ -57,6 +72,7 @@ public class LlmRetryExecutor {
                 }
 
                 long delayMs = computeDelay(attempt);
+                metrics.recordRetry(operationName);
                 log.warn("Transient error during LLM operation '{}' (attempt {}/{}): {}. Retrying in {}ms...",
                         operationName, attempt, maxAttempts, ex.getMessage(), delayMs);
 

@@ -66,24 +66,10 @@ public class SkillServiceImpl implements SkillService {
         String cleaned = rawSkill.trim();
         String lowerCleaned = cleaned.toLowerCase();
 
-        // 1. Kiểm tra trực tiếp theo canonical_name (case-insensitive)
-        Optional<Skill> directSkill = skillRepository.findByCanonicalNameIgnoreCase(cleaned);
-        if (directSkill.isPresent()) {
-            return directSkill.get();
-        }
-
-        // 2. Tra cứu alias trong bảng skill_aliases
-        Optional<Skill> aliasSkill = skillAliasRepository.findSkillByAliasIgnoreCase(lowerCleaned);
-        if (aliasSkill.isPresent()) {
-            return aliasSkill.get();
-        }
-
-        // 3. Fuzzy match (G40): lỗi chính tả / cách viết khác ("Postgress", "Spring-Boot") -> skill đã có
-        Optional<Skill> fuzzySkill = SkillFuzzyMatcher.findBestMatch(cleaned, dictionary.get())
-                .flatMap(skillRepository::findById);
-        if (fuzzySkill.isPresent()) {
-            log.info("Skill '{}' fuzzy-matched to '{}'", cleaned, fuzzySkill.get().getCanonicalName());
-            return fuzzySkill.get();
+        // 1-3. Skill đã có trong từ điển (canonical, alias, fuzzy)
+        Optional<Skill> existing = findExisting(cleaned, dictionary);
+        if (existing.isPresent()) {
+            return existing.get();
         }
 
         // 4. Fallback an toàn: Chưa có trong từ điển -> Tạo skill 'Unmapped' mà không làm hỏng pipeline
@@ -111,6 +97,45 @@ public class SkillServiceImpl implements SkillService {
             return skillRepository.findByCanonicalNameIgnoreCase(cleaned)
                     .orElseGet(() -> skillAliasRepository.findSkillByAliasIgnoreCase(lowerCleaned).orElse(null));
         }
+    }
+
+    /** Tra skill đã có, không tạo mới: canonical_name -> alias -> fuzzy (G40). */
+    private Optional<Skill> findExisting(String cleaned, DictionaryCache dictionary) {
+        // 1. Kiểm tra trực tiếp theo canonical_name (case-insensitive)
+        Optional<Skill> directSkill = skillRepository.findByCanonicalNameIgnoreCase(cleaned);
+        if (directSkill.isPresent()) {
+            return directSkill;
+        }
+
+        // 2. Tra cứu alias trong bảng skill_aliases
+        Optional<Skill> aliasSkill = skillAliasRepository.findSkillByAliasIgnoreCase(cleaned.toLowerCase());
+        if (aliasSkill.isPresent()) {
+            return aliasSkill;
+        }
+
+        // 3. Fuzzy match (G40): lỗi chính tả / cách viết khác ("Postgress", "Spring-Boot") -> skill đã có
+        Optional<Skill> fuzzySkill = SkillFuzzyMatcher.findBestMatch(cleaned, dictionary.get())
+                .flatMap(skillRepository::findById);
+        fuzzySkill.ifPresent(skill -> log.debug("Skill '{}' fuzzy-matched to '{}'", cleaned, skill.getCanonicalName()));
+        return fuzzySkill;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Long> resolveSkillIds(Collection<String> rawNames) {
+        if (rawNames == null || rawNames.isEmpty()) {
+            return Set.of();
+        }
+        DictionaryCache dictionary = new DictionaryCache();
+        Set<String> seen = new HashSet<>();
+        Set<Long> ids = new HashSet<>();
+        for (String raw : rawNames) {
+            if (!StringUtils.hasText(raw) || !seen.add(raw.trim().toLowerCase())) {
+                continue;
+            }
+            findExisting(raw.trim(), dictionary).map(Skill::getId).ifPresent(ids::add);
+        }
+        return ids;
     }
 
     @Override

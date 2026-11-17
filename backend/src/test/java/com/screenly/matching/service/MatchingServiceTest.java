@@ -370,7 +370,7 @@ public class MatchingServiceTest {
         assertTrue(response.getMatchedSkills().contains("Java"));
 
         // Verify entity persisted in DB
-        assertTrue(matchResultRepository.existsByResumeIdAndJdIdAndFormulaVersion(readyResume.getId(), testJd.getId(), "v2"));
+        assertTrue(matchResultRepository.existsByResumeIdAndJdIdAndFormulaVersion(readyResume.getId(), testJd.getId(), "v3"));
     }
 
     @Test

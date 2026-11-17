@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Workflow: propose → user selects → user commands → done.** The full process is in `docs/process.md`.
   - The backlog lives in `docs/improvements.md`. Item IDs: `F*` = broken features, `N*` = new features, `A*` = AI screening quality, `C*` = RAG assistant, `P*` = performance, `R*` = leftover roadmap.
   - When the user picks items, add them to the "Hàng đợi" section of `process.md`.
-  - Work is assigned in **groups** `G01`–`G91`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
+  - Work is assigned in **groups** `G01`–`G93`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
   - Implement only the groups or item IDs the user names (for example "làm G01" or "làm F3"). Check the group's "Cần trước" column first. Don't start other work on your own.
   - When a group is done, tick it in the group table. Tick the parent item only after all of its parts are done.
   - Before starting, give a total time estimate in minutes. Base it on each item's `⏱~Xp` tag, adjusted after reading the code. When finished, report the actual time and log it in `process.md`.
@@ -177,4 +177,7 @@ These are tracked in `docs/improvements.md`.
 - Gemini models: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` forced to `EMBEDDING_DIM` (768). `text-embedding-004` is gone (404). Structured output defaults to `json_schema`.
 - Redis beans live in `ScreenlyRedisAutoConfiguration` (registered in `META-INF/spring/...AutoConfiguration.imports`, runs after `DataRedisAutoConfiguration`). `@ConditionalOnBean` in a normal `@Configuration` is evaluated too early and never matches; that bug kept the Redis cache and rate limit off until G90. The rate limiter uses `StringRedisTemplate` because Lua args must be plain strings.
 - Neither matching (P1a) nor JD creation (P1b) calls the LLM or embeddings inside a transaction, and tests guard both. Do not add new LLM or embedding calls inside a transaction. Note: `ScreeningServiceImpl.createScreening` is `@Transactional` and may create a JD inside it.
+- `formula-version` is `v3` (F2: project relevance matches JD required skills by skill id, resolved read-only through `SkillService.resolveSkillIds`; no substring matching). Older `v2` rows stay in the DB; the next match recomputes under `v3`.
+- JD text is analysed in the background via `POST /api/jds/submit` (P3): the `PARSE_JD` task starts with `refId = 0` and gets the JD id when DONE; PARSE_JD tasks cannot be retried. `JobDescriptionService.createJobDescriptionAs(owner, ...)` exists because background threads have no SecurityContext.
+- AI metrics (A9): `AiMetrics` records `screenly.ai.call`, `.retries`, `.tokens`, `.embedding.query`; `/actuator/**` is public in `SecurityConfig`.
 - Skill evidence (`skillEvidence`, `breakdown.evidence`) is display-only. Never let it change the score without bumping `formula-version`.

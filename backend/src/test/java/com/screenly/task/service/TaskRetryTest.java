@@ -111,4 +111,18 @@ class TaskRetryTest {
         assertEquals(ErrorCode.UNAUTHORIZED, ex.getErrorCode());
         verify(eventPublisher, never()).publishEvent(any());
     }
+
+    /** P3a: task tạo JD ở nền không giữ text JD, nên retry phải báo lỗi rõ thay vì treo ở PENDING. */
+    @Test
+    void retryTask_parseJd_rejectedWithoutChangingTask() {
+        testTask.setType(TaskType.PARSE_JD);
+        when(taskRepository.findById(100L)).thenReturn(Optional.of(testTask));
+        when(securityUtils.getAuthenticatedUser()).thenReturn(testUser);
+
+        AppException ex = assertThrows(AppException.class, () -> taskTrackingService.retryTask(100L));
+
+        assertEquals(ErrorCode.INVALID_INPUT, ex.getErrorCode());
+        assertEquals(TaskStatus.FAILED, testTask.getStatus());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
 }
