@@ -59,12 +59,19 @@ Exact library versions live in `backend/pom.xml` and `frontend/package.json`.
 
 ## Commands
 
-Infrastructure (MySQL 8.4 and Redis Stack) runs from the repo root. The backend reads the root `.env` through spring-dotenv.
+Infrastructure: the backend reads the root `.env` through spring-dotenv.
+
+- **Redis Stack** runs in Docker (`docker compose up -d`, image `redis/redis-stack`). Docker Desktop must be running first.
+- **MySQL:** on the user's dev machine this is the **local Windows MySQL 9.0 service** (`MySQL90`, port 3306), not Docker. The MySQL block in `docker-compose.yml` is commented out because the container could not bind port 3306.
+  - `.env` `DB_*` must match a local MySQL account. The JDBC URL has `createDatabaseIfNotExist=true`.
+  - The spec targets MySQL 8.4. If Flyway or SQL behaves differently on 9.0, report it.
 
 ```bash
 cp .env.example .env
-docker compose up -d
+docker compose up -d   # Redis only
 ```
+
+- `.env` gotcha: an **empty** `GEMINI_API_KEY=` overrides `LLM_API_KEY` with an empty string, and every Gemini call then fails. Fill it in, or delete the line.
 
 Backend (`cd backend`, Java 21; on Windows use `mvnw.cmd`):
 

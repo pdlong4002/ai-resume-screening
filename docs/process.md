@@ -21,7 +21,23 @@ _Chưa có. Chọn mã mục trong `improvements.md` để đưa vào đây._
 
 ## Đang làm
 
-_Không có._
+- **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
+  - Checklist:
+    - [ ] Backend khởi động, Flyway chạy V1–V7 trên MySQL 9.0
+    - [ ] Upload CV và xem panel bằng chứng skill
+    - [ ] What-If simulator và claim skill
+    - [ ] Fit Report trước khi ứng tuyển và trong danh sách ứng viên của recruiter
+    - [ ] Tiến độ batch và badge trạng thái
+    - [ ] PDF scan báo lỗi rõ ràng
+    - [ ] Phân trang talent pool
+  - Git:
+    - PR #3 `feat/skill-evidence` chưa merge.
+    - `feat/fit-report` nằm chồng lên nó, chưa push. Sau khi merge PR #3 thì push nhánh này và mở PR: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/fit-report?expand=1
+  - Nhóm gợi ý tiếp theo (không cần Docker):
+    - G25 + G26 (N11 blind screening, ~60p)
+    - G27 + G28 (N10 lịch sử điểm, ~90p)
+    - G46 (A9 metrics)
+    - G41–G43 (admin quản lý skill)
 
 ## Đã xong
 
@@ -58,6 +74,19 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: Hạ tầng local (Docker chỉ chạy Redis)
+
+- Thời gian: không tính vào backlog (việc hạ tầng).
+- Đã làm:
+  - `docker-compose.yml` chuyển sang image `redis/redis-stack`, bỏ mount `data/init.sql` (một phần F9).
+  - Comment khối MySQL lại, vì cổng 3306 đã bị MySQL90 của Windows chiếm.
+  - CLAUDE.md ghi lại cách chạy hạ tầng mới.
+- Kiểm tra: `docker compose config -q` hợp lệ; `screenly-redis` đang healthy.
+- Còn lại / lưu ý:
+  - `.env`: `DB_*` phải khớp với tài khoản MySQL trên Windows.
+  - Điền `GEMINI_API_KEY` (để trống sẽ ghi đè `LLM_API_KEY`).
+  - Đổi `JWT_SECRET`.
 
 ### 2026-11-17: G22 + G23 (N8 Fit Report)
 
