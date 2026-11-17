@@ -28,7 +28,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 
 ## Đang làm
 
-- **Lô `feat/vector-blind-history` đã xong** (G03, G05, G25–G28), chưa push. Chờ bạn quyết định (xem cuối Nhật ký 2026-11-17 G27 + G28).
+- **Lô `feat/vector-blind-history` đã xong và đã push** (G03, G05, G25–G28, G91). Còn chờ bạn mở PR (link bên dưới).
 - **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
   - Trước khi chạy: sửa `.env` thành `EMBEDDING_MODEL=gemini-embedding-001` (`text-embedding-004` đã bị Google gỡ).
   - Checklist:
@@ -42,8 +42,9 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
     - [ ] Semantic score có điểm (không còn "N/A") và vẫn còn sau khi restart backend
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
     - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
-  - Git (3 nhánh nối tiếp, chưa push 2 nhánh sau): `feat/skill-evidence` (PR #3, chưa merge) → `feat/fit-report` → `feat/vector-blind-history`.
-    - Sau khi merge PR #3: push và mở PR cho `feat/fit-report`, rồi `feat/vector-blind-history`: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
+  - Git (2026-11-17): PR #3 `feat/skill-evidence` đã merge. Đã push `feat/fit-report` và `feat/vector-blind-history` (nhánh sau chứa nhánh trước). Mở PR theo thứ tự:
+    1. https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/fit-report?expand=1
+    2. Sau khi PR 1 merge: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
   - Nhóm gợi ý tiếp theo:
     - G90 (F18 sửa `RedisConfig`: cache/rate limit Redis chưa từng chạy, ~30p, cần Docker)
     - G07 (P1b + F1c index lại CV/JD cũ vào Redis), G08 (P2 dùng lại vector JD)
