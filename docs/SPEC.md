@@ -30,7 +30,7 @@
 - Package chia theo **feature** (mục 4). Interface và `Impl` để chung trong thư mục `service/`, không tạo thư mục `impl/` riêng. Controller mỏng, logic đặt ở service.
 - DTO dùng `record` hoặc class. **Không** trả JPA entity ra API.
 - Dùng constructor injection (`@RequiredArgsConstructor`), không dùng field injection.
-- Schema DB chỉ được đổi qua **Flyway migration mới**. Cấu hình đích là `ddl-auto=validate` (⚠️ hiện vẫn là `update`, xem F8).
+- Schema DB chỉ được đổi qua **Flyway migration mới**. Cấu hình là `ddl-auto=validate` (F8, G03).
 - Validate input bằng Jakarta Validation. Lỗi ném ra bằng `AppException(ErrorCode)`, `GlobalExceptionHandler` trả về `ApiResponse`.
 - Log có cấu trúc. **Không log nội dung CV** vì đó là dữ liệu cá nhân. Điều này áp dụng cả cho raw response của LLM, vì nó chứa dữ liệu CV (⚠️ xem A2).
 
@@ -378,6 +378,9 @@ DELETE /screenings/{id}
 GET    /tasks/{id}                          {status, error, progressTotal, progressDone, progressFailed}   (chỉ chủ sở hữu/admin)
 POST   /tasks/{id}/retry
 
+# Admin
+POST   /admin/vector-store/reindex          (chỉ ADMIN) index lại mọi CV READY + mọi JD vào vector store, chạy nền → 202 {resumes, jds} (F1c)
+
 # Ops
 GET    /actuator/health
 ```
@@ -391,7 +394,8 @@ GET    /actuator/health
 - Mỗi việc nền có một bản ghi `processing_tasks`. Event chỉ được publish **sau khi transaction commit**.
 - Lỗi tạm thời của LLM (timeout, 429, 5xx) được **retry có backoff** qua `LlmRetryExecutor` (cấu hình ở `screenly.ai.retry.*`). Hết lượt thì task `FAILED` kèm `error_message`.
 - **Idempotent:** chạy lại một task không tạo dữ liệu trùng, nhờ unique constraint.
-- **Không giữ transaction DB khi gọi LLM hoặc embedding.** Phần matching đã tuân thủ (P1a, có test kiểm tra). ⚠️ Bước tạo JD vẫn chưa (P1b).
+- **Không giữ transaction DB khi gọi LLM hoặc embedding.** Matching (P1a) và tạo JD (P1b) đều tuân thủ, mỗi phần có test kiểm tra.
+- **Không embed lại cùng một JD:** vector câu truy vấn (text JD) được cache theo nội dung trong RAM (P2), nên batch N CV chỉ embed JD 1 lần.
 - **JSON từ LLM:** nếu LLM trả JSON sai thì hỏi lại kèm thông báo lỗi (`screenly.ai.json-repair-attempts`). Có thể bật `response_format` qua `screenly.ai.structured-output` (`prompt` | `json_object` | `json_schema`).
 - Frontend polling `GET /tasks/{id}`.
 - Vì sao **không dùng Kafka:** chỉ có một instance, chưa cần replay hay nhiều consumer. Lý do này sẽ ghi vào ADR trong README.

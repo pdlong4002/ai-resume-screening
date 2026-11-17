@@ -133,6 +133,8 @@ screenly:
   vector-store:
     # F1b: redis (Redis Stack, index screenly-index, bền qua restart) | simple (RAM). Redis không chạy thì tự dùng simple.
     type: ${VECTOR_STORE_TYPE:redis}
+    # P2 (G08): số vector truy vấn (text JD) giữ trong RAM để không embed lại cùng một JD mỗi lần match
+    query-cache-size: ${VECTOR_QUERY_CACHE_SIZE:256}
   screening:
     # Số CV xử lý song song trong một batch screening (G30). Tăng nếu quota Gemini cho phép.
     parallelism: ${SCREENING_PARALLELISM:3}

@@ -1,10 +1,8 @@
 package com.screenly.common.config;
 
+import com.screenly.ai.embedding.QueryCachingEmbeddingModel;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
-import org.springframework.ai.embedding.EmbeddingRequest;
-import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.redis.RedisVectorStore;
@@ -41,9 +39,11 @@ public class VectorStoreConfig {
                                    @Value("${spring.data.redis.port:6379}") int port,
                                    @Value("${spring.data.redis.username:}") String username,
                                    @Value("${spring.data.redis.password:}") String password,
-                                   @Value("${screenly.ai.embedding-dim:768}") int dimensions) {
+                                   @Value("${screenly.ai.embedding-dim:768}") int dimensions,
+                                   @Value("${screenly.vector-store.query-cache-size:256}") int queryCacheSize) {
         if (!"redis".equalsIgnoreCase(type.trim())) {
-            return simpleVectorStore(embeddingModel, "screenly.vector-store.type=" + type);
+            return simpleVectorStore(new QueryCachingEmbeddingModel(embeddingModel, null, queryCacheSize),
+                    "screenly.vector-store.type=" + type);
         }
 
         DefaultJedisClientConfig.Builder clientConfig = DefaultJedisClientConfig.builder()
@@ -63,12 +63,13 @@ public class VectorStoreConfig {
             client.ping();
         } catch (Exception e) {
             client.close();
-            return simpleVectorStore(embeddingModel, "Redis " + host + ":" + port + " unreachable ("
+            return simpleVectorStore(new QueryCachingEmbeddingModel(embeddingModel, null, queryCacheSize), "Redis " + host + ":" + port + " unreachable ("
                     + e.getClass().getSimpleName() + ")");
         }
 
         log.info("Configuring RedisVectorStore: index={}, dim={}, redis={}:{}", INDEX_NAME, dimensions, host, port);
-        return RedisVectorStore.builder(client, new FixedDimensionEmbeddingModel(embeddingModel, dimensions))
+        // Ghim số chiều theo cấu hình (G05) + cache vector truy vấn, tức text JD khi match (P2, G08)
+        return RedisVectorStore.builder(client, new QueryCachingEmbeddingModel(embeddingModel, dimensions, queryCacheSize))
                 .indexName(INDEX_NAME)
                 .prefix(KEY_PREFIX)
                 .metadataFields(
@@ -78,35 +79,6 @@ public class VectorStoreConfig {
                         MetadataField.numeric("ownerId"))
                 .initializeSchema(true)
                 .build();
-    }
-
-    /**
-     * Index Redis lấy số chiều từ {@link EmbeddingModel#dimensions()}, nhưng model Google GenAI trả số chiều mặc định
-     * của model (3072) chứ không phải số chiều đã cấu hình. Lệch nhau thì Redis bỏ qua mọi vector, nên ghim lại ở đây.
-     */
-    static final class FixedDimensionEmbeddingModel implements EmbeddingModel {
-        private final EmbeddingModel delegate;
-        private final int dimensions;
-
-        FixedDimensionEmbeddingModel(EmbeddingModel delegate, int dimensions) {
-            this.delegate = delegate;
-            this.dimensions = dimensions;
-        }
-
-        @Override
-        public EmbeddingResponse call(EmbeddingRequest request) {
-            return delegate.call(request);
-        }
-
-        @Override
-        public float[] embed(Document document) {
-            return delegate.embed(document);
-        }
-
-        @Override
-        public int dimensions() {
-            return dimensions;
-        }
     }
 
     private static VectorStore simpleVectorStore(EmbeddingModel embeddingModel, String reason) {
