@@ -20,6 +20,9 @@ public interface ResumeRepository extends JpaRepository<Resume, Long> {
 
     List<Resume> findByScreeningId(Long screeningId);
 
+    /** N10: các bản mới hơn trực tiếp của một CV (mới nhất trước). */
+    List<Resume> findByPreviousResumeIdOrderByIdDesc(Long previousResumeId);
+
     /**
      * Talent Pool lọc bằng SQL (F5a, G34).
      * <ul>

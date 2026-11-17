@@ -97,7 +97,7 @@ public class ResumeServiceTest {
                 "file", "my_cv.pdf", "application/pdf", pdfContent
         );
 
-        ResumeUploadResponse response = resumeService.uploadResume(file);
+        ResumeUploadResponse response = resumeService.uploadResume(file, null);
 
         assertNotNull(response);
         assertNotNull(response.getResumeId());
@@ -230,5 +230,55 @@ public class ResumeServiceTest {
         resumeService.deleteResume(resume.getId());
 
         assertFalse(resumeRepository.existsById(resume.getId()));
+    }
+
+    // ===== N10a (G27): phiên bản CV =====
+
+    private Resume saveResume(User owner, String name, Long previousId) {
+        return resumeRepository.save(Resume.builder()
+                .ownerId(owner.getId()).previousResumeId(previousId)
+                .originalFilename(name).storageKey(name).contentType("application/pdf").sizeBytes(1L)
+                .status(ResumeStatus.READY).build());
+    }
+
+    @Test
+    void uploadResume_WithOwnPreviousVersion_LinksVersions() {
+        Resume v1 = saveResume(candidate, "v1.pdf", null);
+        MockMultipartFile file = new MockMultipartFile("file", "v2.pdf", "application/pdf", "%PDF-1.4 v2".getBytes());
+
+        ResumeUploadResponse response = resumeService.uploadResume(file, v1.getId());
+
+        assertEquals(v1.getId(), response.getPreviousResumeId());
+        assertEquals(v1.getId(), resumeRepository.findById(response.getResumeId()).orElseThrow().getPreviousResumeId());
+    }
+
+    @Test
+    void uploadResume_WithSomeoneElsesPreviousVersion_Rejected() {
+        Resume foreign = saveResume(otherUser, "other.pdf", null);
+        MockMultipartFile file = new MockMultipartFile("file", "v2.pdf", "application/pdf", "%PDF-1.4 v2".getBytes());
+
+        AppException ex = assertThrows(AppException.class, () -> resumeService.uploadResume(file, foreign.getId()));
+
+        assertEquals(ErrorCode.INVALID_INPUT, ex.getErrorCode());
+        assertEquals(1, resumeRepository.count());
+    }
+
+    @Test
+    void getVersionChain_FromMiddleVersion_ReturnsOldestToNewest() {
+        Resume v1 = saveResume(candidate, "v1.pdf", null);
+        Resume v2 = saveResume(candidate, "v2.pdf", v1.getId());
+        Resume v3 = saveResume(candidate, "v3.pdf", v2.getId());
+        saveResume(candidate, "unrelated.pdf", null);
+
+        List<Resume> chain = resumeService.getVersionChain(v2.getId());
+
+        assertEquals(List.of(v1.getId(), v2.getId(), v3.getId()), chain.stream().map(Resume::getId).toList());
+    }
+
+    @Test
+    void getVersionChain_OtherUsersResume_Denied() {
+        Resume foreign = saveResume(otherUser, "other.pdf", null);
+
+        assertThrows(AppException.class, () -> resumeService.getVersionChain(foreign.getId()));
     }
 }

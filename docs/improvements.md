@@ -227,7 +227,7 @@ Cách dùng:
 | [x] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
 | [x] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
 | [x] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
-| [ ] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
+| [x] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
 | [ ] | G28 | **N10b** FE biểu đồ điểm theo phiên bản CV | 45 | G27 |
 
 ### Giai đoạn 4: Chất lượng hệ thống, ~600p

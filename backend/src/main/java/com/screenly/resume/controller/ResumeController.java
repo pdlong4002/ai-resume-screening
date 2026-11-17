@@ -29,8 +29,9 @@ public class ResumeController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload a candidate resume (PDF/DOCX, <= 5MB). Returns 202 Accepted + taskId")
     public ResponseEntity<ApiResponse<ResumeUploadResponse>> uploadResume(
-            @RequestParam("file") MultipartFile file) {
-        ResumeUploadResponse response = resumeService.uploadResume(file);
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "previousResumeId", required = false) Long previousResumeId) {
+        ResumeUploadResponse response = resumeService.uploadResume(file, previousResumeId);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.success("Resume uploaded successfully and scheduled for background parsing", response));
     }

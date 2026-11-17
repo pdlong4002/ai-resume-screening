@@ -30,6 +30,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -69,11 +70,13 @@ public class ResumeServiceImpl implements ResumeService {
     private final AuditLogService auditLogService;
 
     @Override
-    public ResumeUploadResponse uploadResume(MultipartFile file) {
+    public ResumeUploadResponse uploadResume(MultipartFile file, Long previousResumeId) {
         // 1. Kiểm tra tính hợp lệ của file (MIME, Magic bytes, kích thước <= 5MB)
         fileValidator.validate(file);
 
         User currentUser = securityUtils.getAuthenticatedUser();
+        // N10a: kiểm tra bản cũ trước khi lưu file, để không để lại file mồ côi khi bản cũ không hợp lệ
+        validatePreviousVersion(previousResumeId, currentUser);
 
         // 2. Lưu file vật lý với tên UUID ngẫu nhiên
         String storageKey = fileStorage.store(file);
@@ -81,6 +84,7 @@ public class ResumeServiceImpl implements ResumeService {
         // 3. Tạo bản ghi resumes với trạng thái UPLOADED
         Resume resume = Resume.builder()
                 .ownerId(currentUser.getId())
+                .previousResumeId(previousResumeId)
                 .originalFilename(file.getOriginalFilename())
                 .storageKey(storageKey)
                 .contentType(StringUtils.hasText(file.getContentType()) ? file.getContentType() : "application/pdf")
@@ -118,7 +122,62 @@ public class ResumeServiceImpl implements ResumeService {
                 .taskId(task.getId())
                 .status(ResumeStatus.UPLOADED)
                 .originalFilename(resume.getOriginalFilename())
+                .previousResumeId(resume.getPreviousResumeId())
                 .build();
+    }
+
+    /** Bản cũ phải là CV của chính người upload; không tồn tại và không phải của mình trả cùng một lỗi. */
+    private void validatePreviousVersion(Long previousResumeId, User currentUser) {
+        if (previousResumeId == null) {
+            return;
+        }
+        resumeRepository.findByIdAndOwnerId(previousResumeId, currentUser.getId())
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_INPUT,
+                        "previousResumeId must refer to one of your own resumes"));
+    }
+
+    /** Giới hạn độ dài chuỗi phiên bản khi duyệt, phòng dữ liệu vòng lặp. */
+    private static final int MAX_VERSION_CHAIN = 50;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Resume> getVersionChain(Long id) {
+        Resume current = getResumeAndCheckViewPermission(id);
+        Long ownerId = current.getOwnerId();
+        Set<Long> seen = new HashSet<>();
+        seen.add(current.getId());
+
+        // Lùi về các bản cũ hơn
+        List<Resume> older = new ArrayList<>();
+        Long prevId = current.getPreviousResumeId();
+        while (prevId != null && seen.size() < MAX_VERSION_CHAIN && seen.add(prevId)) {
+            Resume prev = resumeRepository.findById(prevId).orElse(null);
+            if (prev == null || !ownerId.equals(prev.getOwnerId())) {
+                break;
+            }
+            older.add(0, prev);
+            prevId = prev.getPreviousResumeId();
+        }
+
+        // Tiến tới các bản mới hơn (nếu một bản có nhiều bản kế tiếp thì đi theo bản mới nhất)
+        List<Resume> newer = new ArrayList<>();
+        Resume cursor = current;
+        while (seen.size() < MAX_VERSION_CHAIN) {
+            Resume next = resumeRepository.findByPreviousResumeIdOrderByIdDesc(cursor.getId()).stream()
+                    .filter(r -> ownerId.equals(r.getOwnerId()) && !seen.contains(r.getId()))
+                    .findFirst().orElse(null);
+            if (next == null) {
+                break;
+            }
+            seen.add(next.getId());
+            newer.add(next);
+            cursor = next;
+        }
+
+        List<Resume> chain = new ArrayList<>(older);
+        chain.add(current);
+        chain.addAll(newer);
+        return chain;
     }
 
     @Override
@@ -315,6 +374,7 @@ public class ResumeServiceImpl implements ResumeService {
                 .id(resume.getId())
                 .ownerId(resume.getOwnerId())
                 .screeningId(resume.getScreeningId())
+                .previousResumeId(resume.getPreviousResumeId())
                 .originalFilename(resume.getOriginalFilename())
                 .contentType(resume.getContentType())
                 .sizeBytes(resume.getSizeBytes())

@@ -140,6 +140,8 @@ screenly:
     match-ttl-seconds: ${MATCH_CACHE_TTL_SECONDS:86400}
   matching:
     formula-version: v2
+    # N10a: số JD tối đa được tự match lại khi upload bản CV mới (mỗi JD 1 lời gọi LLM)
+    rematch-limit: ${MATCH_REMATCH_LIMIT:10}
     weights:
       skill: 0.45
       semantic: 0.25

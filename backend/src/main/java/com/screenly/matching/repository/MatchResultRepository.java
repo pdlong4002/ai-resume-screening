@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,6 +19,13 @@ public interface MatchResultRepository extends JpaRepository<MatchResult, Long> 
 
     List<MatchResult> findByResumeId(Long resumeId);
 
+    /** N10: mọi match của các bản CV trong một chuỗi phiên bản. */
+    List<MatchResult> findByResumeIdIn(Collection<Long> resumeIds);
+
+    /** N10a: các JD mà một CV đã match, JD match gần nhất trước. */
+    @Query("SELECT m.jdId FROM MatchResult m WHERE m.resumeId = :resumeId GROUP BY m.jdId ORDER BY MAX(m.createdAt) DESC")
+    List<Long> findRecentJdIdsByResumeId(@Param("resumeId") Long resumeId, Pageable pageable);
+
     List<MatchResult> findByJdId(Long jdId);
 
     List<MatchResult> findByJdIdOrderByScoreDesc(Long jdId);
@@ -25,7 +33,7 @@ public interface MatchResultRepository extends JpaRepository<MatchResult, Long> 
     @Query("SELECT m FROM MatchResult m JOIN Resume r ON m.resumeId = r.id WHERE r.ownerId = :ownerId ORDER BY m.createdAt DESC")
     List<MatchResult> findByResumeOwnerIdOrderByCreatedAtDesc(@Param("ownerId") Long ownerId);
 
-    List<MatchResult> findByResumeIdInAndJdId(java.util.Collection<Long> resumeIds, Long jdId);
+    List<MatchResult> findByResumeIdInAndJdId(Collection<Long> resumeIds, Long jdId);
 
     boolean existsByResumeIdAndJdIdAndFormulaVersion(Long resumeId, Long jdId, String formulaVersion);
 

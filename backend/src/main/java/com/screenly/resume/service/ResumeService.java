@@ -18,7 +18,7 @@ public interface ResumeService {
      * @param file File tải lên (PDF / DOCX, <= 5MB)
      * @return Thông tin tiếp nhận kèm taskId để frontend polling
      */
-    ResumeUploadResponse uploadResume(MultipartFile file);
+    ResumeUploadResponse uploadResume(MultipartFile file, Long previousResumeId);
 
     /**
      * Lấy danh sách toàn bộ CV của người dùng đang đăng nhập.
@@ -58,4 +58,10 @@ public interface ResumeService {
      * Lấy thực thể Resume theo ID sau khi kiểm tra quyền truy cập.
      */
     Resume getResumeEntity(Long id);
+
+    /**
+     * N10: chuỗi phiên bản chứa CV này, từ bản cũ nhất tới bản mới nhất (gồm cả chính nó).
+     * Kiểm tra quyền xem CV như {@link #getResumeEntity}; chỉ đi theo các bản cùng chủ sở hữu.
+     */
+    List<Resume> getVersionChain(Long id);
 }

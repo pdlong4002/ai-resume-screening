@@ -36,6 +36,7 @@ import com.screenly.auth.enums.Role;
 import com.screenly.resume.entity.Resume;
 import com.screenly.screening.repository.ScreeningRepository;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -239,6 +240,16 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             return false;
         }
         return jobApplicationRepository.existsByJdIdAndResumeId(jdId, resumeId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, String> getTitles(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        return jdRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(JobDescription::getId, JobDescription::getTitle, (a, b) -> a));
     }
 
     @Override
