@@ -19,15 +19,16 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
-- [ ] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
-- [ ] **G05** F1b Redis VectorStore
-- [ ] **G25** N11a ẩn danh trong screening (backend)
-- [ ] **G26** N11b công tắc ẩn danh (FE)
+- [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
+- [x] **G05** F1b Redis VectorStore
+- [x] **G25** N11a ẩn danh trong screening (backend)
+- [x] **G26** N11b công tắc ẩn danh (FE)
 - [ ] **G27** N10a match lại khi upload CV mới + API lịch sử điểm
 - [ ] **G28** N10b biểu đồ điểm theo phiên bản CV
 
 ## Đang làm
 
+- **Tạm dừng ở G27** (2026-11-17, hết quota). Cần bạn chọn trước khi làm: (1) "phiên bản CV" = upload kèm CV cũ (`previous_resume_id`, V9) hay mọi CV của ứng viên; (2) giới hạn số JD tự match lại (đề xuất 10). Sau đó làm G27 → G28.
 - **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
   - Checklist:
     - [ ] Backend khởi động, Flyway chạy V1–V7 trên MySQL 9.0
@@ -64,6 +65,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G47 + G48** (P7: tách ScreeningDetailPage, React Query polling, memo), 2026-11-16
 - [x] **G19 + G20 + G21 + G24** (N9 bằng chứng skill, A7 lời giải thích dựa trên bằng chứng), 2026-11-17
 - [x] **G22 + G23** (N8 Fit Report), 2026-11-17
+- [x] **G03** (F8 + A3 + phần còn lại A4), **G05** (F1b), **G25 + G26** (N11 ẩn danh), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -81,6 +83,19 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G03 + G05 + G25 + G26
+
+- Thời gian: ước lượng ~180 phút / thực tế ~75 phút (G27, G28 chưa làm).
+- Đã làm:
+  - G03: thêm `spring-boot-starter-flyway`. Boot 4 tách autoconfig nên trước đây V1–V7 chưa từng chạy, từ điển skill V2 chưa nạp (211 skill đều UNMAPPED). Đã drop và tạo lại `screenly_db` (bạn đồng ý). `ddl-auto: validate`. Model: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` 768 chiều (`text-embedding-004` trả 404). Temperature 0 cho extraction, 0.3 cho explanation (`explainJson`). Mặc định `json_schema`, đã thử với Gemini thật.
+  - G05: `RedisVectorStore` tự cấu hình (filter `resumeId`, fallback RAM khi Redis tắt). Trước đây không có VectorStore nào vì `@ConditionalOnBean` luôn sai. Embedding chuyển sang Spring AI Google GenAI (endpoint OpenAI-compatible bỏ `index: 0`), SPEC §0 đã sửa. Quy score Redis `(1+cos)/2` về cos.
+  - G25/G26: `blind_mode` (V8), `PATCH /screenings/{id}/blind-mode` + audit, che tên/email/file/trường/text CV và che trong evidence/summary; FE công tắc + "Ứng viên #id".
+- Kiểm tra: `mvnw test` 213/213; boot thật trên MySQL 9.0 + Redis: Flyway V1–V8 OK, semantic có điểm, còn sau restart; `npm run build` + lint OK (không lỗi).
+- Còn lại / lưu ý:
+  - `.env` của bạn: đổi `EMBEDDING_MODEL=gemini-embedding-001` (đang là `text-embedding-004`).
+  - Vấn đề ngoài phạm vi: `RedisConfig` dùng `@ConditionalOnBean(RedisConnectionFactory)` nên cache/rate limit Redis chưa bao giờ chạy (cùng lỗi với VectorStore). Chế độ ẩn danh chưa chặn `GET /resumes/{id}` và `/file` cho recruiter.
+  - `data/resume_1.json`, `data/resume_2.json` bị xóa trên đĩa (không phải mình xóa), chưa commit.
 
 ### 2026-11-17: Hạ tầng local (Docker chỉ chạy Redis)
 
