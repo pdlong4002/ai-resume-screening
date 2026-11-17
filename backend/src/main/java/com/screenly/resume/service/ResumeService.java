@@ -64,4 +64,12 @@ public interface ResumeService {
      * Kiểm tra quyền xem CV như {@link #getResumeEntity}; chỉ đi theo các bản cùng chủ sở hữu.
      */
     List<Resume> getVersionChain(Long id);
+
+    /**
+     * F1c: một trang CV đã xử lý xong (READY), để index lại vào vector store. Không kiểm tra quyền:
+     * chỉ dùng cho tác vụ nền do ADMIN kích hoạt.
+     */
+    List<Resume> getReadyResumesForIndexing(int page, int size);
+
+    long countReadyResumes();
 }

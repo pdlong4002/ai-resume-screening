@@ -1,5 +1,8 @@
 package com.screenly.jd.service;
 
+import com.screenly.ai.service.VectorStoreService;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.util.concurrent.atomic.AtomicBoolean;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.entity.Resume;
@@ -36,6 +39,7 @@ import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import com.screenly.jd.enums.JdStatus;
 import com.screenly.jd.repository.JdSkillRepository;
@@ -59,6 +63,9 @@ public class JobDescriptionServiceTest {
 
     @MockitoBean
     private LlmClient llmClient;
+
+    @MockitoBean
+    private VectorStoreService vectorStoreService;
 
     private User recruiter;
 
@@ -98,6 +105,31 @@ public class JobDescriptionServiceTest {
         jdSkillRepository.deleteAll();
         jdRepository.deleteAll();
         userRepository.deleteAll();
+    }
+
+    // ===== P1b (G07): không giữ transaction DB khi gọi LLM / embedding =====
+
+    @Test
+    void createJobDescription_AiCallsRunOutsideTransaction() {
+        AtomicBoolean llmInTx = new AtomicBoolean(true);
+        AtomicBoolean vectorInTx = new AtomicBoolean(true);
+        when(llmClient.extractJson(anyString(), anyString(), eq(JdStructuredData.class))).thenAnswer(inv -> {
+            llmInTx.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return new JdStructuredData("Backend Developer", List.of("Java"), List.of(), 2, "BACHELOR",
+                    List.of(), "Hanoi", "REMOTE");
+        });
+        doAnswer(inv -> {
+            vectorInTx.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return null;
+        }).when(vectorStoreService).saveJobDescription(anyLong(), anyString(), anyMap());
+
+        JdResponse response = jdService.createJobDescription(JdCreateRequest.builder().text("Backend role, Java").build());
+
+        assertFalse(llmInTx.get(), "LLM extraction must not hold a DB transaction");
+        assertFalse(vectorInTx.get(), "Embedding/indexing must not hold a DB transaction");
+        // JD và skill vẫn được lưu (trong transaction ngắn riêng)
+        assertTrue(jdRepository.findById(response.getId()).isPresent());
+        assertFalse(jdSkillRepository.findAll().isEmpty());
     }
 
     @Test
