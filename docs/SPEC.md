@@ -13,7 +13,7 @@
 
 1. **Làm từng mục nhỏ.** Mỗi lần chỉ làm 1 mục trong `improvements.md`, có tiêu chí hoàn thành rõ ràng.
 2. **Không thêm công nghệ ngoài mục 3.** Đặc biệt: **không** dùng Kafka, n8n hay microservices.
-   - AI đi qua **Spring AI** (`ChatClient`, `EmbeddingModel`, `VectorStore`, trong đó vector store là Redis VectorStore), kết nối Gemini qua endpoint OpenAI-compatible.
+   - AI đi qua **Spring AI** (`ChatClient`, `EmbeddingModel`, `VectorStore`, trong đó vector store là Redis VectorStore). Chat kết nối Gemini qua endpoint OpenAI-compatible; embedding dùng module Google GenAI của Spring AI (API native của Gemini), vì endpoint OpenAI-compatible trả embedding thiếu field `index` mà SDK openai-java của Spring AI 2.0 bắt buộc (G05).
    - **Không** tự viết HTTP client, hàm cosine hay codec vector.
 3. **Review diff trước khi chấp nhận.** Phải hiểu các class quan trọng (security, matching, async) vì sẽ bị hỏi khi phỏng vấn.
 4. **Kiểm tra trước khi báo xong:**
@@ -108,10 +108,10 @@ Phiên bản chính xác xem trong `backend/pom.xml` và `frontend/package.json`
 | --- | --- |
 | Backend | Java 21, Spring Boot 4.1.x, Spring Web, Security, Data JPA, Validation |
 | DB | **MySQL 8.4 LTS** (InnoDB, `utf8mb4`), Flyway. Cột JSON dùng kiểu `JSON` |
-| Vector store | **Redis VectorStore** (`redis/redis-stack-server`) qua Spring AI `VectorStore` (⚠️ hiện đang fallback sang `SimpleVectorStore` trong RAM, xem F1) |
+| Vector store | **Redis VectorStore** (`redis/redis-stack`, index `screenly-index`) qua Spring AI `VectorStore`. Redis không chạy thì tự fallback sang `SimpleVectorStore` trong RAM (G05) |
 | Cache / rate limit | Redis (dùng chung container Redis Stack) |
 | Parse file | Apache Tika, Spring AI Tika Document Reader |
-| AI | Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`), Gemini qua `https://generativelanguage.googleapis.com/v1beta/openai`, bọc sau interface `LlmClient` để mock khi test |
+| AI | Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`), chat Gemini qua `https://generativelanguage.googleapis.com/v1beta/openai`, embedding qua Spring AI Google GenAI (`gemini-embedding-001`, 768 chiều), bọc sau interface `LlmClient` để mock khi test |
 | Auth | JWT (access + refresh), BCrypt |
 | Export | OpenCSV |
 | Test | JUnit 5, Mockito, MockMvc, H2. Testcontainers là mục tiêu (F11) |
@@ -119,7 +119,7 @@ Phiên bản chính xác xem trong `backend/pom.xml` và `frontend/package.json`
 | Frontend | React 19, TypeScript, Vite, Tailwind v4, React Router, TanStack Query, Zustand, React Hook Form + Zod, Axios, Sonner, Lucide, Recharts |
 | DevOps | Docker Compose, GitHub Actions |
 
-Cấu hình LLM và embedding nằm trong `spring.ai.openai.*`, lấy giá trị từ biến môi trường (`GEMINI_API_KEY`, `LLM_MODEL`, `EMBEDDING_MODEL`). File CV được lưu qua interface `FileStorage`: dev dùng `LocalFileStorage`, khi deploy dùng S3/R2.
+Cấu hình chat nằm trong `spring.ai.openai.*`, embedding trong `spring.ai.google.genai.embedding.*`, lấy giá trị từ biến môi trường (`GEMINI_API_KEY`, `LLM_MODEL`, `EMBEDDING_MODEL`). File CV được lưu qua interface `FileStorage`: dev dùng `LocalFileStorage`, khi deploy dùng S3/R2.
 
 ## 4. Kiến trúc: Modular Monolith (package-by-feature)
 

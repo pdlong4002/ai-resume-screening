@@ -169,12 +169,19 @@
             <artifactId>spring-ai-vector-store</artifactId>
         </dependency>
 
-        <!-- Spring AI VectorStore (Redis Vector Store) (Tạm thời comment khi test không có Docker Redis)
+        <!-- Embedding qua API native của Gemini (G05): endpoint OpenAI-compatible bỏ field "index": 0 trong response,
+             SDK openai-java của Spring AI 2.0 bắt buộc field này nên mọi lời gọi embed qua spring.ai.openai đều lỗi. -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-vector-store-redis</artifactId>
+            <artifactId>spring-ai-starter-model-google-genai-embedding</artifactId>
         </dependency>
-        -->
+
+        <!-- Spring AI Redis Vector Store (F1b). Dùng module không kèm autoconfig: bean do VectorStoreConfig tự tạo
+             để khai báo metadata field (filter resumeId/jdId) và fallback về SimpleVectorStore khi Redis không chạy. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-redis-store</artifactId>
+        </dependency>
 
         <!-- Spring AI Tika Document Reader -->
         <dependency>

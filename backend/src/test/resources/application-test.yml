@@ -15,7 +15,6 @@ spring:
 
   autoconfigure:
     exclude:
-      - org.springframework.ai.vectorstore.redis.autoconfigure.RedisVectorStoreAutoConfiguration
       - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
       - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
 
@@ -25,14 +24,15 @@ spring:
         enabled: false
 
   ai:
+    google:
+      genai:
+        embedding:
+          api-key: test-dummy-key
     openai:
       api-key: test-dummy-key
       chat:
         options:
           model: gemini-2.5-flash
-    vectorstore:
-      redis:
-        initialize-schema: false
 
 management:
   health:
@@ -60,6 +60,8 @@ screenly:
     embedding-dim: 768
   storage:
     upload-dir: ./target/test-uploads
+  vector-store:
+    type: simple
   matching:
     formula-version: v2
     weights:

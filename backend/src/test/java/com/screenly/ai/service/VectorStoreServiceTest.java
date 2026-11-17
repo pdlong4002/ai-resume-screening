@@ -4,13 +4,20 @@ import com.screenly.matching.dto.response.SemanticSearchResultDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.embedding.Embedding;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.ai.embedding.EmbeddingResponse;
 import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.ObjectProvider;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -87,6 +94,72 @@ public class VectorStoreServiceTest {
 
         assertNotNull(score);
         assertEquals(0.79, score);
+    }
+
+    @Test
+    void calculateSimilarity_FiltersByResumeIdInsteadOfScanningTopK() {
+        when(vectorStore.similaritySearch(any(SearchRequest.class))).thenReturn(List.of());
+
+        vectorStoreService.calculateSimilarity(7L, "Need a Java developer");
+
+        ArgumentCaptor<SearchRequest> request = ArgumentCaptor.forClass(SearchRequest.class);
+        verify(vectorStore).similaritySearch(request.capture());
+        assertEquals(1, request.getValue().getTopK());
+        assertNotNull(request.getValue().getFilterExpression());
+        assertTrue(request.getValue().getFilterExpression().toString().contains("resumeId"));
+    }
+
+    /**
+     * F1b: với store thật (SimpleVectorStore + embedding giả), CV ít giống JD nhất vẫn có điểm của chính nó,
+     * dù nó không nằm trong top kết quả và JD cũng được index cùng store.
+     */
+    @Test
+    void calculateSimilarity_RealStore_ReturnsScoreOfRequestedResumeEvenWhenNotTopRanked() {
+        VectorStore realStore = SimpleVectorStore.builder(new KeywordEmbeddingModel()).build();
+        when(vectorStoreProvider.getIfAvailable()).thenReturn(realStore);
+
+        vectorStoreService.saveResume(1L, "java java java spring", Map.of("ownerId", 10L));
+        vectorStoreService.saveResume(2L, "java spring", Map.of("ownerId", 10L));
+        vectorStoreService.saveResume(3L, "python cooking", Map.of("ownerId", 11L));
+        vectorStoreService.saveJobDescription(5L, "java java java spring", Map.of("ownerId", 20L));
+
+        Double best = vectorStoreService.calculateSimilarity(1L, "java java java spring");
+        Double worst = vectorStoreService.calculateSimilarity(3L, "java java java spring");
+
+        assertNotNull(best);
+        assertNotNull(worst);
+        assertTrue(best > worst, "best=" + best + ", worst=" + worst);
+        assertNull(vectorStoreService.calculateSimilarity(99L, "java java java spring"));
+    }
+
+    /** Embedding giả: đếm số lần xuất hiện của vài từ khóa cố định. */
+    private static final class KeywordEmbeddingModel implements EmbeddingModel {
+        private static final List<String> KEYWORDS = List.of("java", "spring", "python", "cooking");
+
+        @Override
+        public EmbeddingResponse call(EmbeddingRequest request) {
+            List<Embedding> embeddings = new ArrayList<>();
+            for (int i = 0; i < request.getInstructions().size(); i++) {
+                embeddings.add(new Embedding(vector(request.getInstructions().get(i)), i));
+            }
+            return new EmbeddingResponse(embeddings);
+        }
+
+        @Override
+        public float[] embed(Document document) {
+            return vector(document.getText());
+        }
+
+        private static float[] vector(String text) {
+            float[] v = new float[KEYWORDS.size()];
+            for (String word : text.toLowerCase().split("\\s+")) {
+                int idx = KEYWORDS.indexOf(word);
+                if (idx >= 0) {
+                    v[idx] += 1f;
+                }
+            }
+            return v;
+        }
     }
 
     @Test

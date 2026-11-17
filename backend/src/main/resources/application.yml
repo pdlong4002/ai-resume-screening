@@ -47,6 +47,10 @@ spring:
       max-request-size: 50MB
 
   ai:
+    model:
+      # G05: tắt embedding của spring.ai.openai (endpoint OpenAI-compatible của Gemini bỏ field "index": 0,
+      # SDK openai-java bắt buộc field này). Embedding dùng spring.ai.google.genai bên dưới; chat vẫn qua openai.
+      embedding: none
     openai:
       base-url: https://generativelanguage.googleapis.com/v1beta/openai
       api-key: ${GEMINI_API_KEY:${LLM_API_KEY:dummy-key}}
@@ -55,17 +59,16 @@ spring:
           model: ${LLM_MODEL:gemini-2.5-flash}
           # A3: mặc định 0 (bóc tách ổn định); bước explanation đặt riêng qua screenly.ai.temperature
           temperature: 0.0
-      embedding:
-        options:
-          # A3: text-embedding-004 đã bị Google gỡ (404). gemini-embedding-001 mặc định 3072 chiều, ép về EMBEDDING_DIM.
-          model: ${EMBEDDING_MODEL:gemini-embedding-001}
-          dimensions: ${EMBEDDING_DIM:768}
+    google:
+      genai:
+        embedding:
+          api-key: ${GEMINI_API_KEY:${LLM_API_KEY:dummy-key}}
+          text:
+            # A3: text-embedding-004 đã bị Google gỡ (404). gemini-embedding-001 mặc định 3072 chiều, ép về EMBEDDING_DIM.
+            model: ${EMBEDDING_MODEL:gemini-embedding-001}
+            dimensions: ${EMBEDDING_DIM:768}
+            task-type: SEMANTIC_SIMILARITY
 
-#    vectorstore:
-#      redis:
-#        uri: redis://${REDIS_HOST:localhost}:${REDIS_PORT:6379}
-#        index: screenly-index
-#        initialize-schema: true
 
 springdoc:
   api-docs:
@@ -127,6 +130,9 @@ screenly:
       jitter: ${LLM_RETRY_JITTER:true}
   storage:
     upload-dir: ${STORAGE_UPLOAD_DIR:./uploads/resumes}
+  vector-store:
+    # F1b: redis (Redis Stack, index screenly-index, bền qua restart) | simple (RAM). Redis không chạy thì tự dùng simple.
+    type: ${VECTOR_STORE_TYPE:redis}
   screening:
     # Số CV xử lý song song trong một batch screening (G30). Tăng nếu quota Gemini cho phép.
     parallelism: ${SCREENING_PARALLELISM:3}

@@ -169,8 +169,9 @@ The frontend uses React 19, TypeScript 6, Vite 8, and Tailwind v4 (through `@tai
 
 These are tracked in `docs/improvements.md`.
 
-- The Redis vector store is commented out. `VectorStoreConfig` falls back to an in-memory `SimpleVectorStore`, so embeddings are lost on restart.
-- `calculateSimilarity` returns `null` ("not applicable") when it cannot find a vector. After a restart every semantic score shows "N/A" until F1b (Redis VectorStore) is done.
+- Vector store: `VectorStoreConfig` builds a `RedisVectorStore` (index `screenly-index`, filterable metadata `type`/`resumeId`/`jdId`/`ownerId`) and falls back to in-memory `SimpleVectorStore` if Redis is down at startup (`screenly.vector-store.type`, tests use `simple`). Redis returns `(1+cos)/2`; `VectorStoreServiceImpl.toCosine` maps it back so the semantic calibration is store-independent.
+- Embeddings go through Spring AI Google GenAI (`spring.ai.google.genai.embedding.*`), not `spring.ai.openai`: Gemini's OpenAI-compatible endpoint omits `index: 0` and the openai-java SDK rejects it. Chat still uses the OpenAI-compatible endpoint.
+- CVs/JDs indexed before G05 are not in Redis until reindexed (F1c / G07), so their semantic score stays "N/A".
 - Flyway runs through `spring-boot-starter-flyway` (Boot 4 split it out; `flyway-core` alone never ran migrations before G03). `ddl-auto` is `validate`, so every entity change needs a migration.
 - Gemini models: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` forced to `EMBEDDING_DIM` (768). `text-embedding-004` is gone (404). Structured output defaults to `json_schema`.
 - JD creation still calls the LLM inside a `@Transactional` method (P1b). Matching no longer does (P1a), and a test guards it. Do not add new LLM or embedding calls inside a transaction.
