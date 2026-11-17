@@ -28,13 +28,11 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 
 ## Đang làm
 
-- **Lô `feat/vector-blind-history` đã xong và đã push** (G03, G05, G25–G28, G91). Còn chờ bạn mở PR (link bên dưới).
-- **Lô `feat/redis-cache-reindex`** (tách từ `feat/vector-blind-history`, G90 + G07 + G08) đã xong và đã push. Mở PR sau 2 PR ở dưới: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/redis-cache-reindex?expand=1
-- **`.env`:** backend giờ chỉ đọc `.env` ở thư mục gốc (chạy từ `backend/` hay từ gốc đều được). `backend/.env` cũ đã đổi tên thành `backend/.env.old` (git ignore, key trong đó hết quota). **Restart backend đang chạy ở 8080** để nó đọc cấu hình mới.
-- Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`.
-- File CV: luôn lưu ở `uploads/resumes` của gốc repo (đã gộp 8 file từ `backend/uploads`). Trong đó có 12 file của DB cũ (đã xóa ở G03), không còn bản ghi nào trỏ tới; xóa được nếu không cần.
+- **Git (2026-11-17):** mọi nhánh đã vào `main` (PR #3, #4, #6 và merge `feat/redis-cache-reindex`). PR #5/#7 là merge nhầm chiều `main` → `feat/fit-report`, chỉ thêm merge commit, không đổi code. Việc mới: tạo nhánh mới từ `main`.
+- **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
+- Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
+- File CV: luôn lưu ở `uploads/resumes` của gốc repo. Trong đó có 12 file của DB cũ (đã xóa ở G03), không còn bản ghi nào trỏ tới; xóa được nếu không cần.
 - **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
-  - Trước khi chạy: sửa `.env` thành `EMBEDDING_MODEL=gemini-embedding-001` (`text-embedding-004` đã bị Google gỡ).
   - Checklist:
     - [x] Backend khởi động, Flyway chạy V1–V9 trên MySQL 9.0 (Claude đã kiểm tra)
     - [ ] Upload CV và xem panel bằng chứng skill
@@ -46,9 +44,6 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
     - [ ] Semantic score có điểm (không còn "N/A") và vẫn còn sau khi restart backend
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
     - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
-  - Git (2026-11-17): PR #3 `feat/skill-evidence` đã merge. Đã push `feat/fit-report` và `feat/vector-blind-history` (nhánh sau chứa nhánh trước). Mở PR theo thứ tự:
-    1. https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/fit-report?expand=1
-    2. Sau khi PR 1 merge: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
   - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
     - G31 + G32 (P3 tạo JD async, F2 so khớp project bằng ID skill)
