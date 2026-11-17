@@ -8,7 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.RedisConnectionFailureException;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 
 import java.util.List;
@@ -21,10 +21,10 @@ import static org.mockito.Mockito.*;
 public class RedisRateLimiterServiceTest {
 
     @Mock
-    private ObjectProvider<RedisTemplate<String, Object>> redisTemplateProvider;
+    private ObjectProvider<StringRedisTemplate> redisTemplateProvider;
 
     @Mock
-    private RedisTemplate<String, Object> redisTemplate;
+    private StringRedisTemplate redisTemplate;
 
     private RedisRateLimiterServiceImpl rateLimiterService;
 

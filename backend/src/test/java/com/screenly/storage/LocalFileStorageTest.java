@@ -84,4 +84,21 @@ public class LocalFileStorageTest {
         AppException ex = assertThrows(AppException.class, () -> fileStorage.loadAsResource("../../../etc/passwd"));
         assertEquals(ErrorCode.INVALID_INPUT, ex.getErrorCode());
     }
+
+    @Test
+    void projectRoot_FromBackendFolderNextToFrontend_IsRepoRoot() throws Exception {
+        Path repo = Files.createDirectories(tempDir.resolve("repo"));
+        Files.createDirectories(repo.resolve("frontend"));
+        Path backend = Files.createDirectories(repo.resolve("backend"));
+
+        assertEquals(repo.toAbsolutePath().normalize(), LocalFileStorage.projectRoot(backend));
+        assertEquals(repo.toAbsolutePath().normalize(), LocalFileStorage.projectRoot(repo));
+    }
+
+    @Test
+    void projectRoot_OtherFolder_StaysPut() throws Exception {
+        Path app = Files.createDirectories(tempDir.resolve("app").resolve("backend")); // không có frontend bên cạnh
+
+        assertEquals(app.toAbsolutePath().normalize(), LocalFileStorage.projectRoot(app));
+    }
 }

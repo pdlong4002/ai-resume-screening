@@ -1,6 +1,7 @@
 package com.screenly.resume.repository;
 
 import com.screenly.resume.entity.Resume;
+import com.screenly.resume.enums.ResumeStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,6 +20,11 @@ public interface ResumeRepository extends JpaRepository<Resume, Long> {
     Optional<Resume> findByIdAndOwnerId(Long id, Long ownerId);
 
     List<Resume> findByScreeningId(Long screeningId);
+
+    /** F1c: CV theo trạng thái, để index lại vào vector store theo từng trang. */
+    Page<Resume> findByStatusOrderByIdAsc(ResumeStatus status, Pageable pageable);
+
+    long countByStatus(ResumeStatus status);
 
     /** N10: các bản mới hơn trực tiếp của một CV (mới nhất trước). */
     List<Resume> findByPreviousResumeIdOrderByIdDesc(Long previousResumeId);

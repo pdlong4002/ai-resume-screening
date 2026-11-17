@@ -15,8 +15,9 @@ spring:
 
   autoconfigure:
     exclude:
-      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
-      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+      # Tên class của Boot 4 (tên Boot 3 cũ không còn nên trước đây dòng exclude không có tác dụng, F18)
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration
 
   data:
     redis:
@@ -59,7 +60,8 @@ screenly:
     embedding-model: gemini-embedding-001
     embedding-dim: 768
   storage:
-    upload-dir: ./target/test-uploads
+    # Đường dẫn tuyệt đối: đường dẫn tương đối giờ tính từ gốc repo (LocalFileStorage.projectRoot)
+    upload-dir: ${java.io.tmpdir}/screenly-test-uploads
   vector-store:
     type: simple
   matching:

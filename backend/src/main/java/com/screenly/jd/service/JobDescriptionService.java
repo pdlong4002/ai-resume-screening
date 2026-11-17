@@ -1,6 +1,7 @@
 package com.screenly.jd.service;
 
 import com.screenly.jd.dto.request.JdCreateRequest;
+import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.dto.response.JdResponse;
 import com.screenly.jd.dto.response.JdSampleResponse;
 
@@ -54,6 +55,11 @@ public interface JobDescriptionService {
      * mà người gọi đã có match hợp lệ.
      */
     Map<Long, String> getTitles(Collection<Long> ids);
+
+    /** F1c: một trang JD (mọi chủ sở hữu) để index lại vào vector store. Chỉ dùng cho tác vụ nền của ADMIN. */
+    List<JobDescription> getJobDescriptionsForIndexing(int page, int size);
+
+    long countJobDescriptions();
 
     /**
      * Khám phá danh sách việc làm đang tuyển dụng (dành cho cả ứng viên và HR).

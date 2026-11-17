@@ -29,6 +29,10 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 ## Đang làm
 
 - **Lô `feat/vector-blind-history` đã xong và đã push** (G03, G05, G25–G28, G91). Còn chờ bạn mở PR (link bên dưới).
+- **Lô `feat/redis-cache-reindex`** (tách từ `feat/vector-blind-history`, G90 + G07 + G08) đã xong và đã push. Mở PR sau 2 PR ở dưới: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/redis-cache-reindex?expand=1
+- **`.env`:** backend giờ chỉ đọc `.env` ở thư mục gốc (chạy từ `backend/` hay từ gốc đều được). `backend/.env` cũ đã đổi tên thành `backend/.env.old` (git ignore, key trong đó hết quota). **Restart backend đang chạy ở 8080** để nó đọc cấu hình mới.
+- Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`.
+- File CV: luôn lưu ở `uploads/resumes` của gốc repo (đã gộp 8 file từ `backend/uploads`). Trong đó có 12 file của DB cũ (đã xóa ở G03), không còn bản ghi nào trỏ tới; xóa được nếu không cần.
 - **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
   - Trước khi chạy: sửa `.env` thành `EMBEDDING_MODEL=gemini-embedding-001` (`text-embedding-004` đã bị Google gỡ).
   - Checklist:
@@ -45,9 +49,9 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
   - Git (2026-11-17): PR #3 `feat/skill-evidence` đã merge. Đã push `feat/fit-report` và `feat/vector-blind-history` (nhánh sau chứa nhánh trước). Mở PR theo thứ tự:
     1. https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/fit-report?expand=1
     2. Sau khi PR 1 merge: https://github.com/pdlong4002/ai-resume-screening-lab/compare/main...feat/vector-blind-history?expand=1
+  - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
-    - G90 (F18 sửa `RedisConfig`: cache/rate limit Redis chưa từng chạy, ~30p, cần Docker)
-    - G07 (P1b + F1c index lại CV/JD cũ vào Redis), G08 (P2 dùng lại vector JD)
+    - G31 + G32 (P3 tạo JD async, F2 so khớp project bằng ID skill)
     - G46 (A9 metrics), G41–G43 (admin quản lý skill)
 
 ## Đã xong
@@ -71,6 +75,7 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G03** (F8 + A3 + phần còn lại A4), **G05** (F1b), **G25 + G26** (N11 ẩn danh), 2026-11-17
 - [x] **G27 + G28** (N10 lịch sử điểm theo phiên bản CV), 2026-11-17
 - [x] **G91** (F19 chặn xem CV gốc khi ẩn danh), 2026-11-17
+- [x] **G90** (F18 Redis cache + rate limit), **G07** (P1b + F1c), **G08** (P2), 2026-11-17
 
 ## Cách ghi Nhật ký
 
@@ -88,6 +93,21 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-17: G90 + G07 + G08 (Redis thật sự chạy, index lại, dùng lại vector JD)
+
+- Thời gian: ước lượng ~95 phút / thực tế ~50 phút.
+- Đã làm:
+  - G90 (F18): bean Redis chuyển sang `ScreenlyRedisAutoConfiguration` (chạy sau `DataRedisAutoConfiguration`). Phát hiện thêm: rate limiter gửi tham số Lua dạng JSON nên `tonumber()` = nil, mọi request được cho qua; đổi sang `StringRedisTemplate`. Test config loại trừ đúng tên class Redis của Boot 4.
+  - G07 (P1b): tạo JD gọi LLM ngoài transaction, lưu JD + skill trong `TransactionTemplate` ngắn, index vector sau commit; có test kiểm tra. (F1c): `POST /api/admin/vector-store/reindex` (ADMIN) index lại mọi CV READY + JD, chạy nền, mỗi lúc một lượt, có audit.
+  - G08 (P2): `QueryCachingEmbeddingModel` cache vector câu truy vấn (text JD) theo SHA-256, LRU 256; thay luôn `FixedDimensionEmbeddingModel`.
+- Kiểm tra: `mvnw clean test` 230/230. Chạy thật với MySQL + Redis: match lần 2 là "Redis CACHE HIT"; gọi match 17 lần trong 60s thì lần 16–17 trả 429; reindex đưa index từ 2 lên 13 tài liệu, match mới có semantic 33; candidate gọi reindex bị 403; tạo JD khi Gemini trả 429 không để lại JD dở dang.
+- Còn lại / lưu ý:
+  - Chưa tạo JD thành công trên app thật sau P1b vì key trong `backend/.env` hết quota Gemini (429); đã có test tự động.
+  - `backend/.env` khác `.env` gốc (xem "Đang làm").
+  - Đã tạo tài khoản ADMIN test `admin_e2e@example.com` trong DB dev (qua `ADMIN_EMAIL`/`ADMIN_PASSWORD` lúc boot). Xóa nếu không cần.
+  - Match đã lưu với semantic = null không tự tính lại sau reindex; muốn có điểm thì xóa match đó rồi match lại.
+  - `ScreeningServiceImpl.createScreening` là `@Transactional` và có thể tạo JD bên trong, nên LLM vẫn chạy trong transaction ở đường đó (ngoài phạm vi P1b).
 
 ### 2026-11-17: G91 (F19) + dọn việc tồn đọng
 

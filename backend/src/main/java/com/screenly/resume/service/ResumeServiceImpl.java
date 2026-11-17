@@ -138,6 +138,18 @@ public class ResumeServiceImpl implements ResumeService {
                         "previousResumeId must refer to one of your own resumes"));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<Resume> getReadyResumesForIndexing(int page, int size) {
+        return resumeRepository.findByStatusOrderByIdAsc(ResumeStatus.READY, PageRequest.of(page, size)).getContent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countReadyResumes() {
+        return resumeRepository.countByStatus(ResumeStatus.READY);
+    }
+
     /** Giới hạn độ dài chuỗi phiên bản khi duyệt, phòng dữ liệu vòng lặp. */
     private static final int MAX_VERSION_CHAIN = 50;
 

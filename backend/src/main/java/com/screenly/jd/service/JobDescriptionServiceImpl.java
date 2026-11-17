@@ -29,7 +29,11 @@ import com.screenly.skill.service.SkillService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import com.screenly.auth.enums.Role;
@@ -79,9 +83,14 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final JobApplicationRepository jobApplicationRepository;
     private final ResumeRepository resumeRepository;
     private final UserRepository userRepository;
+    private final PlatformTransactionManager transactionManager;
 
+    /*
+     * P1b (G07): CỐ Ý không có @Transactional. Gọi LLM mất vài giây; nằm trong transaction thì giữ 1 connection DB
+     * (pool 10) suốt thời gian đó. Thứ tự: LLM (ngoài transaction) -> lưu JD + skill (transaction ngắn)
+     * -> index vector (ngoài transaction, sau khi commit).
+     */
     @Override
-    @Transactional
     @CacheEvict(value = "sample_jds", allEntries = true, condition = "#request.sampleId != null")
     public JdResponse createJobDescription(JdCreateRequest request) {
         User currentUser = securityUtils.getAuthenticatedUser();
@@ -152,6 +161,25 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.AI_PROCESSING_ERROR, "Failed to serialize JD parsed JSON");
         }
 
+        // 3-4. Lưu JD + skill trong một transaction ngắn (không có lời gọi AI bên trong)
+        JobDescription saved = new TransactionTemplate(transactionManager).execute(status ->
+                persistJobDescription(currentUser, title, rawText, sourceType, json, sanitized));
+
+        // 5. Index văn bản JD vào VectorStore (gọi embedding) sau khi đã commit
+        vectorStoreService.saveJobDescription(
+                saved.getId(),
+                rawText,
+                Map.of(
+                        "ownerId", currentUser.getId(),
+                        "title", saved.getTitle()
+                )
+        );
+
+        return toJdResponse(saved);
+    }
+
+    private JobDescription persistJobDescription(User currentUser, String title, String rawText,
+                                                 JdSourceType sourceType, String json, JdStructuredData sanitized) {
         // 3. Lưu vào Database
         JobDescription jd = JobDescription.builder()
                 .ownerId(currentUser.getId())
@@ -199,18 +227,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             jdSkillRepository.saveAll(jdSkills);
             log.info("Persisted {} normalized skills for jdId={}", jdSkills.size(), jd.getId());
         }
-
-        // 5. Index văn bản JD vào VectorStore
-        vectorStoreService.saveJobDescription(
-                jd.getId(),
-                rawText,
-                Map.of(
-                        "ownerId", currentUser.getId(),
-                        "title", jd.getTitle()
-                )
-        );
-
-        return toJdResponse(jd);
+        return jd;
     }
 
     @Override
@@ -240,6 +257,18 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             return false;
         }
         return jobApplicationRepository.existsByJdIdAndResumeId(jdId, resumeId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JobDescription> getJobDescriptionsForIndexing(int page, int size) {
+        return jdRepository.findAll(PageRequest.of(page, size, Sort.by("id"))).getContent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countJobDescriptions() {
+        return jdRepository.count();
     }
 
     @Override

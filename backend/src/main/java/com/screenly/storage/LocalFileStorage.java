@@ -32,13 +32,28 @@ public class LocalFileStorage implements FileStorage {
     @PostConstruct
     public void init() {
         try {
-            this.rootLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Path configured = Paths.get(uploadDir);
+            this.rootLocation = (configured.isAbsolute() ? configured : projectRoot(Paths.get("")).resolve(configured))
+                    .toAbsolutePath().normalize();
             Files.createDirectories(this.rootLocation);
             log.info("Initialized local file storage at: {}", this.rootLocation);
         } catch (IOException e) {
             log.error("Failed to initialize storage directory: {}", uploadDir, e);
             throw new AppException(ErrorCode.FILE_STORAGE_ERROR, "Cannot initialize local file storage");
         }
+    }
+
+    /**
+     * Thư mục gốc để tính đường dẫn upload tương đối: chạy từ {@code backend/} (bên cạnh có {@code frontend/})
+     * thì lấy thư mục cha, để file CV luôn nằm ở {@code uploads/} của gốc repo dù chạy từ đâu (giống {@code .env}).
+     * Môi trường khác (Docker, server) thì giữ thư mục hiện tại; ở đó nên đặt STORAGE_UPLOAD_DIR tuyệt đối.
+     */
+    static Path projectRoot(Path workingDir) {
+        Path cwd = workingDir.toAbsolutePath().normalize();
+        Path parent = cwd.getParent();
+        boolean insideBackend = cwd.getFileName() != null && "backend".equals(cwd.getFileName().toString())
+                && parent != null && Files.isDirectory(parent.resolve("frontend"));
+        return insideBackend ? parent : cwd;
     }
 
     @Override

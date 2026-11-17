@@ -15,7 +15,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 
 ## 1. Tính năng chưa ổn
 
-- [ ] **F1 🔴 ⏱~90p Điểm semantic dễ sai**
+- [x] **F1 🔴 ⏱~90p Điểm semantic dễ sai**
   - Vấn đề: `VectorStoreServiceImpl.calculateSimilarity` chỉ tìm top 100 tài liệu gần nhất. CV không nằm trong top đó thì nhận **0.5**, không có vector store thì nhận **0.7**. `SimpleVectorStore` lưu trong RAM nên restart là mất hết embedding, và điểm sai bị lưu vào DB và cache như kết quả hợp lệ.
   - Cách sửa: lưu embedding của CV/JD bền vững và tính similarity trực tiếp giữa đúng 2 tài liệu (CV, JD). Thiếu vector thì báo lỗi hoặc gắn cờ, không tự gán số.
   - ⚠️ Mục 0 của spec cấm tự viết hàm cosine và yêu cầu dùng Redis VectorStore của Spring AI. Hướng ưu tiên vì vậy là bật Redis VectorStore (Redis Stack đã có trong docker-compose) rồi search có filter `resumeId`. Nếu muốn tự tính cosine thì phải đổi spec trước.
@@ -65,7 +65,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F17 🟡 ⏱~30p Skill ưu tiên có thể nặng hơn skill bắt buộc** (phát hiện khi làm G15–G18, nhờ simulator)
   - Vấn đề: thành phần Skill = 70% × tỉ lệ skill bắt buộc + 30% × tỉ lệ skill ưu tiên. Nếu JD có 4 skill bắt buộc và chỉ 1 skill ưu tiên, thì thêm skill ưu tiên đó được **+15 điểm**, còn thêm 1 skill bắt buộc chỉ được **+12 điểm**. Kết quả này ngược với trực giác.
   - Cách sửa (cần bạn chọn): (a) chia điểm theo từng skill, mỗi skill bắt buộc nặng gấp N lần skill ưu tiên; (b) giới hạn phần ưu tiên khi JD có ít skill ưu tiên; (c) giữ nguyên và ghi rõ trong README. Đổi công thức thì phải bump `formula-version`.
-- [ ] **F18 🟡 ⏱~30p Cache và rate limit Redis chưa từng chạy** (phát hiện khi làm G05)
+- [x] **F18 🟡 ⏱~30p Cache và rate limit Redis chưa từng chạy** (phát hiện khi làm G05)
   - Vấn đề: `RedisConfig` dùng `@ConditionalOnBean(RedisConnectionFactory)` trong `@Configuration` của app. Điều kiện này được xét trước khi autoconfig tạo `RedisConnectionFactory` nên luôn sai: log báo "RedisConnectionFactory is not available", cache match dùng RAM (mất khi restart, không chia sẻ giữa các instance) và rate limit không có Redis.
   - Cách sửa: bỏ `@ConditionalOnBean`, lấy `RedisConnectionFactory` qua `ObjectProvider` (Redis vẫn là tùy chọn), hoặc đưa bean vào auto-configuration riêng. Kiểm tra bằng boot thật với Redis Docker.
 - [x] **F19 🟡 ⏱~30p Recruiter mở được CV gốc khi đang ẩn danh** (phát hiện khi làm G25)
@@ -148,8 +148,8 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 
 ## 3. Hiệu năng
 
-- [ ] **P1 🔴 ⏱~60p Gọi LLM/embedding trong `@Transactional`**: xảy ra ở bước tạo JD và `matchResumeWithJdInternal`, làm giữ connection DB nhiều giây (pool chỉ có 10). Cách sửa: gọi AI bên ngoài transaction, chỉ mở transaction ngắn lúc lưu.
-- [ ] **P2 🟡 ⏱~45p Embed lại JD mỗi lần match**: batch 50 CV thì embed cùng một JD 50 lần. Cách sửa: lưu vector JD và dùng lại.
+- [x] **P1 🔴 ⏱~60p Gọi LLM/embedding trong `@Transactional`**: xảy ra ở bước tạo JD và `matchResumeWithJdInternal`, làm giữ connection DB nhiều giây (pool chỉ có 10). Cách sửa: gọi AI bên ngoài transaction, chỉ mở transaction ngắn lúc lưu.
+- [x] **P2 🟡 ⏱~45p Embed lại JD mỗi lần match**: batch 50 CV thì embed cùng một JD 50 lần. Cách sửa: lưu vector JD và dùng lại.
 - [ ] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
 - [x] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
 - [x] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
@@ -208,8 +208,8 @@ Cách dùng:
 | --- | --- | --- | --- | --- |
 | [x] | G05 | **F1b** bật Redis VectorStore, tính semantic score bằng filter `resumeId` | 45 | G04, ➕ Redis (Docker) |
 | [x] | G06 | **P1a** đưa embedding/LLM ra khỏi transaction trong `matchResumeWithJdInternal` | 20 | |
-| [ ] | G07 | **P1b** tương tự cho bước tạo JD · **F1c** endpoint/job index lại CV và JD cũ vào Redis | 45 | G05, ➕ Redis (Docker) |
-| [ ] | G08 | **P2** lưu và dùng lại vector JD | 45 | G05, ➕ Redis (Docker) |
+| [x] | G07 | **P1b** tương tự cho bước tạo JD · **F1c** endpoint/job index lại CV và JD cũ vào Redis | 45 | G05, ➕ Redis (Docker) |
+| [x] | G08 | **P2** lưu và dùng lại vector JD | 45 | G05, ➕ Redis (Docker) |
 | [x] | G09 | **A4** structured output chuẩn + retry kèm thông báo lỗi | 25 | |
 | [ ] | G10 | **A1a** định dạng bộ dữ liệu chuẩn (đáp án skill, số năm, học vấn, thứ hạng) + loader | 45 | ➕ khoảng 30 CV + 10 JD |
 | [ ] | G11 | **A1b** runner đánh giá bóc tách: precision/recall skill, sai số số năm, độ ổn định qua 3 lần chạy | 45 | G10 |
@@ -257,7 +257,7 @@ Cách dùng:
 | [ ] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
-| [ ] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
+| [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
 | [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
 | [x] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |

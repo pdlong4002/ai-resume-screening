@@ -60,7 +60,7 @@ Exact library versions live in `backend/pom.xml` and `frontend/package.json`.
 
 ## Commands
 
-Infrastructure: the backend reads the root `.env` through spring-dotenv.
+Infrastructure: the backend reads only the **root** `.env` (`spring.config.import` lists `../.env` and `.env`, so it works from `backend/` or the repo root). Do not create `backend/.env`; an old one was retired as the ignored `backend/.env.old`. Uploaded CVs likewise always go to the root `uploads/resumes` (`LocalFileStorage.projectRoot` resolves a relative `STORAGE_UPLOAD_DIR` against the repo root when running from `backend/`).
 
 - **Redis Stack** runs in Docker (`docker compose up -d`, image `redis/redis-stack`). Docker Desktop must be running first.
 - **MySQL:** on the user's dev machine this is the **local Windows MySQL 9.0 service** (`MySQL90`, port 3306), not Docker. The MySQL block in `docker-compose.yml` is commented out because the container could not bind port 3306.
@@ -171,9 +171,10 @@ These are tracked in `docs/improvements.md`.
 
 - Vector store: `VectorStoreConfig` builds a `RedisVectorStore` (index `screenly-index`, filterable metadata `type`/`resumeId`/`jdId`/`ownerId`) and falls back to in-memory `SimpleVectorStore` if Redis is down at startup (`screenly.vector-store.type`, tests use `simple`). Redis returns `(1+cos)/2`; `VectorStoreServiceImpl.toCosine` maps it back so the semantic calibration is store-independent.
 - Embeddings go through Spring AI Google GenAI (`spring.ai.google.genai.embedding.*`), not `spring.ai.openai`: Gemini's OpenAI-compatible endpoint omits `index: 0` and the openai-java SDK rejects it. Chat still uses the OpenAI-compatible endpoint.
-- CVs/JDs indexed before G05 are not in Redis until reindexed (F1c / G07), so their semantic score stays "N/A".
+- CVs/JDs from before G05 (or after an index wipe) are re-indexed by an ADMIN via `POST /api/admin/vector-store/reindex` (F1c). Match rows already stored with a null semantic score are served from the DB and are not recomputed.
+- `VectorStoreConfig` wraps the embedding model in `QueryCachingEmbeddingModel`: query vectors (the JD text when matching) are cached in an in-memory LRU (P2), and `dimensions()` is pinned to `EMBEDDING_DIM`.
 - Flyway runs through `spring-boot-starter-flyway` (Boot 4 split it out; `flyway-core` alone never ran migrations before G03). `ddl-auto` is `validate`, so every entity change needs a migration.
 - Gemini models: chat `gemini-2.5-flash`, embedding `gemini-embedding-001` forced to `EMBEDDING_DIM` (768). `text-embedding-004` is gone (404). Structured output defaults to `json_schema`.
-- `RedisConfig` gates its beans on `@ConditionalOnBean(RedisConnectionFactory)`, which never matches in a user `@Configuration`, so the Redis match cache and rate limit fall back to in-memory (F18).
-- JD creation still calls the LLM inside a `@Transactional` method (P1b). Matching no longer does (P1a), and a test guards it. Do not add new LLM or embedding calls inside a transaction.
+- Redis beans live in `ScreenlyRedisAutoConfiguration` (registered in `META-INF/spring/...AutoConfiguration.imports`, runs after `DataRedisAutoConfiguration`). `@ConditionalOnBean` in a normal `@Configuration` is evaluated too early and never matches; that bug kept the Redis cache and rate limit off until G90. The rate limiter uses `StringRedisTemplate` because Lua args must be plain strings.
+- Neither matching (P1a) nor JD creation (P1b) calls the LLM or embeddings inside a transaction, and tests guard both. Do not add new LLM or embedding calls inside a transaction. Note: `ScreeningServiceImpl.createScreening` is `@Transactional` and may create a JD inside it.
 - Skill evidence (`skillEvidence`, `breakdown.evidence`) is display-only. Never let it change the score without bumping `formula-version`.
