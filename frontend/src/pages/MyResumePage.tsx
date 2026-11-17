@@ -262,6 +262,7 @@ export const MyResumePage: React.FC = () => {
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onSuccess={() => fetchResumes()}
+        existingResumes={resumes}
       />
 
       {/* View Parsed Data Modal */}

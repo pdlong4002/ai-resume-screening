@@ -206,6 +206,9 @@ export const vi: Translations = {
     normalizing: 'Screenly AI đang chuẩn hóa kỹ năng và tạo embeddings...',
     cancel: 'Hủy',
     uploadAndParse: 'Tải lên & Phân tích',
+    previousVersionLabel: 'Đây là bản mới của',
+    previousVersionNone: 'Không phải bản mới (CV riêng)',
+    previousVersionHint: 'Screenly tự match lại bản mới với tối đa 10 JD mà bản cũ đã match, để bạn thấy điểm thay đổi thế nào.',
   },
 
   jdModal: {
@@ -702,6 +705,17 @@ export const vi: Translations = {
     missing: 'Còn thiếu',
     claimed: 'Tự xác nhận',
     withClaims: 'nếu tính skill tự xác nhận',
+  },
+  scoreHistory: {
+    title: 'Điểm qua các phiên bản CV',
+    subtitle: 'Cùng một JD, qua từng bản CV của bạn',
+    loading: 'Đang tải lịch sử điểm...',
+    failed: 'Không tải được lịch sử điểm',
+    versionLabel: 'v{n}',
+    current: 'bản này',
+    single: 'Mới có một phiên bản được chấm với JD này. Hãy upload CV đã cập nhật và chọn "Đây là bản mới của" để theo dõi tiến bộ.',
+    change: '{from} → {to}',
+    scoreTooltip: 'Điểm',
   },
   blindMode: {
     label: 'Ẩn danh',

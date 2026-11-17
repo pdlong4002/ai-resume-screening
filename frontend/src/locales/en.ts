@@ -204,6 +204,9 @@ export const en = {
     normalizing: 'Screenly AI is normalizing skills and generating embeddings...',
     cancel: 'Cancel',
     uploadAndParse: 'Upload & Parse',
+    previousVersionLabel: 'This is a new version of',
+    previousVersionNone: 'Not a new version (separate CV)',
+    previousVersionHint: 'Screenly re-matches the new version with up to 10 jobs the old one was matched against, so you can see how your score changed.',
   },
 
   jdModal: {
@@ -700,6 +703,17 @@ export const en = {
     missing: 'Missing',
     claimed: 'Self-declared',
     withClaims: 'with self-declared skills',
+  },
+  scoreHistory: {
+    title: 'Score across CV versions',
+    subtitle: 'Same job, each version of your CV',
+    loading: 'Loading score history...',
+    failed: 'Could not load score history',
+    versionLabel: 'v{n}',
+    current: 'this version',
+    single: 'Only one version has been scored for this job. Upload an updated CV and choose "This is a new version of" to track your progress.',
+    change: '{from} → {to}',
+    scoreTooltip: 'Score',
   },
   blindMode: {
     label: 'Blind mode',
