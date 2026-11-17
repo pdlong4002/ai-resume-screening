@@ -701,6 +701,17 @@ export const en = {
     claimed: 'Self-declared',
     withClaims: 'with self-declared skills',
   },
+  blindMode: {
+    label: 'Blind mode',
+    hint: 'Hide names, emails, file names, schools and CV text. Scores and ranking do not change.',
+    banner: 'Blind mode is on: candidate identities are hidden. Scores, breakdown and evidence are unchanged.',
+    enabledToast: 'Blind mode on: candidate identities are hidden',
+    disabledToast: 'Blind mode off',
+    failed: 'Could not change blind mode',
+    candidateAlias: 'Candidate #{id}',
+    hiddenInfo: 'Identity hidden (blind mode)',
+    nameSortDisabled: 'Name (off in blind mode)',
+  },
 };
 
 

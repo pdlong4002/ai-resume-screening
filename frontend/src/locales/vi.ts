@@ -703,6 +703,17 @@ export const vi: Translations = {
     claimed: 'Tự xác nhận',
     withClaims: 'nếu tính skill tự xác nhận',
   },
+  blindMode: {
+    label: 'Ẩn danh',
+    hint: 'Ẩn tên, email, tên file, tên trường và text CV. Điểm và thứ hạng không đổi.',
+    banner: 'Đang bật ẩn danh: thông tin nhận dạng ứng viên bị che. Điểm, breakdown và bằng chứng giữ nguyên.',
+    enabledToast: 'Đã bật ẩn danh: thông tin ứng viên được che',
+    disabledToast: 'Đã tắt ẩn danh',
+    failed: 'Không đổi được chế độ ẩn danh',
+    candidateAlias: 'Ứng viên #{id}',
+    hiddenInfo: 'Đã ẩn thông tin (chế độ ẩn danh)',
+    nameSortDisabled: 'Tên (tắt khi ẩn danh)',
+  },
 };
 
 

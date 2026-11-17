@@ -13,6 +13,8 @@ export interface ScreeningResponse {
   jdTitle: string;
   name: string;
   status: ScreeningStatus;
+  /** N11: sàng lọc ẩn danh đang bật */
+  blindMode: boolean;
   totalResumes: number;
   shortlistedCount: number;
   rejectedCount: number;
@@ -41,6 +43,8 @@ export interface ScreeningItemResponse {
   resumeStatus?: ResumeStatus;
   parsedData?: ResumeStructuredData;
   rawText?: string;
+  /** N11: true khi tên, email, tên file, tên trường, text CV đã bị che */
+  blinded?: boolean;
 
   // Match analysis info
   matchId?: number;

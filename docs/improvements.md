@@ -99,7 +99,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Làm sao: lúc parse CV, LLM trả thêm `evidence` (trích nguyên văn) cho mỗi skill. Code kiểm tra đoạn trích phải thật sự nằm trong `raw_text`, không có thì bỏ.
   - Nếu muốn độ mạnh bằng chứng ảnh hưởng tới điểm Skill thì phải bump `formula-version`.
 - [ ] **N10 🟡 ⏱~90p Lịch sử điểm theo phiên bản CV:** khi upload lại CV thì match lại với các JD đã từng match, và vẽ biểu đồ điểm theo thời gian (dạng "v1: 52 → v3: 78"). Làm sau N1.
-- [ ] **N11 🟡 ⏱~60p Sàng lọc ẩn danh:** công tắc trong screening để ẩn tên, email, ảnh, tên trường và giới tính. Chỉ hiện điểm, breakdown và bằng chứng. Ghi audit log mỗi lần bật/tắt (F7).
+- [x] **N11 🟡 ⏱~60p Sàng lọc ẩn danh:** công tắc trong screening để ẩn tên, email, ảnh, tên trường và giới tính. Chỉ hiện điểm, breakdown và bằng chứng. Ghi audit log mỗi lần bật/tắt (F7).
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -226,7 +226,7 @@ Cách dùng:
 | [x] | G23 | **N8b** FE Fit Report trước khi apply + trong `JdApplicantsModal` | 45 | G22 |
 | [x] | G24 | **A7** explanation dùng bằng chứng + trọng số skill còn thiếu | 45 | G20 |
 | [x] | G25 | **N11a** chế độ ẩn danh trong screening: che thông tin trong response | 35 | |
-| [ ] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
+| [x] | G26 | **N11b** FE công tắc ẩn danh + i18n | 25 | G25 |
 | [ ] | G27 | **N10a** match lại khi upload CV mới + API lịch sử điểm | 45 | |
 | [ ] | G28 | **N10b** FE biểu đồ điểm theo phiên bản CV | 45 | G27 |
 
