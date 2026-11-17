@@ -104,7 +104,7 @@ public class MatchingServiceImpl implements MatchingService {
         JobDescription jd = jdRepository.findById(jdId)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
-        String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v2";
+        String formulaVersion = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v3";
 
         // 3. Check Redis cache first (Graceful degradation: fallback if miss or Redis offline)
         Optional<MatchResponse> cachedOpt = matchCacheService.get(resume.getId(), jd.getId(), formulaVersion);

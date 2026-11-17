@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "screenly.matching")
 public class MatchingProperties {
 
-    private String formulaVersion = "v2";
+    private String formulaVersion = "v3";
     /** N10a: số JD tối đa được tự match lại khi upload bản CV mới (mỗi JD 1 lời gọi LLM cho phần giải thích). */
     private int rematchLimit = 10;
     private Weights weights = new Weights();

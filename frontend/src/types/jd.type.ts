@@ -92,3 +92,8 @@ export interface JdCreateRequest {
   sampleId?: number;
   title?: string;
 }
+
+/** P3a: JD đang được phân tích ở nền (POST /api/jds/submit). Khi task DONE, refId của task là id JD. */
+export interface JdSubmitResponse {
+  taskId: number;
+}

@@ -1,5 +1,8 @@
 package com.screenly.matching.service;
 
+import com.screenly.ai.dto.ExperienceDto;
+import com.screenly.ai.dto.ResumeStructuredData;
+import com.screenly.resume.entity.Resume;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.matching.config.MatchingProperties;
 import com.screenly.matching.dto.ScoringInput;
@@ -216,7 +219,7 @@ public class ScoringEngineTest {
         // Final score: 0.45 * 100 + 0.25 * 50 + 0.20 * 100 + 0.10 * 100
         // = 45 + 12.5 + 20 + 10 = 87.5 -> 88
         assertEquals(88, result.getScore());
-        assertEquals("v2", result.getFormulaVersion());
+        assertEquals("v3", result.getFormulaVersion());
         assertEquals(1, result.getMatched().size());
         assertTrue(result.getMatched().contains("Java"));
     }
@@ -253,5 +256,46 @@ public class ScoringEngineTest {
         assertEquals(77, result.getScore());
         assertEquals(0.6923, result.getWeightsUsed().get("skill"), 0.001);
         assertEquals(0.3077, result.getWeightsUsed().get("experience"), 0.001);
+    }
+
+    // ===== F2 (G32, formula v3): project relevance so khớp bằng id skill, không so chuỗi con =====
+
+    @Test
+    void projectRelevance_NoSubstringFalsePositives() {
+        Skill java = Skill.builder().id(1L).canonicalName("Java").build();
+        Skill c = Skill.builder().id(3L).canonicalName("C").build();
+
+        // Trước v3: "javascript" chứa "java" và "c" nằm trong mọi chuỗi -> 2/2. Giờ: 0/2.
+        Double score = scoringEngine.calculateExperienceComponent(
+                null, null, List.of("JavaScript", "React"), Set.of(), List.of(java, c));
+
+        assertEquals(0.0, score, 0.001);
+    }
+
+    @Test
+    void projectRelevance_MatchesByResolvedSkillId_EvenWithDifferentSpelling() {
+        Skill spring = Skill.builder().id(7L).canonicalName("Spring Boot").build();
+
+        // "SpringBoot" (alias) đã được tra ra id 7 qua từ điển skill
+        Double score = scoringEngine.calculateExperienceComponent(
+                null, null, List.of("SpringBoot"), Set.of(7L), List.of(spring));
+
+        assertEquals(100.0, score, 0.001);
+    }
+
+    @Test
+    void buildInput_ResolvesTechnologyIdsThroughSkillService_AndWhatIfAddsSimulatedIds() throws Exception {
+        Resume resume = Resume.builder().id(1L).parsedJson(objectMapper.writeValueAsString(new ResumeStructuredData(
+                "A", "a@example.com", List.of(),
+                List.of(new ExperienceDto("Acme", "Dev", "2020", "2024", "APIs", List.of("SpringBoot"))),
+                List.of(), null, List.of(), 4.0, "BACHELOR"))).build();
+        when(skillService.resolveSkillIds(List.of("SpringBoot"))).thenReturn(Set.of(7L));
+
+        ScoringInput input = scoringEngine.buildInput(resume, null, null, List.of(), List.of(), List.of());
+        ScoringInput whatIf = scoringEngine.withAdditionalSkills(input,
+                List.of(Skill.builder().id(9L).canonicalName("Kubernetes").build()));
+
+        assertEquals(Set.of(7L), input.getCandidateTechnologySkillIds());
+        assertEquals(Set.of(7L, 9L), whatIf.getCandidateTechnologySkillIds());
     }
 }

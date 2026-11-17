@@ -46,6 +46,12 @@ public interface SkillService {
      */
     Set<Long> getRelatedSkillIds(Long skillId);
 
+    /**
+     * F2: id của các skill đã có trong từ điển khớp với tên thô (canonical, alias, fuzzy).
+     * CHỈ ĐỌC: không tạo skill mới như {@link #normalizeSkills}, nên dùng được khi tính điểm.
+     */
+    Set<Long> resolveSkillIds(Collection<String> rawNames);
+
     /** Alias (chữ thường) của các skill, theo skillId. Chỉ đọc, không tạo skill mới. */
     Map<Long, List<String>> getAliasesBySkillIds(Collection<Long> skillIds);
 }

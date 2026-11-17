@@ -35,7 +35,7 @@ public class MatchCacheServiceImpl implements MatchCacheService {
     }
 
     private String buildKey(Long resumeId, Long jdId, String formulaVersion) {
-        return String.format("match:%d:%d:%s", resumeId, jdId, (formulaVersion != null && !formulaVersion.isBlank()) ? formulaVersion : "v2");
+        return String.format("match:%d:%d:%s", resumeId, jdId, (formulaVersion != null && !formulaVersion.isBlank()) ? formulaVersion : "v3");
     }
 
     @Override

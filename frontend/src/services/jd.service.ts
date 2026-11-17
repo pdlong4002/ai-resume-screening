@@ -1,18 +1,27 @@
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../constants';
-import type { ApiResponse, JdCreateRequest, JdResponse, JdSampleResponse } from '../types';
+import { taskService } from './task.service';
+import type { ApiResponse, JdCreateRequest, JdResponse, JdSampleResponse, JdSubmitResponse } from '../types';
 
 export const jdService = {
   /**
-   * Create and parse a Job Description from raw text or sampleId
-   * Endpoint: POST /api/jds
+   * Create and parse a Job Description from raw text or sampleId.
+   * - sampleId: POST /api/jds (đồng bộ, JD mẫu thường đã có sẵn nên trả về ngay)
+   * - text (P3b, G32): POST /api/jds/submit → poll /api/tasks/{taskId} → GET /api/jds/{refId}.
+   *   Server không phải giữ request vài giây chờ LLM; người gọi vẫn nhận JdResponse như trước.
    */
   createJobDescription: async (request: JdCreateRequest): Promise<JdResponse> => {
-    const response = await apiClient.post<ApiResponse<JdResponse>>(
-      API_ENDPOINTS.JDS.BASE,
-      request
-    );
-    return response.data.result;
+    if (request.sampleId) {
+      const response = await apiClient.post<ApiResponse<JdResponse>>(API_ENDPOINTS.JDS.BASE, request);
+      return response.data.result;
+    }
+
+    const submitted = await apiClient.post<ApiResponse<JdSubmitResponse>>(API_ENDPOINTS.JDS.SUBMIT, request);
+    const task = await taskService.pollUntilDone(submitted.data.result.taskId, 1500, 120000);
+    if (task.status !== 'DONE' || !task.refId) {
+      throw new Error(task.errorMessage || 'Failed to analyze the job description');
+    }
+    return jdService.getJobDescriptionById(task.refId);
   },
 
   /**

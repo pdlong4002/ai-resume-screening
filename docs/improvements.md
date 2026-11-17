@@ -19,7 +19,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Vấn đề: `VectorStoreServiceImpl.calculateSimilarity` chỉ tìm top 100 tài liệu gần nhất. CV không nằm trong top đó thì nhận **0.5**, không có vector store thì nhận **0.7**. `SimpleVectorStore` lưu trong RAM nên restart là mất hết embedding, và điểm sai bị lưu vào DB và cache như kết quả hợp lệ.
   - Cách sửa: lưu embedding của CV/JD bền vững và tính similarity trực tiếp giữa đúng 2 tài liệu (CV, JD). Thiếu vector thì báo lỗi hoặc gắn cờ, không tự gán số.
   - ⚠️ Mục 0 của spec cấm tự viết hàm cosine và yêu cầu dùng Redis VectorStore của Spring AI. Hướng ưu tiên vì vậy là bật Redis VectorStore (Redis Stack đã có trong docker-compose) rồi search có filter `resumeId`. Nếu muốn tự tính cosine thì phải đổi spec trước.
-- [ ] **F2 🟢 ⏱~30p So khớp "project relevance" quá lỏng**
+- [x] **F2 🟢 ⏱~30p So khớp "project relevance" quá lỏng**
   - Logic đúng theo spec: `ScoringEngine` (khoảng dòng 288–306) đã lấy `technologies` từ experience/project.
   - Vấn đề: so khớp bằng `contains` hai chiều trên chuỗi, nên `java` khớp nhầm với `javascript`, và một chuỗi ngắn như `c` khớp với hầu hết mọi thứ.
   - Cách sửa: chuẩn hóa `technologies` qua `SkillService` (alias → canonical) rồi so sánh bằng ID. Bump `formula-version` khi đổi.
@@ -153,7 +153,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 
 - [x] **P1 🔴 ⏱~60p Gọi LLM/embedding trong `@Transactional`**: xảy ra ở bước tạo JD và `matchResumeWithJdInternal`, làm giữ connection DB nhiều giây (pool chỉ có 10). Cách sửa: gọi AI bên ngoài transaction, chỉ mở transaction ngắn lúc lưu.
 - [x] **P2 🟡 ⏱~45p Embed lại JD mỗi lần match**: batch 50 CV thì embed cùng một JD 50 lần. Cách sửa: lưu vector JD và dùng lại.
-- [ ] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
+- [x] **P3 🟡 ⏱~60p Tạo JD đồng bộ**: request chờ LLM xong mới trả về. Cách sửa: chuyển sang async và cho frontend poll task.
 - [x] **P4 🟡 ⏱~75p Phân trang trong RAM**: `getScreeningResults`, `searchTalentPool` và `/matches/me` load hết dữ liệu rồi mới lọc. Cách sửa: filter, sort, limit bằng SQL (đã có index `jd_id, score`).
 - [x] **P5 🟡 ⏱~45p Batch tuần tự**: dùng executor riêng cho batch, chạy song song có giới hạn 2–4 để tránh dính rate limit của Gemini.
 - [x] **P6 🟡 ⏱~20p Không lazy load route**: dùng `React.lazy` cho từng page, nhất là các trang có recharts.
@@ -246,7 +246,7 @@ Cách dùng:
 | [x] | G29 | **F6** batch báo tiến độ x/N + trạng thái `PARTIAL` | 25 | |
 | [x] | G30 | **P5** executor riêng cho batch, chạy song song 2–4 | 25 | G29 |
 | [x] | G31 | **P3a** tạo JD async, trả về `taskId` | 20 | G07 |
-| [ ] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
+| [x] | G32 | **P3b** FE poll task khi tạo JD · **F2** so khớp project relevance bằng ID skill | 45 | G31 |
 | [x] | G33 | **P4a** kết quả screening: filter/sort/phân trang bằng SQL | 25 | |
 | [x] | G34 | **F5a** talent pool truy vấn theo `resume_skills` + owner + ứng viên đã apply | 25 | |
 | [x] | G35 | **P4b** phân trang talent pool và `/matches/me` · **F5b** chỉnh FE talent pool | 45 | G34 |

@@ -164,7 +164,7 @@ JD text → LLM trích JSON theo schema (5.5) → chuẩn hóa skill → jd_skil
 ```
 
 - Đường vào: dán text, hoặc chọn JD mẫu (seed).
-- ⚠️ Hiện xử lý đồng bộ trong request. Đích là chạy async và trả về `taskId` (P3).
+- JD từ text chạy nền (P3): `POST /jds/submit` trả `taskId` ngay, frontend poll `/tasks/{id}`, khi DONE thì `refId` là id JD. JD mẫu (`sampleId`) và JD tạo kèm screening vẫn đồng bộ.
 
 ### 5.3 Chống prompt injection
 
@@ -214,7 +214,7 @@ CV và JD là **dữ liệu không tin cậy**.
 
 ## 6. Thuật toán matching
 
-Toàn bộ cấu hình nằm trong `screenly.matching.*` (`application.yml`), kèm `formula-version` (hiện là `v2`). **Đổi ngữ nghĩa công thức thì phải bump version**, vì version nằm trong cache key và trong unique key của DB.
+Toàn bộ cấu hình nằm trong `screenly.matching.*` (`application.yml`), kèm `formula-version` (hiện là `v3`: F2 so khớp project relevance bằng id skill). **Đổi ngữ nghĩa công thức thì phải bump version**, vì version nằm trong cache key và trong unique key của DB.
 
 ```text
 Final = wSkill·Skill + wSem·Semantic + wExp·Experience + wEdu·Education
@@ -246,7 +246,7 @@ mặc định: 0.45 / 0.25 / 0.20 / 0.10
   "summary": "…",
   "suggestions": ["…"],
   "evidence": {"Java": {"strength": "WORK|PROJECT|LISTED", "quotes": ["..."], "via": null}},
-  "formulaVersion": "v2"
+  "formulaVersion": "v3"
 }
 ```
 
@@ -340,7 +340,8 @@ GET    /resumes/{id}/file                   xem file gốc (cùng quy tắc)
 DELETE /resumes/{id}                        xóa file + vector + cache + bản ghi
 
 # Job description & job board
-POST   /jds                                 {text | sampleId, title}   [rate limit]  (⚠️ đồng bộ, đích: async, P3)
+POST   /jds                                 {text | sampleId, title}   [rate limit]  đồng bộ (dùng cho JD mẫu)
+POST   /jds/submit                          {text, title} → 202 {taskId}   [rate limit, chung key với POST /jds]  JD phân tích ở nền (P3)
 GET    /jds/samples | /jds/me
 GET    /jds/{id}                            (theo quy tắc xem JD ở mục 11)
 GET    /jds/explore?keyword=                JD chưa CLOSED do recruiter/admin đăng, cùng JD mẫu
@@ -383,6 +384,7 @@ POST   /admin/vector-store/reindex          (chỉ ADMIN) index lại mọi CV R
 
 # Ops
 GET    /actuator/health
+GET    /actuator/metrics/screenly.ai.{call|retries|tokens|embedding.query}   độ trễ, retry, token, cache embedding (A9)
 ```
 
 ## 9. Xử lý bất đồng bộ
