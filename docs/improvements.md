@@ -71,6 +71,9 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F19 🟡 ⏱~30p Recruiter mở được CV gốc khi đang ẩn danh** (phát hiện khi làm G25)
   - Vấn đề: chế độ ẩn danh chỉ che dữ liệu trong kết quả screening; `GET /resumes/{id}` và `/file` vẫn trả tên, email, file gốc.
   - Cách sửa: chặn 2 endpoint này cho recruiter khi CV nằm trong screening ẩn danh của chính họ (kể cả CV họ tự upload).
+- [ ] **F20 🟡 ⏱~20p `/actuator/**` mở công khai** (phát hiện khi làm G46)
+  - Vấn đề: `SecurityConfig` để `/actuator/**` trong danh sách không cần đăng nhập, nên ai cũng xem được `/actuator/metrics` (số token, độ trễ, tên các lời gọi AI) và chi tiết `/actuator/health` (`show-details: always`).
+  - Cách sửa: chỉ để `/actuator/health` công khai (không kèm chi tiết, hoặc chi tiết chỉ khi đã đăng nhập); `/actuator/metrics` và `/actuator/info` chỉ cho ADMIN. Thêm test bảo mật.
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -261,6 +264,7 @@ Cách dùng:
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
+| [ ] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
 | [x] | G92 | **N13** nút + modal tải nhiều CV trong Kho ứng viên | 35 | |
 | [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
 | [x] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
