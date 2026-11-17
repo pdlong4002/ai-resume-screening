@@ -106,6 +106,9 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Nếu muốn độ mạnh bằng chứng ảnh hưởng tới điểm Skill thì phải bump `formula-version`.
 - [x] **N10 🟡 ⏱~90p Lịch sử điểm theo phiên bản CV:** khi upload lại CV thì match lại với các JD đã từng match, và vẽ biểu đồ điểm theo thời gian (dạng "v1: 52 → v3: 78"). Làm sau N1.
 - [x] **N11 🟡 ⏱~60p Sàng lọc ẩn danh:** công tắc trong screening để ẩn tên, email, ảnh, tên trường và giới tính. Chỉ hiện điểm, breakdown và bằng chứng. Ghi audit log mỗi lần bật/tắt (F7).
+- [x] **N13 🟡 ⏱~35p Recruiter tải nhiều CV vào Kho ứng viên** (bạn yêu cầu 2026-11-17)
+  - Vấn đề: trang Kho ứng viên không có nút upload; recruiter chỉ đưa CV vào kho qua batch screening hoặc khi ứng viên apply.
+  - Cách làm: nút "Tải CV lên" mở modal upload nhiều file (tối đa 10 file mỗi lượt theo rate limit 10 lần/phút), upload lần lượt, chờ AI phân tích song song, trạng thái riêng từng file; xong thì tải lại danh sách.
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -258,6 +261,7 @@ Cách dùng:
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
+| [x] | G92 | **N13** nút + modal tải nhiều CV trong Kho ứng viên | 35 | |
 | [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
 | [ ] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |
 | [x] | G47 | **P7a** tách `ScreeningDetailPage` thành các component | 45 | |
