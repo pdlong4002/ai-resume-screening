@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Area, AreaChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { BarChart3 } from 'lucide-react';
 import type { ScreeningItemResponse } from '../../types';
 import { useLanguageStore } from '../../store';
@@ -28,7 +28,7 @@ const CHART = {
 /**
  * Thống kê phiên lọc hồ sơ (U6i): phân bố điểm, điểm trung bình theo thành phần, quyết định.
  * Dữ liệu là các ứng viên đang hiển thị (trang hiện tại), ghi rõ ngay dưới tiêu đề.
- * Dạng đường mềm có vùng tô (theo yêu cầu 2026-11-18), màu từ token; có bảng ẩn cho trình đọc màn hình.
+ * Dạng cột vì các nhóm là rời rạc; có bảng ẩn cho trình đọc màn hình.
  */
 export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({ items = [] }) => {
   const { t } = useLanguageStore();
@@ -99,23 +99,9 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({ 
             <>
               <div className="h-60 w-full" aria-hidden="true">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data} margin={{ top: 24, right: 24, left: -20, bottom: 0 }}>
-                    <defs>
-                      {/* Vùng tô nhạt dần dưới đường, cùng màu token */}
-                      <linearGradient id="screeningAnalyticsFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={CHART.bar} stopOpacity={0.25} />
-                        <stop offset="100%" stopColor={CHART.bar} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
+                  <BarChart data={data} margin={{ top: 20, right: 8, left: -20, bottom: 0 }}>
                     <CartesianGrid stroke={CHART.grid} vertical={false} />
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 12, fill: CHART.axis }}
-                      axisLine={{ stroke: CHART.grid }}
-                      tickLine={false}
-                      interval={0}
-                      padding={{ left: 16, right: 16 }}
-                    />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: CHART.axis }} axisLine={{ stroke: CHART.grid }} tickLine={false} interval={0} />
                     <YAxis
                       allowDecimals={false}
                       domain={view === 'components' ? [0, 100] : [0, 'auto']}
@@ -124,23 +110,14 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({ 
                       tickLine={false}
                     />
                     <Tooltip
-                      cursor={{ stroke: CHART.bar, strokeWidth: 1, strokeDasharray: '4 4' }}
+                      cursor={{ fill: 'var(--color-brand-50)' }}
                       formatter={(value) => [value, valueLabel]}
                       contentStyle={{ fontSize: 12, borderRadius: 8, borderColor: CHART.grid, color: CHART.ink, background: CHART.surface }}
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="value"
-                      stroke={CHART.bar}
-                      strokeWidth={2}
-                      fill="url(#screeningAnalyticsFill)"
-                      dot={{ r: 4, fill: CHART.surface, stroke: CHART.bar, strokeWidth: 2 }}
-                      activeDot={{ r: 6, fill: CHART.surface, stroke: CHART.bar, strokeWidth: 2 }}
-                      isAnimationActive={false}
-                    >
-                      <LabelList dataKey="value" position="top" offset={10} style={{ fontSize: 12, fill: CHART.ink, fontWeight: 600 }} />
-                    </Area>
-                  </AreaChart>
+                    <Bar dataKey="value" fill={CHART.bar} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                      <LabelList dataKey="value" position="top" style={{ fontSize: 12, fill: CHART.ink, fontWeight: 600 }} />
+                    </Bar>
+                  </BarChart>
                 </ResponsiveContainer>
               </div>
               {/* Bảng thay cho biểu đồ với trình đọc màn hình */}
