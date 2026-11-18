@@ -798,6 +798,9 @@ export const en = {
     deleteManyTitle: 'Delete {count} candidates?',
     deleted: '{count} candidate(s) deleted',
     deleteFailed: 'Could not delete {count} candidate(s).',
+    applied: 'Applied',
+    appliedHint: 'Applied to one of your jobs. This CV belongs to the candidate, so only they can delete it; remove the application from the applicant list of the job instead.',
+    deleteOwnOnly: 'Only CVs you uploaded can be deleted; CVs of applicants are skipped.',
   },
   resumeView: {
     sectionsLabel: 'CV sections',

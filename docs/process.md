@@ -17,6 +17,12 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 ## Hàng đợi (đã chọn, chưa làm)
 
+Chọn ngày 2026-11-18 (bạn yêu cầu): sửa lỗi xóa trước, rồi ảnh đại diện.
+
+- [x] **G94** F21 Kho ứng viên: ẩn nút xóa trên CV không thuộc recruiter (nhánh `fix/talent-pool-delete`)
+- [ ] **G95** N14a ảnh đại diện: backend
+- [ ] **G96** N14b ảnh đại diện: frontend
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -141,6 +147,13 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: G94 (F21 recruiter không xóa được CV trong Kho ứng viên)
+
+- Thời gian: ước lượng ~15 phút / thực tế ~15 phút (kể cả tìm nguyên nhân).
+- Nguyên nhân: Kho ứng viên của recruiter gồm CV tự tải lên và CV của ứng viên đã ứng tuyển vào JD của mình (`ResumeRepository.searchTalentPool`). Backend chỉ cho xóa CV mình sở hữu (đúng, CV ứng tuyển là dữ liệu của ứng viên) nhưng giao diện hiện nút xóa trên mọi thẻ. Khóa ngoại tới `resumes` đều CASCADE/SET NULL nên DB không chặn.
+- Đã làm (chỉ frontend, `pages/TalentPoolPage.tsx`): CV không thuộc recruiter có nhãn "Đã ứng tuyển" (kèm giải thích), không có nút xóa trên thẻ và trong modal CV; nút "Xóa đã chọn" chỉ xóa CV của mình và hiện số lượng, tắt khi không có CV nào xóa được. ADMIN vẫn xóa được mọi CV.
+- Kiểm tra: `npm run build` + lint (vẫn 2 cảnh báo cũ).
 
 ### 2026-11-18: merge G93 vào main, G13 + G14 (A5 chunk section)
 

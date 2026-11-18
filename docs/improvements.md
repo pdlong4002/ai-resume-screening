@@ -74,6 +74,9 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F20 🟡 ⏱~20p `/actuator/**` mở công khai** (phát hiện khi làm G46)
   - Vấn đề: `SecurityConfig` để `/actuator/**` trong danh sách không cần đăng nhập, nên ai cũng xem được `/actuator/metrics` (số token, độ trễ, tên các lời gọi AI) và chi tiết `/actuator/health` (`show-details: always`).
   - Cách sửa: chỉ để `/actuator/health` công khai (không kèm chi tiết, hoặc chi tiết chỉ khi đã đăng nhập); `/actuator/metrics` và `/actuator/info` chỉ cho ADMIN. Thêm test bảo mật.
+- [x] **F21 🟡 ⏱~15p Recruiter không xóa được CV trong Kho ứng viên** (bạn báo 2026-11-18)
+  - Vấn đề: Kho ứng viên của recruiter gồm CV tự tải lên **và** CV của ứng viên đã ứng tuyển vào JD của mình. Backend chỉ cho xóa CV mình sở hữu (đúng: CV ứng tuyển là dữ liệu của ứng viên), nhưng giao diện vẫn hiện nút xóa trên mọi thẻ, bấm thì báo "Bạn không có quyền xóa hồ sơ này".
+  - Cách sửa (bạn chọn): CV không thuộc recruiter hiện nhãn "Đã ứng tuyển" và không có nút xóa (thẻ, modal CV, xóa hàng loạt chỉ xóa CV của mình). Bỏ ứng viên thì xóa hồ sơ ứng tuyển trong danh sách ứng viên của JD.
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -112,6 +115,10 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **N13 🟡 ⏱~35p Recruiter tải nhiều CV vào Kho ứng viên** (bạn yêu cầu 2026-11-17)
   - Vấn đề: trang Kho ứng viên không có nút upload; recruiter chỉ đưa CV vào kho qua batch screening hoặc khi ứng viên apply.
   - Cách làm: nút "Tải CV lên" mở modal upload nhiều file (tối đa 10 file mỗi lượt theo rate limit 10 lần/phút), upload lần lượt, chờ AI phân tích song song, trạng thái riêng từng file; xong thì tải lại danh sách.
+- [ ] **N14 🟡 ⏱~90p Ảnh đại diện** (bạn yêu cầu 2026-11-18)
+  - Mọi người tải ảnh đại diện (JPG/PNG/WebP, tối đa 2MB, kiểm tra đúng định dạng ảnh), đổi hoặc xóa trong Cài đặt; ảnh hiện ở thanh trên.
+  - Ứng viên có công tắc "Cho nhà tuyển dụng xem ảnh", **mặc định tắt** (bạn chọn). Recruiter chỉ thấy ảnh khi ứng viên bật và có quan hệ thật (ứng tuyển vào JD của mình / CV trong phiên hoặc kho của mình). Phiên lọc hồ sơ bật ẩn danh (N11) thì luôn ẩn ảnh.
+  - Chia: (a) backend: migration mới, API tải/xem/xóa ảnh, kiểm tra quyền xem, thêm URL ảnh vào DTO; (b) frontend: Cài đặt + hiện ảnh ở thanh trên, danh sách ứng viên của JD, bảng xếp hạng, ngăn kéo ứng viên, Kho ứng viên.
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -278,6 +285,9 @@ Cách dùng:
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
+| [x] | G94 | **F21** Kho ứng viên: ẩn nút xóa trên CV ứng viên đã ứng tuyển (không thuộc recruiter) | 15 | |
+| [ ] | G95 | **N14a** ảnh đại diện: migration, API tải/xem/xóa, quyền xem, URL ảnh trong DTO | 45 | |
+| [ ] | G96 | **N14b** ảnh đại diện: Cài đặt + hiện ảnh ở thanh trên, ứng viên, bảng xếp hạng, kho | 45 | G95 |
 | [x] | G92 | **N13** nút + modal tải nhiều CV trong Kho ứng viên | 35 | |
 | [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
 | [x] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |

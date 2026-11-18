@@ -7,7 +7,7 @@ import { resumeService, screeningService } from '../services';
 import type { ResumeResponse } from '../types';
 import { LoadMoreButton } from '../common';
 import { BulkResumeUploadModal, ParsedResumeModal } from '../components/Resume';
-import { useLanguageStore } from '../store';
+import { useAuthStore, useLanguageStore } from '../store';
 import { formatYearsExperience } from '../utils';
 import {
   Avatar,
@@ -158,6 +158,9 @@ export const TalentPoolPage: React.FC = () => {
   const { t, lang } = useLanguageStore();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+  // F21: kho gồm cả CV ứng viên đã ứng tuyển vào JD của mình; CV đó thuộc về ứng viên nên recruiter không được xóa
+  const canDelete = (r: ResumeResponse) => user?.role === 'ADMIN' || r.ownerId === user?.id;
 
   const [aiQuery, setAiQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
@@ -209,6 +212,7 @@ export const TalentPoolPage: React.FC = () => {
   const seniors = exps.filter((e) => e >= 3).length;
   const loadedHint = t.talentPoolUi.loadedScope.replace('{n}', String(candidates.length));
   const hasFilters = activeQuery !== '' || selectedSkill !== null || expFilter !== 'ALL';
+  const deletableSelected = candidates.filter((c) => selectedIds.has(c.id) && canDelete(c)).map((c) => c.id);
 
   const toggleSelect = (id: number) =>
     setSelectedIds((prev) => {
@@ -416,7 +420,14 @@ export const TalentPoolPage: React.FC = () => {
                     <div className="flex min-w-0 items-start gap-3">
                       <Avatar name={p?.fullName} />
                       <div className="min-w-0">
-                        <h2 className="truncate text-base font-bold text-ink">{name}</h2>
+                        <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
+                          <span className="truncate">{name}</span>
+                          {!canDelete(c) && (
+                            <Badge tone="info" title={t.talentPoolUi.appliedHint}>
+                              {t.talentPoolUi.applied}
+                            </Badge>
+                          )}
+                        </h2>
                         {p?.email && (
                           <p className="flex items-center gap-1 truncate text-xs text-muted">
                             <Mail className="size-3.5 shrink-0" aria-hidden="true" />
@@ -468,13 +479,15 @@ export const TalentPoolPage: React.FC = () => {
                       {new Date(c.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}
                     </time>
                     <div className="flex items-center gap-1">
-                      <IconButton
-                        size="sm"
-                        label={t.talentPoolUi.deleteLabel.replace('{name}', name)}
-                        icon={<Trash2 className="size-4" aria-hidden="true" />}
-                        className="hover:bg-danger-50 hover:text-danger-700"
-                        onClick={() => setDeleteIds([c.id])}
-                      />
+                      {canDelete(c) && (
+                        <IconButton
+                          size="sm"
+                          label={t.talentPoolUi.deleteLabel.replace('{name}', name)}
+                          icon={<Trash2 className="size-4" aria-hidden="true" />}
+                          className="hover:bg-danger-50 hover:text-danger-700"
+                          onClick={() => setDeleteIds([c.id])}
+                        />
+                      )}
                       <Button variant="secondary" size="sm" leftIcon={<Eye className="size-4" aria-hidden="true" />} onClick={() => setViewing(c)}>
                         {t.talentPoolPage.viewFullResume}
                       </Button>
@@ -515,9 +528,11 @@ export const TalentPoolPage: React.FC = () => {
                 size="sm"
                 className="text-danger-700 hover:bg-danger-50"
                 leftIcon={<Trash2 className="size-4" aria-hidden="true" />}
-                onClick={() => setDeleteIds(Array.from(selectedIds))}
+                disabled={deletableSelected.length === 0}
+                title={deletableSelected.length < selectedIds.size ? t.talentPoolUi.deleteOwnOnly : undefined}
+                onClick={() => setDeleteIds(deletableSelected)}
               >
-                {t.talentPoolUi.deleteSelected}
+                {`${t.talentPoolUi.deleteSelected} (${deletableSelected.length})`}
               </Button>
               <IconButton size="sm" label={t.talentPoolUi.deselect} icon={<X className="size-4" aria-hidden="true" />} onClick={() => setSelectedIds(new Set())} />
             </div>
@@ -548,10 +563,14 @@ export const TalentPoolPage: React.FC = () => {
         isOpen={viewing !== null}
         resume={viewing}
         onClose={() => setViewing(null)}
-        onDelete={(id) => {
-          setViewing(null);
-          setDeleteIds([id]);
-        }}
+        onDelete={
+          viewing && canDelete(viewing)
+            ? (id) => {
+                setViewing(null);
+                setDeleteIds([id]);
+              }
+            : undefined
+        }
       />
 
       {/* N13: tải nhiều CV vào kho, xong thì tải lại danh sách */}
