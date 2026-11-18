@@ -39,8 +39,13 @@ public class SecurityConfig {
             "/docs",
             "/v3/api-docs/**",
             "/v3/api-docs",
-            "/actuator/**",
             "/error"
+    };
+
+    /** F20 (G93): chỉ health công khai (chi tiết chỉ ADMIN thấy, xem management.endpoint.health); metrics/info chỉ ADMIN. */
+    private static final String[] PUBLIC_ACTUATOR_ENDPOINTS = {
+            "/actuator/health",
+            "/actuator/health/**"
     };
 
     private final JwtFilter jwtAuthFilter;
@@ -63,12 +68,14 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        // 1. Public endpoints (Auth, Swagger, OpenAPI, Actuator, Samples)
+                        // 1. Public endpoints (Auth, Swagger, OpenAPI, health, Samples)
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(PUBLIC_ACTUATOR_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/jds/samples").permitAll()
 
-                        // 2. Admin-only endpoints (User management, system configs, audit logs)
+                        // 2. Admin-only endpoints (User management, system configs, audit logs, metrics)
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                         // 3. Recruiter endpoints (Batch screening, ranking, creating JDs)
                         .requestMatchers("/api/screenings/**").hasAnyRole("RECRUITER", "ADMIN")
