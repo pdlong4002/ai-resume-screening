@@ -219,7 +219,7 @@ public class ScoringEngineTest {
         // Final score: 0.45 * 100 + 0.25 * 50 + 0.20 * 100 + 0.10 * 100
         // = 45 + 12.5 + 20 + 10 = 87.5 -> 88
         assertEquals(88, result.getScore());
-        assertEquals("v3", result.getFormulaVersion());
+        assertEquals("v4", result.getFormulaVersion());
         assertEquals(1, result.getMatched().size());
         assertTrue(result.getMatched().contains("Java"));
     }

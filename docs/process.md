@@ -51,9 +51,14 @@ Nhánh `fix/actuator-lock` (tách từ `main`), chọn ngày 2026-11-18:
 
 - [x] **G93** F20 khóa `/actuator/**`
 
+Nhánh `feat/section-chunks` (tách từ `main`), chọn ngày 2026-11-18:
+
+- [x] **G13** A5a chia CV/JD thành chunk theo section
+- [x] **G14** A5b index chunk, semantic = TB top-3 chunk, formula v4
+
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. **UI rebuild xong (U1–U8), đã merge hết vào `main`** (`4e3d9fe`). G93 làm trên nhánh `fix/actuator-lock` (push, chưa merge). Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. **UI rebuild xong (U1–U8)** và G93 đã merge vào `main` (`8b85ad7`). G13, G14 (chunk section, formula v4) làm trên nhánh `feat/section-chunks` (push, chưa merge). Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
   - Không còn nhóm U nào. Việc tiếp theo chọn từ backlog (gợi ý cuối mục này).
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
   - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Lọc hồ sơ (danh sách, tạo phiên, chi tiết phiên) và Kho ứng viên cũng xong: toàn bộ trang đã dùng `src/ui`. U8 đã xóa 193 khóa i18n không dùng và các file `common/` cũ; lint toàn frontend còn 2 cảnh báo (effect tải dữ liệu của `ScreeningDetailPage`).
@@ -61,7 +66,7 @@ Nhánh `fix/actuator-lock` (tách từ `main`), chọn ngày 2026-11-18:
   - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ); danh sách phiên lọc hồ sơ (tìm, tab trạng thái, xuất CSV, xóa, tự làm mới khi có phiên đang chạy) và tạo phiên (3 nguồn JD, báo lỗi dưới ô, nút Screening trên Tin tuyển dụng chọn sẵn JD); chi tiết phiên (công tắc ẩn danh, thanh tiến độ batch, 4 ô số liệu, thống kê dạng cột, bảng xếp hạng: lọc quyết định, tìm, sắp xếp, điểm tối thiểu, phân trang, shortlist/reject), ngăn kéo ứng viên (tab CV + phân tích, quyết định, lưu ghi chú báo ngay trong ngăn kéo, chép text gốc, xem toàn màn hình), upload hàng loạt (quá 50 file báo dưới vùng chọn), import từ Kho ứng viên; Kho ứng viên (tìm ngữ nghĩa, chip kỹ năng, tab kinh nghiệm, chọn nhiều → thêm vào phiên / xóa, xóa 1 CV, tải thêm, tải nhiều CV).
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6k.
-- **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
+- **formula v4** (A5b, G14): semantic tính trên chunk section (TB top-3). Match cũ (v2, v3) vẫn giữ; lần match tiếp theo tính lại theo v4 (tốn 1 lời gọi Gemini cho explanation mỗi cặp). **Sau khi merge G14: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` trước khi match**, để CV/JD cũ được chia chunk (trước đó CV cũ vẫn dùng vector cả-CV như một chunk).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
 - File CV: luôn lưu ở `uploads/resumes` của gốc repo. Trong đó có 12 file của DB cũ (đã xóa ở G03), không còn bản ghi nào trỏ tới; xóa được nếu không cần.
@@ -78,6 +83,7 @@ Nhánh `fix/actuator-lock` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
     - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
     - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
+    - [ ] (G14) Sau reindex: xóa một CV rồi kiểm tra Redis không còn chunk của nó (`FT.SEARCH screenly-index "@resumeId:[ID ID]"` trả 0). Đã xem bytecode Spring AI 2.0.1 (`LIMIT 0 1000` rồi xóa từng key) nhưng chưa chạy trên Redis thật
   - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
     - G13 + G14 (A5 chia CV/JD theo section trước khi embed)
@@ -117,6 +123,7 @@ Nhánh `fix/actuator-lock` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6i, U6j, U6k** (chi tiết phiên lọc hồ sơ, Kho ứng viên), 2026-11-18
 - [x] **U8** (dọn dẹp: style cũ, i18n, mobile), 2026-11-18
 - [x] **G93** (F20 khóa actuator), 2026-11-18
+- [x] **G13, G14** (A5 chunk section + semantic top-3, formula v4), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -134,6 +141,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge G93 vào main, G13 + G14 (A5 chunk section)
+
+- Thời gian: ước lượng ~90 phút (70 trên backlog + xóa/reindex/khử trùng) / thực tế ~60 phút.
+- Git: `fix/actuator-lock` (G93) merge `--no-ff` vào `main` (`8b85ad7`) và push.
+- Bạn chọn: điểm semantic = **trung bình 3 chunk cao nhất** (cấu hình `screenly.matching.semantic-aggregation.top-chunks`); **giữ** khoảng `[0.50, 0.90]` tới khi có bộ đánh giá A1.
+- Đã làm:
+  - G13: `ai/chunking/SectionChunker` (thuần Java, không gọi AI) chia CV/JD theo tiêu đề mục tiếng Việt/Anh (có/không dấu, có ":"), phần trước tiêu đề đầu là `HEADER`, không có tiêu đề nào thì `BODY`; gộp chunk < 25 ký tự, cắt chunk > 2500 ký tự theo đoạn/dòng. 9 test với fixture trong `src/test/resources/chunking`.
+  - G14: `VectorStoreServiceImpl` index theo chunk (`resume:{id}#{i}`, metadata `section`, `chunkIndex`), xóa mọi vector của tài liệu theo filter trước khi thêm (retry/reindex không sót chunk, vector cả-CV cũ bị thay); `calculateSimilarity(resumeId, jd, topChunks)` lấy mọi chunk của CV, điểm = TB top-k cosine; `searchSimilar` lấy dư chunk rồi giữ chunk tốt nhất mỗi CV; `deleteResume`/`deleteJobDescription` thay `deleteDocument`. `formula-version` v3 → v4. CV chưa reindex vẫn có điểm từ vector cả-CV (coi như một chunk) thay vì N/A, vì kết quả match đã lưu không được tính lại. Chunk `HEADER` (tên, liên hệ) không tính vào điểm, trừ khi CV chỉ có chunk đó (nếu không, CV ngắn có tiêu đề bị kéo điểm xuống so với CV không tiêu đề).
+  - Docs: SPEC §6, §7.3; `CLAUDE.md` (chunk, formula v4).
+- Kiểm tra: `./mvnw test` toàn bộ qua (thêm 9 test chunker + 5 test vector store). Xóa theo filter trên Redis: xác nhận qua bytecode `RedisVectorStore.doDelete` (giới hạn 1000 key), chưa chạy với Redis thật (xem checklist).
+- Cần làm sau khi merge: chạy reindex (ADMIN) trước khi match. Lưu ý: điểm semantic theo chunk phân bố khác điểm cả-CV nên có thể lệch vài điểm; hiệu chỉnh lại khi có A1 (G10–G12).
 
 ### 2026-11-18: merge U8 vào main, G93 (F20 khóa actuator)
 

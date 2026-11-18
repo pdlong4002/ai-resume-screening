@@ -149,7 +149,8 @@ screenly:
     match-ttl-seconds: ${MATCH_CACHE_TTL_SECONDS:86400}
   matching:
     # v3 (F2, G32): project relevance so khớp skill bằng id thay vì chuỗi con
-    formula-version: v3
+    # v4 (A5b, G14): semantic = trung bình top-3 chunk section của CV thay vì một vector cả CV
+    formula-version: v4
     # N10a: số JD tối đa được tự match lại khi upload bản CV mới (mỗi JD 1 lời gọi LLM)
     rematch-limit: ${MATCH_REMATCH_LIMIT:10}
     weights:
@@ -160,6 +161,8 @@ screenly:
     semantic-calibration:
       lo: 0.50
       hi: 0.90
+    semantic-aggregation:
+      top-chunks: 3
     skill:
       # v2 (F17): trọng số theo từng skill; 1 skill bắt buộc = 3 skill ưu tiên
       required-skill-weight: 3.0

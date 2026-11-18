@@ -42,6 +42,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.clearInvocations;
@@ -116,7 +117,7 @@ class MatchSimulationServiceTest {
         saveJdSkill(k8s, SkillRequirementType.REQUIRED);
         saveJdSkill(redis, SkillRequirementType.PREFERRED);
 
-        when(vectorStoreService.calculateSimilarity(anyLong(), anyString())).thenReturn(0.80);
+        when(vectorStoreService.calculateSimilarity(anyLong(), anyString(), anyInt())).thenReturn(0.80);
         when(matchExplanationService.generateExplanation(anyString(), any(), any()))
                 .thenReturn(new MatchExplanationDto("Summary", List.of("Suggestion")));
 
@@ -169,7 +170,7 @@ class MatchSimulationServiceTest {
         assertThat(one.getDelta()).isEqualTo(impact(one, "Docker").getGain());
         assertThat(two.getSimulatedScore()).isGreaterThan(one.getSimulatedScore());
         assertThat(two.getSimulatedBreakdown().getSkill()).isGreaterThan(one.getSimulatedBreakdown().getSkill());
-        verify(vectorStoreService, never()).calculateSimilarity(anyLong(), anyString());
+        verify(vectorStoreService, never()).calculateSimilarity(anyLong(), anyString(), anyInt());
         verify(matchExplanationService, never()).generateExplanation(anyString(), any(), any());
     }
 

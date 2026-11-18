@@ -1,0 +1,6 @@
+John Plain
+Backend developer who has worked with Python and Django for four years on internal analytics tools.
+
+Built data pipelines that load sales reports nightly into PostgreSQL and expose them through a REST API used by finance.
+
+Comfortable with Docker, Celery and AWS; looking for a remote role on a small product team.

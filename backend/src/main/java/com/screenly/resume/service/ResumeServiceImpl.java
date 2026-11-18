@@ -272,7 +272,7 @@ public class ResumeServiceImpl implements ResumeService {
         fileStorage.delete(resume.getStorageKey());
 
         // 2. Xóa vector trong VectorStore
-        vectorStoreService.deleteDocument("resume:" + id);
+        vectorStoreService.deleteResume(id);
 
         // 3. Cache Invalidation: Xóa toàn bộ match cache liên quan đến Resume này
         matchCacheService.evictByResumeId(id);

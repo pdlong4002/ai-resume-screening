@@ -1,0 +1,19 @@
+Nguyễn Văn Test
+test.candidate@example.com | 0900 000 000
+
+MỤC TIÊU NGHỀ NGHIỆP
+Trở thành backend engineer xây dựng hệ thống phân tán, tập trung vào Java và Spring Boot trong môi trường fintech.
+
+KINH NGHIỆM LÀM VIỆC
+Công ty Mẫu A (2021 - nay) - Backend Developer
+- Xây dựng API thanh toán bằng Spring Boot, MySQL, Redis.
+- Giảm độ trễ truy vấn 40% nhờ thêm index và cache.
+
+Dự án
+Hệ thống đặt vé: Spring Boot, Kafka, Docker. Thiết kế luồng giữ chỗ và hoàn tiền cho 10 nghìn người dùng.
+
+Kỹ năng:
+Java, Spring Boot, MySQL, Redis, Docker, Git
+
+Học vấn
+Đại học Mẫu - Kỹ sư Công nghệ thông tin (2016 - 2020)

@@ -13,7 +13,8 @@ import java.util.Map;
 public interface VectorStoreService {
 
     /**
-     * Index văn bản CV vào Redis VectorStore kèm metadata.
+     * Index văn bản CV vào VectorStore theo từng chunk section (A5b): xóa mọi vector cũ của CV (kể cả vector
+     * cả-CV trước A5) rồi thêm các chunk {@code resume:{id}#{i}}, metadata gồm {@code section}, {@code chunkIndex}.
      *
      * @param resumeId ID của resume
      * @param content  Nội dung văn bản trích xuất từ CV
@@ -22,7 +23,7 @@ public interface VectorStoreService {
     void saveResume(Long resumeId, String content, Map<String, Object> metadata);
 
     /**
-     * Index văn bản JD vào Redis VectorStore kèm metadata.
+     * Index văn bản JD theo từng chunk section (A5b), tương tự {@link #saveResume}; doc id {@code jd:{id}#{i}}.
      *
      * @param jdId     ID của JD
      * @param content  Nội dung văn bản JD
@@ -41,23 +42,22 @@ public interface VectorStoreService {
     List<Document> searchSimilarResumes(String queryText, int topK, double threshold);
 
     /**
-     * Tìm kiếm ngữ nghĩa trả về DTO kết quả đã được format sẵn kèm điểm tương đồng.
+     * Tìm kiếm ngữ nghĩa trả về DTO, mỗi CV một dòng (chunk khớp nhất của CV đó), tối đa {@code topK} CV.
      */
     List<SemanticSearchResultDto> searchSimilar(String queryText, int topK, double threshold);
 
     /**
-     * Tính toán điểm tương đồng ngữ nghĩa (Cosine similarity score: 0.0 - 1.0)
-     * giữa Resume đã index và văn bản JD thông qua Spring AI VectorStore similaritySearch.
+     * Độ tương đồng ngữ nghĩa (cosine, 0–1) giữa CV đã index và văn bản JD (A5b): VectorStore tính cosine của
+     * toàn bộ JD với từng chunk của CV, điểm là trung bình {@code topChunks} chunk cao nhất.
      *
      * @return điểm trong [0, 1], hoặc {@code null} nếu không tính được. Khi đó thành phần semantic
      *         "không áp dụng" và bị loại khỏi công thức; không bao giờ trả về điểm giả.
      */
-    Double calculateSimilarity(Long resumeId, String jdContent);
+    Double calculateSimilarity(Long resumeId, String jdContent, int topChunks);
 
-    /**
-     * Xóa vector của một tài liệu khỏi Redis VectorStore.
-     *
-     * @param documentId ID của tài liệu (ví dụ: "resume:123" hoặc "jd:456")
-     */
-    void deleteDocument(String documentId);
+    /** Xóa mọi vector (chunk và vector cũ) của một CV. */
+    void deleteResume(Long resumeId);
+
+    /** Xóa mọi vector (chunk và vector cũ) của một JD. */
+    void deleteJobDescription(Long jdId);
 }

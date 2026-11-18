@@ -214,7 +214,7 @@ CV và JD là **dữ liệu không tin cậy**.
 
 ## 6. Thuật toán matching
 
-Toàn bộ cấu hình nằm trong `screenly.matching.*` (`application.yml`), kèm `formula-version` (hiện là `v3`: F2 so khớp project relevance bằng id skill). **Đổi ngữ nghĩa công thức thì phải bump version**, vì version nằm trong cache key và trong unique key của DB.
+Toàn bộ cấu hình nằm trong `screenly.matching.*` (`application.yml`), kèm `formula-version` (hiện là `v4`: A5b tính semantic trên chunk section; `v3` là F2 so khớp project relevance bằng id skill). **Đổi ngữ nghĩa công thức thì phải bump version**, vì version nằm trong cache key và trong unique key của DB.
 
 ```text
 Final = wSkill·Skill + wSem·Semantic + wExp·Experience + wEdu·Education
@@ -226,7 +226,8 @@ mặc định: 0.45 / 0.25 / 0.20 / 0.10
   - Nhờ vậy một skill bắt buộc luôn đáng giá gấp 3 lần một skill ưu tiên, dù JD có bao nhiêu skill mỗi loại.
   - Công thức `v1` cũ chia 70/30 theo **nhóm**: nếu JD chỉ có 1 skill ưu tiên thì skill đó gánh trọn 30% (F17). Khi một cặp (CV, JD) có cả dòng v1 lẫn v2, hệ thống dùng dòng mới nhất.
 - **Semantic** = similarity score lấy từ Spring AI VectorStore giữa CV và JD, chuẩn hóa về 0–100 theo khoảng `[lo=0.50, hi=0.90]`.
-  - Khi không có vector, **không** được tự gán số. `calculateSimilarity` trả về `null`, thành phần này được tính là "không áp dụng" và giao diện hiển thị "N/A". ⚠️ Vector store hiện vẫn nằm trong RAM nên sau mỗi lần restart sẽ không có vector nào (F1b/F1c).
+  - Từ `v4` (A5b): CV được index theo chunk section (`SectionChunker`). VectorStore tính cosine giữa **toàn bộ JD** và từng chunk của CV; điểm thô là **trung bình 3 chunk cao nhất** (`semantic-aggregation.top-chunks`), không tính chunk `HEADER` (tên, liên hệ) trừ khi CV chỉ có chunk đó. Khoảng `[lo, hi]` vẫn giữ như khi embed cả CV; ⚠️ chưa hiệu chỉnh lại cho điểm theo chunk (chờ bộ đánh giá A1).
+  - Khi không có vector, **không** được tự gán số. `calculateSimilarity` trả về `null`, thành phần này được tính là "không áp dụng" và giao diện hiển thị "N/A".
 - **Experience** = `0.5 · yearsRatio + 0.5 · projectRelevance`
   - `yearsRatio = min(1, totalYears / minYears)`. Nếu `minYears = 0` thì bỏ phần này.
   - `projectRelevance` = tỉ lệ required skill xuất hiện trong `technologies` của experience/project. Cách so khớp nên đi qua chuẩn hóa skill (F2).
@@ -246,7 +247,7 @@ mặc định: 0.45 / 0.25 / 0.20 / 0.10
   "summary": "…",
   "suggestions": ["…"],
   "evidence": {"Java": {"strength": "WORK|PROJECT|LISTED", "quotes": ["..."], "via": null}},
-  "formulaVersion": "v3"
+  "formulaVersion": "v4"
 }
 ```
 
@@ -311,8 +312,9 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 ### 7.3 Vector & so khớp ngữ nghĩa
 
 - Embedding của CV và JD được lưu trong **Redis VectorStore** (RediSearch có sẵn trong `redis-stack-server`).
-  - Doc id có dạng `resume:{id}` hoặc `jd:{id}`.
-  - Metadata gồm `type`, `resumeId`/`jdId`, `ownerId`.
+  - Mỗi CV/JD là nhiều chunk section (A5b), doc id `resume:{id}#{i}` hoặc `jd:{id}#{i}`. Index lại thì xóa mọi vector của tài liệu theo filter (`type` + `resumeId`/`jdId`) rồi mới thêm, nên vector cả-CV `resume:{id}` từ trước A5 cũng được thay.
+  - Metadata gồm `type`, `resumeId`/`jdId`, `ownerId`, `section`, `chunkIndex` (`section`/`chunkIndex` không nằm trong schema filter của Redis).
+  - Tìm kiếm ngữ nghĩa lấy dư chunk rồi giữ chunk điểm cao nhất của mỗi CV.
 - Semantic score: gọi `vectorStore.similaritySearch(...)` với **filter expression theo `resumeId`**, để chắc chắn lấy được score của đúng CV đó (không dựa vào việc CV lọt vào top-K).
 - MySQL dùng `utf8mb4` / `utf8mb4_0900_ai_ci`, để CV tiếng Việt lưu đúng ở cả DB lẫn kết nối JDBC.
 - Cột JSON đọc/ghi qua Hibernate. Chỉ lọc và sort bằng cột thường (`score`, `decision`, `status`), không query sâu vào JSON.
