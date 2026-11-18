@@ -226,7 +226,7 @@ mặc định: 0.45 / 0.25 / 0.20 / 0.10
   - Nhờ vậy một skill bắt buộc luôn đáng giá gấp 3 lần một skill ưu tiên, dù JD có bao nhiêu skill mỗi loại.
   - Công thức `v1` cũ chia 70/30 theo **nhóm**: nếu JD chỉ có 1 skill ưu tiên thì skill đó gánh trọn 30% (F17). Khi một cặp (CV, JD) có cả dòng v1 lẫn v2, hệ thống dùng dòng mới nhất.
 - **Semantic** = similarity score lấy từ Spring AI VectorStore giữa CV và JD, chuẩn hóa về 0–100 theo khoảng `[lo=0.50, hi=0.90]`.
-  - Từ `v4` (A5b): CV được index theo chunk section (`SectionChunker`). VectorStore tính cosine giữa **toàn bộ JD** và từng chunk của CV; điểm thô là **trung bình 3 chunk cao nhất** (`semantic-aggregation.top-chunks`). Khoảng `[lo, hi]` vẫn giữ như khi embed cả CV; ⚠️ chưa hiệu chỉnh lại cho điểm theo chunk (chờ bộ đánh giá A1).
+  - Từ `v4` (A5b): CV được index theo chunk section (`SectionChunker`). VectorStore tính cosine giữa **toàn bộ JD** và từng chunk của CV; điểm thô là **trung bình 3 chunk cao nhất** (`semantic-aggregation.top-chunks`), không tính chunk `HEADER` (tên, liên hệ) trừ khi CV chỉ có chunk đó. Khoảng `[lo, hi]` vẫn giữ như khi embed cả CV; ⚠️ chưa hiệu chỉnh lại cho điểm theo chunk (chờ bộ đánh giá A1).
   - Khi không có vector, **không** được tự gán số. `calculateSimilarity` trả về `null`, thành phần này được tính là "không áp dụng" và giao diện hiển thị "N/A".
 - **Experience** = `0.5 · yearsRatio + 0.5 · projectRelevance`
   - `yearsRatio = min(1, totalYears / minYears)`. Nếu `minYears = 0` thì bỏ phần này.

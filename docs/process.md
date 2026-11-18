@@ -83,6 +83,7 @@ Nhánh `feat/section-chunks` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
     - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
     - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
+    - [ ] (G14) Sau reindex: xóa một CV rồi kiểm tra Redis không còn chunk của nó (`FT.SEARCH screenly-index "@resumeId:[ID ID]"` trả 0). Đã xem bytecode Spring AI 2.0.1 (`LIMIT 0 1000` rồi xóa từng key) nhưng chưa chạy trên Redis thật
   - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
     - G13 + G14 (A5 chia CV/JD theo section trước khi embed)
@@ -148,9 +149,9 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 - Bạn chọn: điểm semantic = **trung bình 3 chunk cao nhất** (cấu hình `screenly.matching.semantic-aggregation.top-chunks`); **giữ** khoảng `[0.50, 0.90]` tới khi có bộ đánh giá A1.
 - Đã làm:
   - G13: `ai/chunking/SectionChunker` (thuần Java, không gọi AI) chia CV/JD theo tiêu đề mục tiếng Việt/Anh (có/không dấu, có ":"), phần trước tiêu đề đầu là `HEADER`, không có tiêu đề nào thì `BODY`; gộp chunk < 25 ký tự, cắt chunk > 2500 ký tự theo đoạn/dòng. 9 test với fixture trong `src/test/resources/chunking`.
-  - G14: `VectorStoreServiceImpl` index theo chunk (`resume:{id}#{i}`, metadata `section`, `chunkIndex`), xóa mọi vector của tài liệu theo filter trước khi thêm (retry/reindex không sót chunk, vector cả-CV cũ bị thay); `calculateSimilarity(resumeId, jd, topChunks)` lấy mọi chunk của CV, điểm = TB top-k cosine; `searchSimilar` lấy dư chunk rồi giữ chunk tốt nhất mỗi CV; `deleteResume`/`deleteJobDescription` thay `deleteDocument`. `formula-version` v3 → v4. CV chưa reindex vẫn có điểm từ vector cả-CV (coi như một chunk) thay vì N/A, vì kết quả match đã lưu không được tính lại.
+  - G14: `VectorStoreServiceImpl` index theo chunk (`resume:{id}#{i}`, metadata `section`, `chunkIndex`), xóa mọi vector của tài liệu theo filter trước khi thêm (retry/reindex không sót chunk, vector cả-CV cũ bị thay); `calculateSimilarity(resumeId, jd, topChunks)` lấy mọi chunk của CV, điểm = TB top-k cosine; `searchSimilar` lấy dư chunk rồi giữ chunk tốt nhất mỗi CV; `deleteResume`/`deleteJobDescription` thay `deleteDocument`. `formula-version` v3 → v4. CV chưa reindex vẫn có điểm từ vector cả-CV (coi như một chunk) thay vì N/A, vì kết quả match đã lưu không được tính lại. Chunk `HEADER` (tên, liên hệ) không tính vào điểm, trừ khi CV chỉ có chunk đó (nếu không, CV ngắn có tiêu đề bị kéo điểm xuống so với CV không tiêu đề).
   - Docs: SPEC §6, §7.3; `CLAUDE.md` (chunk, formula v4).
-- Kiểm tra: `./mvnw test` toàn bộ qua (thêm 9 test chunker + 4 test vector store).
+- Kiểm tra: `./mvnw test` toàn bộ qua (thêm 9 test chunker + 5 test vector store). Xóa theo filter trên Redis: xác nhận qua bytecode `RedisVectorStore.doDelete` (giới hạn 1000 key), chưa chạy với Redis thật (xem checklist).
 - Cần làm sau khi merge: chạy reindex (ADMIN) trước khi match. Lưu ý: điểm semantic theo chunk phân bố khác điểm cả-CV nên có thể lệch vài điểm; hiệu chỉnh lại khi có A1 (G10–G12).
 
 ### 2026-11-18: merge U8 vào main, G93 (F20 khóa actuator)

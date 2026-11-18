@@ -188,7 +188,13 @@ public class VectorStoreServiceImpl implements VectorStoreService {
                     .filterExpression(filter.and(filter.eq("type", "RESUME"), filter.eq("resumeId", resumeId)).build())
                     .build();
 
-            List<Double> cosines = vectorStore.similaritySearch(searchRequest).stream()
+            List<Document> chunks = vectorStore.similaritySearch(searchRequest);
+            // Phần đầu CV (tên, email, SĐT) không mang nghĩa nghề nghiệp: không cho nó kéo điểm TB xuống,
+            // trừ khi CV chỉ có đúng phần đó
+            List<Document> scored = chunks.stream()
+                    .filter(d -> !SectionChunker.HEADER.equals(d.getMetadata().get("section")))
+                    .toList();
+            List<Double> cosines = (scored.isEmpty() ? chunks : scored).stream()
                     .map(Document::getScore)
                     .filter(Objects::nonNull)
                     .map(score -> toCosine(vectorStore, score))

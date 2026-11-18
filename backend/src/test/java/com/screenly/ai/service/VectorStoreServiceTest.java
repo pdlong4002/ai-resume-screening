@@ -210,6 +210,19 @@ public class VectorStoreServiceTest {
         assertEquals(0.70, vectorStoreService.calculateSimilarity(4L, "Need a Java developer", 10), 1e-9);
     }
 
+    /** Chunk HEADER (tên, email) không tính vào điểm, trừ khi CV chỉ có HEADER. */
+    @Test
+    void calculateSimilarity_IgnoresHeaderChunkUnlessItIsTheOnlyOne() {
+        Document header = Document.builder().id("resume:5#0").text("Name, email")
+                .metadata(Map.of("type", "RESUME", "resumeId", 5L, "section", "HEADER")).score(0.10).build();
+        when(vectorStore.similaritySearch(any(SearchRequest.class)))
+                .thenReturn(List.of(chunk("resume:5#1", 5L, 0.80), chunk("resume:5#2", 5L, 0.60), header))
+                .thenReturn(List.of(header));
+
+        assertEquals(0.70, vectorStoreService.calculateSimilarity(5L, "Need a Java developer", 3), 1e-9);
+        assertEquals(0.10, vectorStoreService.calculateSimilarity(5L, "Need a Java developer", 3), 1e-9);
+    }
+
     /** A5b: mỗi CV chỉ một dòng trong kết quả tìm kiếm (chunk điểm cao nhất), giới hạn đúng topK CV. */
     @Test
     void searchSimilar_DedupesChunksOfSameResume() {
