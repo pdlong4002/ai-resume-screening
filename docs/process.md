@@ -45,17 +45,18 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6i** Chi tiết lọc hồ sơ phần 1: bảng xếp hạng, số liệu, ẩn danh
 - [x] **U6j** Chi tiết lọc hồ sơ phần 2: drawer ứng viên, upload hàng loạt, import
 - [x] **U6k** Kho ứng viên
+- [x] **U8** dọn style cũ, rà i18n + mobile
 
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6h **đã merge vào `main` và push** (mới nhất `64b83f3`). U6i, U6j, U6k đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
-  - Còn lại: **U8** (dọn style cũ, chuỗi i18n không dùng, rà mobile). Mọi trang U6 đã xong; U6 và U7 đã tick.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. **UI rebuild xong (U1–U8).** U1–U6k đã merge vào `main` và push (mới nhất `6a2ddbe`). U8 đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+  - Không còn nhóm U nào. Việc tiếp theo chọn từ backlog (gợi ý cuối mục này).
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
-  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Lọc hồ sơ (danh sách, tạo phiên, chi tiết phiên) và Kho ứng viên cũng xong: toàn bộ trang đã dùng `src/ui`. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
+  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Lọc hồ sơ (danh sách, tạo phiên, chi tiết phiên) và Kho ứng viên cũng xong: toàn bộ trang đã dùng `src/ui`. U8 đã xóa 193 khóa i18n không dùng và các file `common/` cũ; lint toàn frontend còn 2 cảnh báo (effect tải dữ liệu của `ScreeningDetailPage`).
   - Quy ước `ParsedResumeModal.onDelete`: modal chỉ báo "muốn xóa"; trang gọi tự đóng modal rồi mở `ConfirmDialog` (CV của tôi, Kho ứng viên).
   - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ); danh sách phiên lọc hồ sơ (tìm, tab trạng thái, xuất CSV, xóa, tự làm mới khi có phiên đang chạy) và tạo phiên (3 nguồn JD, báo lỗi dưới ô, nút Screening trên Tin tuyển dụng chọn sẵn JD); chi tiết phiên (công tắc ẩn danh, thanh tiến độ batch, 4 ô số liệu, thống kê dạng cột, bảng xếp hạng: lọc quyết định, tìm, sắp xếp, điểm tối thiểu, phân trang, shortlist/reject), ngăn kéo ứng viên (tab CV + phân tích, quyết định, lưu ghi chú báo ngay trong ngăn kéo, chép text gốc, xem toàn màn hình), upload hàng loạt (quá 50 file báo dưới vùng chọn), import từ Kho ứng viên; Kho ứng viên (tìm ngữ nghĩa, chip kỹ năng, tab kinh nghiệm, chọn nhiều → thêm vào phiên / xóa, xóa 1 CV, tải thêm, tải nhiều CV).
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
-- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6h.
+- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6k.
 - **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
@@ -111,6 +112,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6g** (Tin tuyển dụng + danh sách ứng viên), 2026-11-18
 - [x] **U6h** (danh sách + tạo phiên lọc hồ sơ), 2026-11-18
 - [x] **U6i, U6j, U6k** (chi tiết phiên lọc hồ sơ, Kho ứng viên), 2026-11-18
+- [x] **U8** (dọn dẹp: style cũ, i18n, mobile), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -128,6 +130,17 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge U6i–U6k vào main, U8 (dọn dẹp)
+
+- Thời gian: ước lượng ~30 phút / thực tế ~25 phút.
+- Git: `feat/ui-rebuild` (U6i, U6j, U6k) merge `--no-ff` vào `main` (`6a2ddbe`) và push.
+- Đã làm:
+  - Xóa `common/{ConfirmModal,EmptyState,Skeleton,Portal,LanguageSwitcher}.tsx` (không còn ai dùng); `LoadMoreButton` dùng `ui/Button`, `PageFallback` và màn chờ của `ProtectedRoute` dùng token (chuỗi "Verifying session..." chuyển vào i18n `ui.verifyingSession`).
+  - Xóa 193 khóa i18n không còn dùng ở cả `en.ts` và `vi.ts` (script đối chiếu `section.key` với toàn bộ `src`; giữ tay 4 khóa `matchResult.level*` truy cập động). `tsc` xác nhận không còn tham chiếu.
+  - Rà lại: không còn mã màu hex (ngoài `ui/Logo`), bảng màu Tailwind cũ, `text-[..px]`, blur hay `outline-none` trong `src`. Mobile: không có lưới cố định nhiều cột, bảng rộng nằm trong khung cuộn ngang của `ui/Table`.
+  - `CLAUDE.md`: cập nhật mục UI (bỏ "đang làm", ghi quy ước biểu đồ và key React Query).
+- Kiểm tra: `npm run build` + lint (cả frontend còn 2 cảnh báo cũ). Chưa xem giao diện bằng mắt, kể cả trên điện thoại.
 
 ### 2026-11-18: merge U6h vào main, U6i + U6j + U6k (chi tiết phiên, Kho ứng viên)
 
