@@ -21,7 +21,7 @@ import type {
   ResumeResponse,
   TaskResponse,
 } from '../types';
-import { Skeleton } from '../common';
+import { Badge, Button, Card, cn, IconButton, PageHeader, Toggle } from '../ui';
 import { ParsedResumeModal } from '../components/Resume';
 import { JobDescriptionModal } from '../components/JD';
 import {
@@ -50,6 +50,7 @@ export const ScreeningDetailPage: React.FC = () => {
   const [loadingScreening, setLoadingScreening] = useState(true);
   const [loadingItems, setLoadingItems] = useState(true);
   const [isTogglingBlind, setIsTogglingBlind] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Pagination & filter state
   const [page, setPage] = useState(1);
@@ -89,11 +90,11 @@ export const ScreeningDetailPage: React.FC = () => {
       const data = await screeningService.getScreeningById(screeningId);
       setScreening(data);
     } catch {
-      toast.error('Failed to load screening campaign details');
+      toast.error(t.screeningDetailPage.loadFailed);
     } finally {
       setLoadingScreening(false);
     }
-  }, [screeningId]);
+  }, [screeningId, t.screeningDetailPage.loadFailed]);
 
   // Fetch Screening results
   const fetchResults = useCallback(async () => {
@@ -124,11 +125,11 @@ export const ScreeningDetailPage: React.FC = () => {
       setTotalElements(res.totalElements || 0);
       setTotalPages(res.totalPages || 1);
     } catch {
-      toast.error('Failed to load candidate results');
+      toast.error(t.screeningDetailPage.resultsFailed);
     } finally {
       setLoadingItems(false);
     }
-  }, [screeningId, page, pageSize, sortOption, decisionFilter, minScoreFilter]);
+  }, [screeningId, page, pageSize, sortOption, decisionFilter, minScoreFilter, t.screeningDetailPage.resultsFailed]);
 
   useEffect(() => {
     fetchScreeningInfo();
@@ -238,10 +239,10 @@ export const ScreeningDetailPage: React.FC = () => {
     }
   };
 
-  // Handle Export CSV
+  // Xuất CSV: nút tự hiện vòng xoay, chỉ toast khi lỗi
   const handleExportCsv = async () => {
+    setIsExporting(true);
     try {
-      toast.info('Generating CSV report...');
       const blob = await screeningService.exportScreeningCsv(screeningId);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -251,9 +252,10 @@ export const ScreeningDetailPage: React.FC = () => {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toast.success('Downloaded CSV report successfully!');
     } catch {
-      toast.error('Failed to export CSV report');
+      toast.error(t.screeningsList.exportFailed);
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -327,11 +329,10 @@ export const ScreeningDetailPage: React.FC = () => {
       );
 
       fetchScreeningInfo();
-      toast.success(`Candidate marked as ${newDecision}`);
     } catch {
-      toast.error('Failed to update decision');
+      toast.error(t.screeningDetailPage.decisionFailed);
     }
-  }, [screeningId, fetchScreeningInfo]);
+  }, [screeningId, fetchScreeningInfo, t.screeningDetailPage.decisionFailed]);
 
   // Save Recruiter Note
   const handleSaveNote = async () => {
@@ -387,156 +388,119 @@ export const ScreeningDetailPage: React.FC = () => {
 
 
   return (
-    <div className="space-y-6">
-      {/* Top Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/screenings"
-            className="p-2 rounded-xl border border-emerald-100 bg-emerald-50/60 hover:bg-emerald-100/60 text-[#174726] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        breadcrumb={
+          <Link to="/screenings" className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t.screeningPage.pageTitle}
           </Link>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900 truncate">
-                {loadingScreening ? <Skeleton className="h-6 w-48 inline-block" /> : screening?.name}
-              </h1>
-
-              {screening && <ScreeningStatusBadge status={screening.status} />}
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap mt-0.5">
-              <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>{t.matchResult.targetJd}: <strong>{screening?.jdTitle}</strong></span>
-              </p>
-
-              {screening?.jdId && (
-                <button
-                  type="button"
+        }
+        title={loadingScreening ? t.common.loading : screening?.name ?? t.screeningDetailPage.notFound}
+        badge={screening && <ScreeningStatusBadge status={screening.status} />}
+        description={
+          screening && (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Briefcase className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {t.matchResult.targetJd}: <strong className="font-semibold text-ink">{screening.jdTitle}</strong>
+              </span>
+              {screening.jdId && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2"
+                  leftIcon={<Eye className="size-3.5" aria-hidden="true" />}
                   onClick={() => setIsJdModalOpen(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-200 transition-colors cursor-pointer shadow-2xs"
-                  title={t.jdModal.quickView}
                 >
-                  <Eye className="w-3 h-3 text-[#1d522e]" />
-                  <span>{t.jdModal.quickView}</span>
-                </button>
+                  {t.jdModal.quickView}
+                </Button>
               )}
-            </div>
-          </div>
-        </div>
+            </span>
+          )
+        }
+        actions={
+          <>
+            <IconButton
+              variant="secondary"
+              label={t.screening.refresh}
+              icon={<RefreshCw className="size-4" aria-hidden="true" />}
+              onClick={() => {
+                fetchScreeningInfo();
+                fetchResults();
+              }}
+            />
+            <Button variant="secondary" leftIcon={<UploadCloud className="size-4" aria-hidden="true" />} onClick={() => setShowUploadZone(!showUploadZone)}>
+              {t.screening.uploadBatch}
+            </Button>
+            <Button variant="secondary" leftIcon={<Users className="size-4" aria-hidden="true" />} onClick={() => setIsImportTalentModalOpen(true)}>
+              {t.screeningDetail.importFromTalentPool}
+            </Button>
+            <Button leftIcon={<Download className="size-4" aria-hidden="true" />} loading={isExporting} onClick={handleExportCsv}>
+              {t.screening.exportCsv}
+            </Button>
+          </>
+        }
+      />
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            onClick={() => {
-              fetchScreeningInfo();
-              fetchResults();
-            }}
-            title={t.screening.refresh}
-            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-
-          {screening?.jdId && (
-            <button
-              type="button"
-              onClick={() => setIsJdModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold rounded-full shadow-2xs transition-all cursor-pointer"
-            >
-              <Briefcase className="w-4 h-4 text-[#1d522e]" />
-              <span>{t.jdModal.viewJdBtn}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setIsImportTalentModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1d522e] hover:bg-[#174726] text-white text-xs font-bold rounded-full shadow-2xs transition-all cursor-pointer"
-          >
-            <Users className="w-4 h-4" />
-            <span>{t.screeningDetail.importFromTalentPool}</span>
-          </button>
-
-          <button
-            onClick={() => setShowUploadZone(!showUploadZone)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100/80 text-[#174726] border border-emerald-200 text-xs font-bold rounded-full transition-all cursor-pointer"
-          >
-            <UploadCloud className="w-4 h-4" />
-            <span>{t.screening.uploadBatch}</span>
-          </button>
-
-          {screening && (
-            <button
-              type="button"
-              onClick={handleToggleBlindMode}
-              disabled={isTogglingBlind}
-              role="switch"
-              aria-checked={screening.blindMode}
-              title={t.blindMode.hint}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-full border transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait ${
-                screening.blindMode
-                  ? 'bg-slate-800 hover:bg-slate-900 text-white border-slate-800'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              {isTogglingBlind ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : screening.blindMode ? (
-                <EyeOff className="w-4 h-4" />
-              ) : (
-                <Eye className="w-4 h-4" />
-              )}
-              <span>{t.blindMode.label}</span>
-            </button>
-          )}
-
-          <button
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1d522e] hover:bg-[#174726] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
-          >
-            <Download className="w-4 h-4" />
-            <span>{t.screening.exportCsv}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* N11: nhắc rằng đang ẩn danh */}
-      {screening?.blindMode && (
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-2.5 text-xs text-slate-700" role="status">
-          <EyeOff className="w-4 h-4 text-slate-500 shrink-0" />
-          <span>{t.blindMode.banner}</span>
-        </div>
+      {/* N11: công tắc ẩn danh + nhắc rằng đang ẩn danh */}
+      {screening && (
+        <Card className={cn('flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between', screening.blindMode && 'border-brand-300 bg-brand-50')}>
+          <Toggle
+            checked={screening.blindMode}
+            onChange={handleToggleBlindMode}
+            disabled={isTogglingBlind}
+            label={
+              <span className="inline-flex items-center gap-1.5">
+                {screening.blindMode ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+                {t.blindMode.label}
+              </span>
+            }
+            description={screening.blindMode ? t.blindMode.banner : t.blindMode.hint}
+          />
+          {isTogglingBlind && <Loader2 className="size-4 animate-spin text-brand-700" aria-hidden="true" />}
+        </Card>
       )}
 
-      {/* Real-time Task Progress Alert */}
+      {/* Tiến độ batch theo thời gian thực */}
       {activeTaskId && (
-        <div className="bg-[#c8eac2]/30 border border-[#1d522e]/30 rounded-2xl p-4 flex items-center justify-between gap-4 animate-in fade-in duration-200">
-          <div className="flex items-center gap-3">
-            <Loader2 className="w-5 h-5 animate-spin text-[#1d522e]" />
-            <div>
-              <p className="text-xs font-bold text-slate-900">
-                {t.screening.inProgress}
-              </p>
-              <p className="text-[11px] text-[#174726]">
-                {t.screening.inProgressDesc}
-              </p>
+        <Card role="status" className="flex flex-col gap-3 border-brand-300 bg-brand-50 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Loader2 className="size-5 animate-spin text-brand-700" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-bold text-ink">{t.screening.inProgress}</p>
+                <p className="text-xs text-ink-soft">{t.screening.inProgressDesc}</p>
+              </div>
             </div>
+            <Badge tone="brand" className="tabular-nums" aria-live="polite">
+              {taskProgress
+                ? `${t.batchStatus.progress
+                    .replace('{done}', String(taskProgress.done))
+                    .replace('{total}', String(taskProgress.total))}${
+                    taskProgress.failed > 0
+                      ? ` · ${t.batchStatus.progressFailed.replace('{failed}', String(taskProgress.failed))}`
+                      : ''
+                  }`
+                : taskStatus || t.common.loading}
+            </Badge>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-white text-[#174726] text-[11px] font-bold border border-emerald-200 shadow-2xs" aria-live="polite">
-            {taskProgress
-              ? `${t.batchStatus.progress
-                  .replace('{done}', String(taskProgress.done))
-                  .replace('{total}', String(taskProgress.total))}${
-                  taskProgress.failed > 0
-                    ? ` · ${t.batchStatus.progressFailed.replace('{failed}', String(taskProgress.failed))}`
-                    : ''
-                }`
-              : taskStatus || 'RUNNING'}
-          </span>
-        </div>
+          {taskProgress && taskProgress.total > 0 && (
+            <div
+              role="progressbar"
+              aria-label={t.screening.inProgress}
+              aria-valuemin={0}
+              aria-valuemax={taskProgress.total}
+              aria-valuenow={taskProgress.done}
+              className="h-2 w-full overflow-hidden rounded-full bg-brand-100"
+            >
+              <div
+                className="h-full rounded-full bg-brand-600 motion-safe:transition-[width]"
+                style={{ width: `${Math.round((taskProgress.done / taskProgress.total) * 100)}%` }}
+              />
+            </div>
+          )}
+        </Card>
       )}
 
       {/* Batch Upload Section (Expandable) */}

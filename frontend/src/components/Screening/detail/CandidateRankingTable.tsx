@@ -1,8 +1,27 @@
 import React from 'react';
-import { Users, Loader2, Search, ChevronLeft, ChevronRight } from 'lucide-react';
-import type { ScreeningResponse, ScreeningItemResponse, ScreeningDecision } from '../../../types';
-import { Skeleton, EmptyState } from '../../../common';
+import { ChevronLeft, ChevronRight, Loader2, Search, UploadCloud, Users } from 'lucide-react';
+import type { ScreeningDecision, ScreeningItemResponse, ScreeningResponse } from '../../../types';
 import { useLanguageStore } from '../../../store';
+import {
+  Badge,
+  Button,
+  Card,
+  cn,
+  EmptyState,
+  IconButton,
+  Input,
+  Select,
+  Skeleton,
+  TabPanel,
+  Table,
+  Tabs,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+  type BadgeTone,
+} from '../../../ui';
 
 export type RankingSortOption = 'score_desc' | 'score_asc' | 'name_asc';
 
@@ -28,7 +47,14 @@ export interface CandidateRankingTableProps {
   handleUpdateDecision: (candidateId: number, newDecision: ScreeningDecision) => void;
 }
 
-/** Thanh lọc (decision, tìm kiếm, sắp xếp, điểm tối thiểu), bảng xếp hạng ứng viên và phân trang. Tách từ ScreeningDetailPage (G47). */
+type DecisionTab = ScreeningDecision | 'ALL';
+
+const scoreTone = (score: number): BadgeTone => (score >= 80 ? 'success' : score >= 60 ? 'warning' : 'danger');
+
+/**
+ * Thanh lọc (quyết định, tìm kiếm, sắp xếp, điểm tối thiểu), bảng xếp hạng và phân trang (G47, U6i).
+ * Bấm hàng mở ngăn kéo ứng viên; nút trong hàng dùng được bằng bàn phím.
+ */
 const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
   screening,
   displayedItems,
@@ -51,339 +77,229 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
   handleUpdateDecision,
 }) => {
   const { t } = useLanguageStore();
+  const blind = screening?.blindMode ?? false;
+
+  const nameOf = (c: ScreeningItemResponse) =>
+    c.blinded ? t.blindMode.candidateAlias.replace('{id}', String(c.id)) : c.candidateName || t.screening.unnamedCandidate;
 
   return (
-    <div id="candidate-ranking-table" className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-      {/* Controls Bar */}
-      <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Decision Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100/80 rounded-xl overflow-x-auto">
-          <button
-            onClick={() => {
-              setDecisionFilter('ALL');
-              setPage(1);
-            }}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer shrink-0 ${
-              decisionFilter === 'ALL' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            {t.screening.allApplicants} ({totalElements})
-          </button>
-          <button
-            onClick={() => {
-              setDecisionFilter('SHORTLISTED');
-              setPage(1);
-            }}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer shrink-0 ${
-              decisionFilter === 'SHORTLISTED' ? 'bg-white text-emerald-800 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            {t.screening.shortlisted} ({screening?.shortlistedCount || 0})
-          </button>
-          <button
-            onClick={() => {
-              setDecisionFilter('REJECTED');
-              setPage(1);
-            }}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer shrink-0 ${
-              decisionFilter === 'REJECTED' ? 'bg-white text-rose-800 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            {t.screening.rejected}
-          </button>
-          <button
-            onClick={() => {
-              setDecisionFilter('PENDING');
-              setPage(1);
-            }}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer shrink-0 ${
-              decisionFilter === 'PENDING' ? 'bg-white text-slate-800 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800'
-            }`}
-          >
-            {t.screening.pendingReview}
-          </button>
-        </div>
-
-        {/* Search & Sort Controls */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="relative flex-1 sm:w-52">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.screening.searchPlaceholder}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e]"
-            />
-          </div>
-
-          <select
+    <Card id="candidate-ranking-table" className="flex flex-col">
+      <div className="flex flex-col gap-3 border-b border-line p-4">
+        <Tabs<DecisionTab>
+          items={[
+            { id: 'ALL', label: t.screening.allApplicants, count: screening?.totalResumes ?? totalElements },
+            { id: 'SHORTLISTED', label: t.screening.shortlisted, count: screening?.shortlistedCount ?? 0 },
+            { id: 'REJECTED', label: t.screening.rejected, count: screening?.rejectedCount ?? 0 },
+            { id: 'PENDING', label: t.screening.pendingReview, count: screening?.pendingCount ?? 0 },
+          ]}
+          value={decisionFilter}
+          onChange={(id) => {
+            setDecisionFilter(id);
+            setPage(1);
+          }}
+          ariaLabel={t.screeningTable.decisionFilter}
+          idPrefix="ranking-decision"
+        />
+        <div role="search" aria-label={t.screeningTable.filters} className="flex flex-col gap-3 md:flex-row md:items-end">
+          <Input
+            label={t.matchHistoryPage.searchLabel}
+            containerClassName="flex-1"
+            leftIcon={<Search className="size-4" aria-hidden="true" />}
+            placeholder={t.screening.searchPlaceholder}
+            hint={t.screeningTable.searchHint}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          <Select
+            label={t.screeningTable.sort}
+            containerClassName="md:w-52"
             value={sortOption}
             onChange={(e) => {
-              setSortOption(e.target.value as 'score_desc' | 'score_asc' | 'name_asc');
+              setSortOption(e.target.value as RankingSortOption);
               setPage(1);
             }}
-            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 cursor-pointer"
-          >
-            <option value="score_desc">{t.screeningDetail.scoreDesc}</option>
-            <option value="score_asc">{t.screeningDetail.scoreAsc}</option>
-            {/* N11: thứ tự theo tên cũng làm lộ tên, nên tắt khi ẩn danh (backend cũng bỏ qua sort này) */}
-            <option value="name_asc" disabled={screening?.blindMode}>
-              {screening?.blindMode ? t.blindMode.nameSortDisabled : t.screeningDetail.candidateName}
-            </option>
-          </select>
-
-          <select
+            options={[
+              { value: 'score_desc', label: t.screeningDetail.scoreDesc },
+              { value: 'score_asc', label: t.screeningDetail.scoreAsc },
+              // N11: thứ tự theo tên cũng làm lộ tên, nên tắt khi ẩn danh (backend cũng bỏ qua sort này)
+              { value: 'name_asc', label: blind ? t.blindMode.nameSortDisabled : t.screeningDetail.candidateName, disabled: blind },
+            ]}
+          />
+          <Select
+            label={t.screeningTable.minScore}
+            containerClassName="md:w-48"
             value={minScoreFilter !== undefined ? String(minScoreFilter) : ''}
             onChange={(e) => {
               setMinScoreFilter(e.target.value ? parseInt(e.target.value, 10) : undefined);
               setPage(1);
             }}
-            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 cursor-pointer"
-          >
-            <option value="">{t.screeningDetail.allScores}</option>
-            <option value="80">{t.screeningDetail.highScore}</option>
-            <option value="60">{t.screeningDetail.fairScore}</option>
-            <option value="40">{t.screeningDetail.lowScore}</option>
-          </select>
+            options={[
+              { value: '', label: t.screeningDetail.allScores },
+              { value: '80', label: t.screeningDetail.highScore },
+              { value: '60', label: t.screeningDetail.fairScore },
+              { value: '40', label: t.screeningDetail.lowScore },
+            ]}
+          />
         </div>
       </div>
 
-      {/* Candidate Ranking Table */}
-      {loadingItems ? (
-        <div className="p-8 space-y-4">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="flex items-center justify-between gap-4">
-              <Skeleton className="h-6 w-12" />
-              <Skeleton className="h-6 w-48" />
-              <Skeleton className="h-6 w-24" />
-              <Skeleton className="h-6 w-32" />
-            </div>
-          ))}
-        </div>
-      ) : displayedItems.length === 0 ? (
-        <div className="p-10">
-          <EmptyState
-            icon={<Users className="w-8 h-8 text-[#1d522e]" />}
-            title={t.screening.noCandidatesFound}
-            description={t.screening.noCandidatesFoundDesc}
-            actionText={t.screening.uploadBatch}
-            onAction={() => setShowUploadZone(true)}
-          />
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs" style={{ minWidth: '780px' }}>
-            <thead className="bg-slate-50/75 border-b border-slate-100 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
+      <TabPanel tab={decisionFilter} idPrefix="ranking-decision">
+        {loadingItems ? (
+          <div className="flex flex-col gap-2 p-4" role="status" aria-label={t.common.loading}>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-12" />
+            ))}
+          </div>
+        ) : displayedItems.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              icon={<Users className="size-6" />}
+              title={t.screening.noCandidatesFound}
+              description={t.screening.noCandidatesFoundDesc}
+              action={
+                <Button leftIcon={<UploadCloud className="size-4" aria-hidden="true" />} onClick={() => setShowUploadZone(true)}>
+                  {t.screening.uploadBatch}
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <Table containerClassName="rounded-none border-0" className="min-w-[760px]">
+            <caption className="sr-only">{t.screeningTable.caption}</caption>
+            <THead>
               <tr>
-                <th className="py-3 px-3 w-12 text-center">{t.screening.rank}</th>
-                <th className="py-3 px-3" style={{ minWidth: '180px' }}>{t.screening.candidate}</th>
-                <th className="py-3 px-3 text-center" style={{ minWidth: '100px' }}>{t.screening.matchScore}</th>
-                <th className="py-3 px-3" style={{ minWidth: '160px' }}>{t.screening.matchedSkills}</th>
-                <th className="py-3 px-3 text-center" style={{ minWidth: '140px' }}>{t.screening.decision}</th>
-                <th className="py-3 px-3 text-right" style={{ minWidth: '160px' }}>{t.common.actions}</th>
+                <TH className="w-14 text-center">{t.screening.rank}</TH>
+                <TH>{t.screening.candidate}</TH>
+                <TH className="text-center">{t.screening.matchScore}</TH>
+                <TH>{t.screening.matchedSkills}</TH>
+                <TH className="text-center">{t.screening.decision}</TH>
+                <TH className="text-right">{t.common.actions}</TH>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {displayedItems.map((candidate, idx) => {
+            </THead>
+            <TBody>
+              {displayedItems.map((c, idx) => {
                 const rank = (page - 1) * pageSize + idx + 1;
-                const score = candidate.score;
-
-                let scoreBadgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
-                if (score !== undefined && score !== null) {
-                  if (score >= 80) {
-                    scoreBadgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-200 font-black';
-                  } else if (score >= 60) {
-                    scoreBadgeClass = 'bg-amber-50 text-amber-800 border-amber-200 font-bold';
-                  } else {
-                    scoreBadgeClass = 'bg-rose-50 text-rose-800 border-rose-200 font-medium';
-                  }
-                }
-
+                const name = nameOf(c);
+                const skills = c.matchedSkills ?? [];
                 return (
-                  <tr
-                    key={candidate.id}
-                    onClick={() => openCandidateDrawer(candidate, 'cv')}
-                    className="hover:bg-slate-50/80 transition-colors cursor-pointer"
-                  >
-                    {/* Rank badge */}
-                    <td className="py-3 px-3 text-center">
+                  <TR key={c.id} className="cursor-pointer" onClick={() => openCandidateDrawer(c, 'cv')}>
+                    <TD className="text-center">
                       <span
-                        className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold ${
-                          rank === 1
-                            ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                            : rank === 2
-                            ? 'bg-slate-200 text-slate-800'
-                            : rank === 3
-                            ? 'bg-amber-50 text-amber-800'
-                            : 'text-slate-500'
-                        }`}
+                        className={cn(
+                          'inline-flex size-7 items-center justify-center rounded-full text-xs font-bold tabular-nums',
+                          rank <= 3 ? 'bg-brand-200 text-brand-900' : 'text-muted',
+                        )}
                       >
                         {rank}
                       </span>
-                    </td>
-
-                    {/* Candidate info */}
-                    <td className="py-3 px-3">
-                      <div className="font-bold text-slate-900 truncate max-w-[200px]">
-                        {candidate.blinded
-                          ? t.blindMode.candidateAlias.replace('{id}', String(candidate.id))
-                          : candidate.candidateName || t.screening.unnamedCandidate}
+                    </TD>
+                    <TD>
+                      <div className="max-w-56 truncate font-bold text-ink">{name}</div>
+                      <div className="max-w-56 truncate text-xs text-muted">
+                        {c.blinded ? t.blindMode.hiddenInfo : c.candidateEmail || c.originalFilename}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate max-w-[200px]">
-                        {candidate.blinded
-                          ? t.blindMode.hiddenInfo
-                          : candidate.candidateEmail || candidate.originalFilename}
-                      </div>
-                    </td>
-
-                    {/* Match Score */}
-                    <td className="py-3 px-3 text-center">
-                      {score !== undefined && score !== null ? (
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs border whitespace-nowrap ${scoreBadgeClass}`}
-                        >
-                          {score} / 100
-                        </span>
-                      ) : candidate.resumeStatus === 'FAILED' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-600 border border-rose-200">
-                          {t.screening.rejected}
-                        </span>
+                    </TD>
+                    <TD className="text-center">
+                      {c.score != null ? (
+                        <Badge tone={scoreTone(c.score)} className="tabular-nums">
+                          {c.score} / 100
+                        </Badge>
+                      ) : c.resumeStatus === 'FAILED' ? (
+                        <Badge tone="danger">{t.batchStatus.failed}</Badge>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200/80">
-                          <Loader2 className="w-3 h-3 animate-spin text-amber-600" />
+                        <Badge tone="info">
+                          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
                           {t.common.loading}
-                        </span>
+                        </Badge>
                       )}
-                    </td>
-
-                    {/* Matched skills tags */}
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-1 flex-wrap">
-                        {candidate.matchedSkills && candidate.matchedSkills.length > 0 ? (
-                          candidate.matchedSkills.slice(0, 3).map((skill, sIdx) => (
-                            <span
-                              key={sIdx}
-                              className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-100 whitespace-nowrap"
-                            >
-                              {skill}
-                            </span>
-                          ))
-                        ) : score !== undefined && score !== null ? (
-                          <span className="text-[11px] text-slate-400 italic">
-                            {t.common.none}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-amber-600/80 italic flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                            {t.common.loading}
-                          </span>
-                        )}
-                        {(candidate.matchedSkills?.length || 0) > 3 && (
-                          <span className="text-[10px] text-slate-400">
-                            +{(candidate.matchedSkills?.length || 0) - 3}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Decision Quick Switcher */}
-                    <td
-                      className="py-3 px-3 text-center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+                    </TD>
+                    <TD>
+                      {skills.length > 0 ? (
+                        <ul className="flex flex-wrap items-center gap-1">
+                          {skills.slice(0, 3).map((s) => (
+                            <li key={s}>
+                              <Badge tone="neutral">{s}</Badge>
+                            </li>
+                          ))}
+                          {skills.length > 3 && <li className="text-xs text-muted">+{skills.length - 3}</li>}
+                        </ul>
+                      ) : (
+                        <span className="text-xs text-muted">{c.score != null ? t.common.none : '–'}</span>
+                      )}
+                    </TD>
+                    <TD className="text-center" onClick={(e) => e.stopPropagation()}>
+                      <div role="group" aria-label={`${t.screening.decision}: ${name}`} className="inline-flex gap-1 rounded-control bg-brand-100 p-0.5">
                         <button
                           type="button"
-                          onClick={() => handleUpdateDecision(candidate.id, 'SHORTLISTED')}
-                          title="Shortlist applicant"
-                          className={`px-2 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
-                            candidate.decision === 'SHORTLISTED'
-                              ? 'bg-emerald-600 text-white shadow-2xs'
-                              : 'text-slate-500 hover:text-emerald-700'
-                          }`}
+                          aria-pressed={c.decision === 'SHORTLISTED'}
+                          onClick={() => handleUpdateDecision(c.id, 'SHORTLISTED')}
+                          className={cn(
+                            'h-7 cursor-pointer rounded-chip px-2.5 text-xs font-bold transition-colors',
+                            c.decision === 'SHORTLISTED' ? 'bg-brand-700 text-white' : 'text-ink-soft hover:bg-surface',
+                          )}
                         >
                           {t.screening.shortlistBtn}
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleUpdateDecision(candidate.id, 'REJECTED')}
-                          title="Reject applicant"
-                          className={`px-2 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
-                            candidate.decision === 'REJECTED'
-                              ? 'bg-rose-600 text-white shadow-2xs'
-                              : 'text-slate-500 hover:text-rose-700'
-                          }`}
+                          aria-pressed={c.decision === 'REJECTED'}
+                          onClick={() => handleUpdateDecision(c.id, 'REJECTED')}
+                          className={cn(
+                            'h-7 cursor-pointer rounded-chip px-2.5 text-xs font-bold transition-colors',
+                            c.decision === 'REJECTED' ? 'bg-danger-600 text-white' : 'text-ink-soft hover:bg-surface',
+                          )}
                         >
                           {t.screening.rejectBtn}
                         </button>
                       </div>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="py-3 px-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openCandidateDrawer(candidate, 'cv');
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-200 font-bold text-[11px] transition-colors cursor-pointer whitespace-nowrap"
-                        >
+                    </TD>
+                    <TD className="text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-1">
+                        <Button variant="secondary" size="sm" onClick={() => openCandidateDrawer(c, 'cv')}>
                           {t.screening.viewCv}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openCandidateDrawer(candidate, 'match');
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#c8eac2]/40 hover:text-[#174726] text-slate-700 font-semibold text-[11px] transition-colors cursor-pointer whitespace-nowrap"
-                        >
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => openCandidateDrawer(c, 'match')}>
                           {t.screening.aiScore}
-                        </button>
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TD>
+                  </TR>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </TBody>
+          </Table>
+        )}
+      </TabPanel>
 
-      {/* Pagination Footer */}
       {totalPages > 1 && (
-        <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <nav aria-label={t.screeningTable.pagination} className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-muted">
           <span>
             {t.screening.showing} {displayedItems.length} {t.screening.of} {totalElements} {t.screening.applicants}
           </span>
-
           <div className="flex items-center gap-2">
-            <button
+            <IconButton
+              variant="secondary"
+              size="sm"
+              label={t.screeningTable.prevPage}
+              icon={<ChevronLeft className="size-4" aria-hidden="true" />}
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(p - 1, 1))}
-              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <span className="font-semibold text-slate-800">
+            />
+            <span className="font-semibold text-ink tabular-nums" aria-current="page">
               {t.screening.page} {page} {t.screening.of} {totalPages}
             </span>
-
-            <button
+            <IconButton
+              variant="secondary"
+              size="sm"
+              label={t.screeningTable.nextPage}
+              icon={<ChevronRight className="size-4" aria-hidden="true" />}
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-              className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            />
           </div>
-        </div>
+        </nav>
       )}
-    </div>
+    </Card>
   );
 };
 
