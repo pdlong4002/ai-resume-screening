@@ -75,17 +75,7 @@ export function Sidebar({ section, collapsed = false, onToggleCollapsed, onNavig
 
       <div className="flex flex-col gap-0.5">
         <Item to="/settings" label={t.nav.settings} icon={Settings} collapsed={collapsed} onNavigate={onNavigate} />
-        <a
-          href="mailto:support@screenly.ai"
-          title={collapsed ? t.ui.help : undefined}
-          className={cn(
-            'flex min-h-10 items-center gap-3 rounded-control px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-brand-100 hover:text-brand-900',
-            collapsed && 'justify-center px-0',
-          )}
-        >
-          <HelpCircle className="size-4.5 shrink-0" aria-hidden="true" />
-          <span className={cn(collapsed && 'sr-only')}>{t.ui.help}</span>
-        </a>
+        <Item to="/help" label={t.ui.help} icon={HelpCircle} collapsed={collapsed} onNavigate={onNavigate} />
         {onToggleCollapsed && (
           <IconButton
             label={collapsed ? t.ui.expandSidebar : t.ui.collapseSidebar}

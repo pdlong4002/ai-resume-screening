@@ -13,6 +13,8 @@ const RegisterPage = lazy(() => import('../pages/RegisterPage').then((m) => ({ d
 const MyResumePage = lazy(() => import('../pages/MyResumePage').then((m) => ({ default: m.MyResumePage })));
 const MatchResultPage = lazy(() => import('../pages/MatchResultPage').then((m) => ({ default: m.MatchResultPage })));
 const MatchHistoryPage = lazy(() => import('../pages/MatchHistoryPage').then((m) => ({ default: m.MatchHistoryPage })));
+const ApplicationsPage = lazy(() => import('../pages/ApplicationsPage').then((m) => ({ default: m.ApplicationsPage })));
+const HelpPage = lazy(() => import('../pages/HelpPage').then((m) => ({ default: m.HelpPage })));
 const ScreeningsPage = lazy(() => import('../pages/ScreeningsPage').then((m) => ({ default: m.ScreeningsPage })));
 const NewScreeningPage = lazy(() => import('../pages/NewScreeningPage').then((m) => ({ default: m.NewScreeningPage })));
 const ScreeningDetailPage = lazy(() =>
@@ -44,6 +46,8 @@ export const AppRoutes: React.FC = () => {
             <Route path="/new-match" element={<Navigate to="/history?new=1" replace />} />
             <Route path="/matches/:id" element={<MatchResultPage />} />
             <Route path="/history" element={<MatchHistoryPage />} />
+            <Route path="/applications" element={<ApplicationsPage />} />
+            <Route path="/help" element={<HelpPage />} />
             <Route path="/settings" element={<SettingsPage />} />
 
             {/* Recruiter / Admin Only Routes */}

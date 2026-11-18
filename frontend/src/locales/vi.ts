@@ -30,6 +30,7 @@ export const vi: Translations = {
     candidateRole: 'Ứng viên',
     adminRole: 'Quản trị viên',
     jobs: 'Việc làm',
+    applications: 'Đơn ứng tuyển',
     matchResults: 'Kết quả match',
     screenings: 'Lọc hồ sơ',
     jobPostings: 'Tin tuyển dụng',
@@ -818,6 +819,30 @@ export const vi: Translations = {
     visibleLabel: 'Cho nhà tuyển dụng xem ảnh',
     visibleHint: 'Chỉ nhà tuyển dụng có JD bạn đã ứng tuyển mới thấy, và không bao giờ hiện trong phiên lọc ẩn danh.',
     pendingHint: 'Ảnh mới chưa được lưu: bấm Lưu thay đổi.',
+  },
+  applicationsPage: {
+    title: 'Đơn ứng tuyển',
+    lead: 'Các việc làm bạn đã ứng tuyển và trạng thái của từng đơn.',
+    findJobs: 'Tìm việc làm',
+    empty: 'Chưa có đơn ứng tuyển nào',
+    emptyHint: 'Ứng tuyển một việc làm, đơn sẽ hiện ở đây kèm trạng thái.',
+    status: {
+      APPLIED: 'Đã nộp',
+      REVIEWING: 'Đang xem xét',
+      SHORTLISTED: 'Vào vòng trong',
+      REJECTED: 'Chưa phù hợp',
+    },
+  },
+  helpPage: {
+    title: 'Trợ giúp',
+    lead: 'Giải đáp các câu hỏi thường gặp về Screenly.',
+    faq: [
+      { q: 'Điểm match được tính thế nào?', a: 'Điểm do công thức cố định tính, không phải AI: kỹ năng 45%, tương đồng ngữ nghĩa 25%, kinh nghiệm 20%, học vấn 10%. AI chỉ đọc CV/JD và viết lời giải thích từ số liệu đã tính. Thành phần thiếu dữ liệu hiện N/A và trọng số được chia lại cho các phần còn lại.' },
+      { q: 'Chế độ ẩn danh làm gì?', a: 'Nhà tuyển dụng có thể bật ẩn danh trong một phiên lọc hồ sơ. Tên, email, tên file, trường học và ảnh bị ẩn; điểm và thứ hạng không đổi.' },
+      { q: 'Ai xem được ảnh đại diện của tôi?', a: 'Chỉ bạn, trừ khi bạn bật "Cho nhà tuyển dụng xem ảnh" trong Cài đặt. Khi bật, chỉ nhà tuyển dụng có JD bạn đã ứng tuyển mới thấy, và không bao giờ hiện trong phiên ẩn danh.' },
+      { q: 'PDF scan của tôi không đọc được', a: 'Screenly đọc chữ trong file trước, rồi nhờ AI đọc thẳng PDF scan. Nếu vẫn lỗi, hãy xuất lại CV dạng PDF có chữ hoặc DOCX rồi tải lên.' },
+      { q: 'Vì sao điểm của tôi thay đổi?', a: 'Điểm được tính lại khi công thức được cập nhật hoặc khi bạn tải bản CV mới. Kết quả cũ vẫn giữ để so sánh các phiên bản trong trang kết quả match.' },
+    ],
   },
   resumeView: {
     sectionsLabel: 'Các phần của CV',

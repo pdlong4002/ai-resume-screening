@@ -74,12 +74,11 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. UI rebuild (U1–U8), G93, G13–G14 (chunk section, formula v4) đã merge vào `main` (`260b394`). G45 (Gemini đọc PDF scan) làm trên nhánh `feat/pdf-vision-fallback` (push, chưa merge). Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
-  - Không còn nhóm U nào. Việc tiếp theo chọn từ backlog (gợi ý cuối mục này).
-  - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
-  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Lọc hồ sơ (danh sách, tạo phiên, chi tiết phiên) và Kho ứng viên cũng xong: toàn bộ trang đã dùng `src/ui`. U8 đã xóa 193 khóa i18n không dùng và các file `common/` cũ; lint toàn frontend còn 2 cảnh báo (effect tải dữ liệu của `ScreeningDetailPage`).
-  - Quy ước `ParsedResumeModal.onDelete`: modal chỉ báo "muốn xóa"; trang gọi tự đóng modal rồi mở `ConfirmDialog` (CV của tôi, Kho ứng viên).
-  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ); danh sách phiên lọc hồ sơ (tìm, tab trạng thái, xuất CSV, xóa, tự làm mới khi có phiên đang chạy) và tạo phiên (3 nguồn JD, báo lỗi dưới ô, nút Screening trên Tin tuyển dụng chọn sẵn JD); chi tiết phiên (công tắc ẩn danh, thanh tiến độ batch, 4 ô số liệu, thống kê dạng cột, bảng xếp hạng: lọc quyết định, tìm, sắp xếp, điểm tối thiểu, phân trang, shortlist/reject), ngăn kéo ứng viên (tab CV + phân tích, quyết định, lưu ghi chú báo ngay trong ngăn kéo, chép text gốc, xem toàn màn hình), upload hàng loạt (quá 50 file báo dưới vùng chọn), import từ Kho ứng viên; Kho ứng viên (tìm ngữ nghĩa, chip kỹ năng, tab kinh nghiệm, chọn nhiều → thêm vào phiên / xóa, xóa 1 CV, tải thêm, tải nhiều CV).
+- **Bàn giao 2026-11-18 (cuối ngày):** làm thẳng trên `main` (bạn chọn: không tách nhánh, ít commit, chỉ push khi bạn bảo). `main` trên máy hơn GitHub 12 commit, **chưa push**; commit mới nhất `fa4e04e` (G98, G99). Hai file `template/green.png`, `template/image.png` đang bị xóa chưa commit (chờ bạn quyết).
+  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G99 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên).
+  - Sau khi chạy backend: ADMIN gọi `POST /api/admin/vector-store/reindex` một lần (formula v4).
+  - Việc đề xuất tiếp (chưa vào backlog, chờ bạn chọn): trang **Tổng quan** cho 2 vai trò (~60p), **nhóm Quản trị** cho ADMIN (nút reindex + nhật ký `audit_logs`, ~45p), (đã làm: trang **Đơn ứng tuyển**, trang **Trợ giúp**); kỹ thuật: G38–G39 Testcontainers, dọn 2 cảnh báo lint ở `ScreeningDetailPage`.
+  - Chưa xem giao diện bằng mắt (kể cả mobile). Checklist test bên dưới.
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6k.
 - **formula v4** (A5b, G14): semantic tính trên chunk section (TB top-3). Match cũ (v2, v3) vẫn giữ; lần match tiếp theo tính lại theo v4 (tốn 1 lời gọi Gemini cho explanation mỗi cặp). **Sau khi merge G14: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` trước khi match**, để CV/JD cũ được chia chunk (trước đó CV cũ vẫn dùng vector cả-CV như một chunk).
@@ -159,6 +158,13 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: trang Đơn ứng tuyển + trang Trợ giúp (bạn chọn, ngoài backlog)
+
+- Thời gian: ~20 phút.
+- `pages/ApplicationsPage` (`/applications`, mục menu "Đơn ứng tuyển" của ứng viên): danh sách đơn với badge trạng thái (Đã nộp / Đang xem xét / Vào vòng trong / Chưa phù hợp), xem JD, rút đơn qua `ConfirmDialog`; dùng chung key `['applications','me']`.
+- `pages/HelpPage` (`/help`): FAQ (cách chấm điểm, ẩn danh, ai xem được ảnh, PDF scan, vì sao điểm đổi); link "Trợ giúp" ở sidebar trỏ vào trang này thay cho `mailto:support@screenly.ai` giả.
+- Kiểm tra: `npm run build` + lint (2 cảnh báo cũ). Chưa xem bằng mắt.
 
 ### 2026-11-18: G98 + G99 (ảnh ở Kho ứng viên, thống kê cả phiên lọc)
 

@@ -10,3 +10,5 @@ export * from './JobOpeningsPage';
 export * from './TalentPoolPage';
 export * from './ExploreJobsPage';
 export * from './SettingsPage';
+export * from './ApplicationsPage';
+export * from './HelpPage';

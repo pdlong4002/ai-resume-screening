@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Briefcase, Compass, FileText, LineChart, Layers, Users } from 'lucide-react';
+import { Briefcase, ClipboardList, Compass, FileText, LineChart, Layers, Users } from 'lucide-react';
 import type { Translations } from '../locales/en';
 
 export type NavItem = {
@@ -22,6 +22,7 @@ export const candidateNav: NavSection = {
   items: [
     { to: '/my-resume', label: (t) => t.nav.myResumes, icon: FileText },
     { to: '/explore-jobs', label: (t) => t.nav.jobs, icon: Briefcase },
+    { to: '/applications', label: (t) => t.nav.applications, icon: ClipboardList },
     { to: '/history', label: (t) => t.nav.matchResults, icon: LineChart },
   ],
 };

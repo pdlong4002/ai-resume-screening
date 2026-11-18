@@ -28,6 +28,7 @@ export const en = {
     candidateRole: 'Candidate',
     adminRole: 'Admin',
     jobs: 'Jobs',
+    applications: 'My applications',
     matchResults: 'Match results',
     screenings: 'Screenings',
     jobPostings: 'Job postings',
@@ -816,6 +817,30 @@ export const en = {
     visibleLabel: 'Show my photo to recruiters',
     visibleHint: 'Only recruiters whose jobs you applied to can see it, and never in blind screenings.',
     pendingHint: 'New photo is not saved yet: press Save changes.',
+  },
+  applicationsPage: {
+    title: 'My applications',
+    lead: 'Jobs you applied to and where each application stands.',
+    findJobs: 'Find jobs',
+    empty: 'No applications yet',
+    emptyHint: 'Apply to a job and it will show up here with its status.',
+    status: {
+      APPLIED: 'Applied',
+      REVIEWING: 'In review',
+      SHORTLISTED: 'Shortlisted',
+      REJECTED: 'Not selected',
+    },
+  },
+  helpPage: {
+    title: 'Help',
+    lead: 'Answers to common questions about Screenly.',
+    faq: [
+      { q: 'How is the match score calculated?', a: 'The score is computed by a fixed formula, not by AI: skills 45%, semantic similarity 25%, experience 20%, education 10%. AI only reads the CV/JD and writes the explanation from numbers the engine already computed. A component without data is shown as N/A and the other weights are rebalanced.' },
+      { q: 'What does blind screening do?', a: 'A recruiter can turn on blind mode in a screening session. Names, emails, file names, schools and photos are hidden; scores and ranking do not change.' },
+      { q: 'Who can see my profile photo?', a: 'Only you, unless you turn on "Show my photo to recruiters" in Settings. Even then, only recruiters whose jobs you applied to can see it, and never in blind screenings.' },
+      { q: 'My scanned PDF could not be read', a: 'Screenly first reads the text of the file, then asks AI to read scanned PDFs directly. If it still fails, export the CV again as a text-based PDF or DOCX and upload it.' },
+      { q: 'Why did my score change?', a: 'Scores are recalculated when the formula is updated or when you upload a new version of your CV. Older results are kept so you can compare versions in the match result page.' },
+    ],
   },
   resumeView: {
     sectionsLabel: 'CV sections',
