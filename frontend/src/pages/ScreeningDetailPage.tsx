@@ -65,6 +65,7 @@ export const ScreeningDetailPage: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [activeTaskId, setActiveTaskId] = useState<number | null>(null);
   const [showUploadZone, setShowUploadZone] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
 
   // Candidate Detail Drawer state
   const [selectedCandidate, setSelectedCandidate] = useState<ScreeningItemResponse | null>(null);
@@ -81,6 +82,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
   // Import from Talent Pool Modal state
   const [isImportTalentModalOpen, setIsImportTalentModalOpen] = useState(false);
+  const [importNonce, setImportNonce] = useState(0);
   const existingResumeIds = useMemo(() => items.map((i) => i.resumeId), [items]);
 
   // Fetch Screening info
@@ -151,16 +153,16 @@ export const ScreeningDetailPage: React.FC = () => {
             .replace('{total}', String(task.progressTotal ?? failed))
         );
       } else {
-        toast.success('Batch processing and matching completed!');
+        toast.success(t.candidateDrawer.batchDone);
       }
     } else {
-      toast.error(task.errorMessage || 'Batch processing encountered errors');
+      toast.error(task.errorMessage || t.candidateDrawer.batchFailed);
     }
     setActiveTaskId(null);
     setIsUploading(false);
     fetchScreeningInfo();
     fetchResults();
-  }, [fetchScreeningInfo, fetchResults, t.batchStatus.partialToast]);
+  }, [fetchScreeningInfo, fetchResults, t.batchStatus.partialToast, t.candidateDrawer.batchDone, t.candidateDrawer.batchFailed]);
 
   // G48: theo dõi batch task bằng React Query (refetchInterval, tự dừng khi DONE/FAILED)
   const { data: activeTask } = useTaskPolling(activeTaskId, { onFinished: handleTaskFinished });
@@ -264,9 +266,10 @@ export const ScreeningDetailPage: React.FC = () => {
     if (e.target.files) {
       const selected = Array.from(e.target.files);
       if (selected.length + uploadFiles.length > 50) {
-        toast.error('Maximum 50 CV files allowed per batch');
+        setFileError(t.candidateDrawer.maxFiles);
         return;
       }
+      setFileError(null);
       setUploadFiles((prev) => [...prev, ...selected]);
     }
   };
@@ -279,16 +282,15 @@ export const ScreeningDetailPage: React.FC = () => {
   // Submit batch upload
   const handleBatchUpload = async () => {
     if (uploadFiles.length === 0) {
-      toast.error('Please select at least one CV file');
+      setFileError(t.candidateDrawer.noFiles);
       return;
     }
 
     setIsUploading(true);
     try {
-      toast.info(`Uploading ${uploadFiles.length} files...`);
       const res = await screeningService.uploadBatchResumes(screeningId, uploadFiles);
 
-      toast.success(`Accepted ${res.acceptedFiles} files for async screening`);
+      toast.success(t.candidateDrawer.uploadAccepted.replace('{count}', String(res.acceptedFiles)));
       setUploadFiles([]);
       setShowUploadZone(false);
 
@@ -301,7 +303,7 @@ export const ScreeningDetailPage: React.FC = () => {
       }
     } catch (err: unknown) {
       setIsUploading(false);
-      const msg = err instanceof Error ? err.message : 'Batch upload failed';
+      const msg = err instanceof Error ? err.message : t.candidateDrawer.uploadFailed;
       toast.error(msg);
     }
   };
@@ -311,7 +313,7 @@ export const ScreeningDetailPage: React.FC = () => {
   const handleUpdateDecision = useCallback(async (
     candidateId: number,
     newDecision: ScreeningDecision
-  ) => {
+  ): Promise<boolean> => {
     try {
       const updated = await screeningService.updateItemDecision(
         screeningId,
@@ -329,30 +331,28 @@ export const ScreeningDetailPage: React.FC = () => {
       );
 
       fetchScreeningInfo();
+      return true;
     } catch {
-      toast.error(t.screeningDetailPage.decisionFailed);
+      return false;
     }
-  }, [screeningId, fetchScreeningInfo, t.screeningDetailPage.decisionFailed]);
+  }, [screeningId, fetchScreeningInfo]);
 
-  // Save Recruiter Note
-  const handleSaveNote = async () => {
-    if (!selectedCandidate) return;
+  // Bảng xếp hạng không nằm trong hộp thoại nên báo lỗi bằng toast
+  const handleTableDecision = useCallback(async (candidateId: number, newDecision: ScreeningDecision) => {
+    if (!(await handleUpdateDecision(candidateId, newDecision))) toast.error(t.screeningDetailPage.decisionFailed);
+  }, [handleUpdateDecision, t.screeningDetailPage.decisionFailed]);
+
+  // Lưu ghi chú: ngăn kéo đang mở nên kết quả hiện tại chỗ, không toast
+  const handleSaveNote = async (): Promise<boolean> => {
+    if (!selectedCandidate) return false;
     setIsSavingNote(true);
     try {
-      const updated = await screeningService.updateItemDecision(
-        screeningId,
-        selectedCandidate.id,
-        { note: candidateNote }
-      );
-
-      setItems((prev) =>
-        prev.map((item) => (item.id === selectedCandidate.id ? { ...item, note: updated.note } : item))
-      );
-
+      const updated = await screeningService.updateItemDecision(screeningId, selectedCandidate.id, { note: candidateNote });
+      setItems((prev) => prev.map((item) => (item.id === selectedCandidate.id ? { ...item, note: updated.note } : item)));
       setSelectedCandidate((prev) => (prev ? { ...prev, note: updated.note } : null));
-      toast.success('Note saved successfully');
+      return true;
     } catch {
-      toast.error('Failed to save recruiter note');
+      return false;
     } finally {
       setIsSavingNote(false);
     }
@@ -433,7 +433,10 @@ export const ScreeningDetailPage: React.FC = () => {
             <Button variant="secondary" leftIcon={<UploadCloud className="size-4" aria-hidden="true" />} onClick={() => setShowUploadZone(!showUploadZone)}>
               {t.screening.uploadBatch}
             </Button>
-            <Button variant="secondary" leftIcon={<Users className="size-4" aria-hidden="true" />} onClick={() => setIsImportTalentModalOpen(true)}>
+            <Button variant="secondary" leftIcon={<Users className="size-4" aria-hidden="true" />} onClick={() => {
+                setImportNonce((n) => n + 1);
+                setIsImportTalentModalOpen(true);
+              }}>
               {t.screeningDetail.importFromTalentPool}
             </Button>
             <Button leftIcon={<Download className="size-4" aria-hidden="true" />} loading={isExporting} onClick={handleExportCsv}>
@@ -514,6 +517,7 @@ export const ScreeningDetailPage: React.FC = () => {
           handleBatchUpload={handleBatchUpload}
           setShowUploadZone={setShowUploadZone}
           setIsImportTalentModalOpen={setIsImportTalentModalOpen}
+          fileError={fileError}
         />
       )}
 
@@ -545,7 +549,7 @@ export const ScreeningDetailPage: React.FC = () => {
         setMinScoreFilter={setMinScoreFilter}
         setShowUploadZone={setShowUploadZone}
         openCandidateDrawer={openCandidateDrawer}
-        handleUpdateDecision={handleUpdateDecision}
+        handleUpdateDecision={handleTableDecision}
       />
 
       {/* Candidate Detail Modal - Horizontal Card (Thẻ chiều ngang, không mờ background) */}
@@ -582,6 +586,7 @@ export const ScreeningDetailPage: React.FC = () => {
 
       {/* Import from Talent Pool Modal */}
       <ImportTalentModal
+        key={importNonce}
         isOpen={isImportTalentModalOpen}
         onClose={() => setIsImportTalentModalOpen(false)}
         screeningId={screeningId}
