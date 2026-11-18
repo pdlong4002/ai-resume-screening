@@ -41,17 +41,18 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6e** Kết quả match phần 2: What-If, lịch sử điểm, giải thích AI
 - [x] **U6f** Lịch sử match + hộp thoại "So khớp mới" (U7)
 - [x] **U6g** Tin tuyển dụng + danh sách ứng viên
+- [x] **U6h** Lọc hồ sơ: danh sách + tạo phiên
 
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6f **đã merge vào `main` và push** (mới nhất `7df1c3d`). U6g đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
-  - Còn lại theo thứ tự bảng nhóm: U6h, U6i (cần U6h), U6j (cần U6i), U6k, rồi U8.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6g **đã merge vào `main` và push** (mới nhất `acadf9e`). U6h đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+  - Còn lại theo thứ tự bảng nhóm: U6i (đủ điều kiện), U6j (cần U6i), U6k, rồi U8.
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
-  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Còn lại là Screening, Kho ứng viên… (U6h–U6k). `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
+  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Danh sách + tạo phiên lọc hồ sơ cũng xong. Còn lại: chi tiết phiên (U6i, U6j), Kho ứng viên (U6k). `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
   - Quy ước `ParsedResumeModal.onDelete`: modal chỉ báo "muốn xóa"; trang gọi tự đóng modal rồi mở `ConfirmDialog` (CV của tôi, Kho ứng viên).
-  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ).
+  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ); danh sách phiên lọc hồ sơ (tìm, tab trạng thái, xuất CSV, xóa, tự làm mới khi có phiên đang chạy) và tạo phiên (3 nguồn JD, báo lỗi dưới ô, nút Screening trên Tin tuyển dụng chọn sẵn JD).
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
-- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6f.
+- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6g.
 - **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
@@ -105,6 +106,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6b, U6d** (modal CV + xem CV, kết quả match phần 1), 2026-11-18
 - [x] **U6e, U6f** (kết quả match phần 2, lịch sử match + hộp thoại So khớp mới), 2026-11-18
 - [x] **U6g** (Tin tuyển dụng + danh sách ứng viên), 2026-11-18
+- [x] **U6h** (danh sách + tạo phiên lọc hồ sơ), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -122,6 +124,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge U6g vào main, U6h (Lọc hồ sơ: danh sách + tạo phiên)
+
+- Thời gian: ước lượng ~45 phút / thực tế ~30 phút.
+- Git: `feat/ui-rebuild` (U6g) merge `--no-ff` vào `main` (`acadf9e`) và push.
+- Đã làm:
+  - Danh sách phiên dựng lại trên `ui` + React Query (`['screenings','mine']`): 4 ô số liệu, tìm kiếm + tab trạng thái có số đếm, thẻ phiên (badge trạng thái, ẩn danh, số CV theo quyết định), xuất CSV, xóa qua `ConfirmDialog`. Còn phiên `PENDING` thì tự làm mới 5 giây/lần. Bỏ toast "Đang tạo CSV…/Đã tải".
+  - Tạo phiên: 2 thẻ bước, tab JD mẫu / JD của tôi / dán JD (radio thật), lỗi hiện dưới từng ô thay vì toast. Sửa: `?jdId=` (nút Screening trên Tin tuyển dụng) trước đây bị bỏ qua, nay chọn sẵn JD đó ở tab "JD của tôi".
+  - `ScreeningStatusBadge` chuyển sang `Badge` (trang chi tiết dùng chung).
+- File chính: `pages/{ScreeningsPage,NewScreeningPage}.tsx`, `components/Screening/ScreeningStatusBadge.tsx`.
+- Kiểm tra: `npm run build` + lint sạch. Chưa xem giao diện bằng mắt.
+- Lưu ý: build có cảnh báo "chunk > 500 kB": rolldown gộp chunk `services` (225 kB) vào `index` (298 kB) sau thay đổi này; tổng dung lượng không đổi, cả hai vốn tải ngay từ đầu. Không làm CI fail; nếu muốn hết cảnh báo thì chỉnh `codeSplitting`/`chunkSizeWarningLimit` ở một mục riêng.
 
 ### 2026-11-18: merge U6e + U6f vào main, U6g (Tin tuyển dụng)
 

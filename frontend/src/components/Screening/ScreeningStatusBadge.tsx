@@ -1,45 +1,45 @@
 import React from 'react';
-import { CheckCircle2, Clock, AlertTriangle, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import type { ScreeningStatus } from '../../types';
 import { useLanguageStore } from '../../store';
+import { Badge } from '../../ui';
 
 export interface ScreeningStatusBadgeProps {
   status: ScreeningStatus;
 }
 
-/** Badge trạng thái phiên screening, dùng chung cho danh sách và trang chi tiết (G29). */
+/** Badge trạng thái phiên lọc hồ sơ, dùng chung cho danh sách và trang chi tiết (G29, U6h). Luôn có icon + chữ. */
 export const ScreeningStatusBadge: React.FC<ScreeningStatusBadgeProps> = ({ status }) => {
   const { t } = useLanguageStore();
-  const base = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border';
 
   switch (status) {
     case 'COMPLETED':
       return (
-        <span className={`${base} bg-emerald-50 text-emerald-700 border-emerald-200`}>
-          <CheckCircle2 className="w-3 h-3" />
-          <span>{t.batchStatus.completed}</span>
-        </span>
+        <Badge tone="success">
+          <CheckCircle2 className="size-3.5" aria-hidden="true" />
+          {t.batchStatus.completed}
+        </Badge>
       );
     case 'PARTIAL':
       return (
-        <span className={`${base} bg-orange-50 text-orange-700 border-orange-200`} title={t.batchStatus.partialHint}>
-          <AlertTriangle className="w-3 h-3" />
-          <span>{t.batchStatus.partial}</span>
-        </span>
+        <Badge tone="warning" title={t.batchStatus.partialHint}>
+          <AlertTriangle className="size-3.5" aria-hidden="true" />
+          {t.batchStatus.partial}
+        </Badge>
       );
     case 'FAILED':
       return (
-        <span className={`${base} bg-rose-50 text-rose-700 border-rose-200`}>
-          <XCircle className="w-3 h-3" />
-          <span>{t.batchStatus.failed}</span>
-        </span>
+        <Badge tone="danger">
+          <XCircle className="size-3.5" aria-hidden="true" />
+          {t.batchStatus.failed}
+        </Badge>
       );
     default:
       return (
-        <span className={`${base} bg-amber-50 text-amber-700 border-amber-200 animate-pulse`}>
-          <Clock className="w-3 h-3" />
-          <span>{t.batchStatus.processing}</span>
-        </span>
+        <Badge tone="info">
+          <Clock className="size-3.5 motion-safe:animate-pulse" aria-hidden="true" />
+          {t.batchStatus.processing}
+        </Badge>
       );
   }
 };
