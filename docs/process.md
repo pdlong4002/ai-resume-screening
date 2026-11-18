@@ -40,17 +40,18 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6d** Kết quả match phần 1: điểm, breakdown, skill + bằng chứng
 - [x] **U6e** Kết quả match phần 2: What-If, lịch sử điểm, giải thích AI
 - [x] **U6f** Lịch sử match + hộp thoại "So khớp mới" (U7)
+- [x] **U6g** Tin tuyển dụng + danh sách ứng viên
 
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6d **đã merge vào `main` và push** (`cc46d1c`). U6e, U6f đã commit trên `feat/ui-rebuild` (mới nhất `8332e2a`), chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
-  - Còn lại theo thứ tự bảng nhóm: U6g, U6h, U6i (cần U6h), U6j (cần U6i), U6k, rồi U8.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6f **đã merge vào `main` và push** (mới nhất `7df1c3d`). U6g đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+  - Còn lại theo thứ tự bảng nhóm: U6h, U6i (cần U6h), U6j (cần U6i), U6k, rồi U8.
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
-  - Chưa đổi giao diện: `JdApplicantsModal` (U6g). Trang kết quả match và lịch sử match đã xong hết. `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
+  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Còn lại là Screening, Kho ứng viên… (U6h–U6k). `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
   - Quy ước `ParsedResumeModal.onDelete`: modal chỉ báo "muốn xóa"; trang gọi tự đóng modal rồi mở `ConfirmDialog` (CV của tôi, Kho ứng viên).
-  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match.
+  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ).
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
-- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6d.
+- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6f.
 - **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
@@ -103,6 +104,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6a, U6c** (CV của tôi + upload, trang Việc làm + chi tiết JD + ứng tuyển), 2026-11-18
 - [x] **U6b, U6d** (modal CV + xem CV, kết quả match phần 1), 2026-11-18
 - [x] **U6e, U6f** (kết quả match phần 2, lịch sử match + hộp thoại So khớp mới), 2026-11-18
+- [x] **U6g** (Tin tuyển dụng + danh sách ứng viên), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -120,6 +122,16 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge U6e + U6f vào main, U6g (Tin tuyển dụng)
+
+- Thời gian: ước lượng ~45 phút / thực tế ~30 phút.
+- Git: `feat/ui-rebuild` (U6e, U6f) merge `--no-ff` vào `main` (`7df1c3d`) và push.
+- Đã làm:
+  - Trang Tin tuyển dụng dựng lại trên `ui` + React Query (`['jds','mine']`): 3 ô số liệu (đang mở/tổng, ứng viên, JD mẫu), tìm kiếm + tab nguồn (Tất cả / Tự tạo / Mẫu, có số đếm), thẻ JD giống trang Việc làm; đóng/mở tuyển là nút riêng (trước là badge bấm được), xóa qua `ConfirmDialog`. Hộp thoại tạo JD: JD mẫu (radio) hoặc dán nội dung, tiến độ và lỗi trong hộp thoại, tạo xong mới đóng rồi toast. Chuỗi viết cứng chuyển vào i18n (`jobOpenings`).
+  - `JdApplicantsModal` thành `Drawer` bên phải (dùng chung cho Tin tuyển dụng và Việc làm của recruiter): gộp 2 nút "Xem PDF" + "Phân tích AI" thành "Xem CV" (modal xem CV đã có tab AI), xóa hồ sơ qua `ConfirmDialog`, lỗi hiện trong ngăn kéo; xóa xong làm mới số ứng viên trên thẻ.
+- File chính: `pages/JobOpeningsPage.tsx`, `components/JD/JdApplicantsModal.tsx`.
+- Kiểm tra: `npm run build` + lint sạch. Chưa xem giao diện bằng mắt.
 
 ### 2026-11-18: merge UI rebuild vào main, dọn nhánh, U6e + U6f
 

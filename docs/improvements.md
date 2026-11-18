@@ -337,7 +337,7 @@ Cách dùng:
 | [x] | U6d | **U6d** Kết quả match phần 1: điểm, breakdown, skill + bằng chứng | 45 | U3 |
 | [x] | U6e | **U6e** Kết quả match phần 2: What-If, lịch sử điểm, giải thích AI | 45 | U6d |
 | [x] | U6f | **U6f** Lịch sử match + gộp luồng "So khớp mới" (U7) | 45 | U6a, U6c |
-| [ ] | U6g | **U6g** Tin tuyển dụng + danh sách ứng viên | 45 | U3 |
+| [x] | U6g | **U6g** Tin tuyển dụng + danh sách ứng viên | 45 | U3 |
 | [ ] | U6h | **U6h** Lọc hồ sơ: danh sách + tạo phiên | 45 | U3 |
 | [ ] | U6i | **U6i** Chi tiết lọc hồ sơ phần 1: bảng xếp hạng, số liệu, ẩn danh | 45 | U6h |
 | [ ] | U6j | **U6j** Chi tiết lọc hồ sơ phần 2: drawer ứng viên, upload hàng loạt, import | 45 | U6i |
