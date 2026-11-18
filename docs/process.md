@@ -148,6 +148,13 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 
 ## Nhật ký
 
+### 2026-11-18: N14 sửa Cài đặt: ảnh chỉ lưu khi bấm "Lưu thay đổi" (bạn yêu cầu)
+
+- Thời gian: ~15 phút.
+- Trước: chọn ảnh là tải lên ngay, bật/tắt "cho nhà tuyển dụng xem ảnh" là lưu ngay. Nay: chọn ảnh mới / xóa ảnh / công tắc chỉ là bản nháp (ảnh xem trước bằng URL tạm, có ghi chú "chưa lưu"), tất cả lưu cùng thông tin khi bấm "Lưu thay đổi"; "Hoàn tác" bỏ hết. Lưu: cập nhật hồ sơ (kèm công tắc) rồi tải/xóa ảnh; nếu riêng ảnh lỗi thì thông tin vẫn được lưu và bản nháp ảnh được giữ để thử lại (lỗi hiện dưới khối ảnh).
+- Xóa 6 khóa i18n `avatarSettings.*` không còn dùng. `npm run build` + lint (2 cảnh báo cũ).
+- Ghi chú: ảnh "biến mất" lúc trước là do thư mục làm việc đang ở nhánh `fix/talent-pool-delete` (chưa có N14); ảnh nằm ở `feat/avatar`, cả hai chưa merge.
+
 ### 2026-11-18: G96 (N14b ảnh đại diện, frontend)
 
 - Thời gian: ước lượng ~45 phút / thực tế ~25 phút.
