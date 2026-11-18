@@ -38,17 +38,19 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6c** Việc làm (khám phá, JD, ứng tuyển, Fit Report)
 - [x] **U6b** modal CV đã phân tích + xem trước PDF
 - [x] **U6d** Kết quả match phần 1: điểm, breakdown, skill + bằng chứng
+- [x] **U6e** Kết quả match phần 2: What-If, lịch sử điểm, giải thích AI
+- [x] **U6f** Lịch sử match + hộp thoại "So khớp mới" (U7)
 
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild` (tách từ `main`) đã push, **chưa merge vào `main`** (cần bạn đồng ý). Đã xong U1, U2a, U2b, U3, U4, U5, logo G, U6a, U6b, U6c, U6d. Commit code mới nhất: `ea123ec` (U6d); U6b–U6d chưa push.
-  - Còn lại theo thứ tự bảng nhóm: U6e (đủ điều kiện), U6f (đủ điều kiện), U6g, U6h, U6i (cần U6h), U6j (cần U6i), U6k, rồi U8.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6d **đã merge vào `main` và push** (`cc46d1c`). U6e, U6f đã commit trên `feat/ui-rebuild` (mới nhất `8332e2a`), chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+  - Còn lại theo thứ tự bảng nhóm: U6g, U6h, U6i (cần U6h), U6j (cần U6i), U6k, rồi U8.
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
-  - Chưa đổi giao diện: `JdApplicantsModal` (U6g); trên trang kết quả match còn What-If, lịch sử điểm, giải thích AI (U6e). `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
+  - Chưa đổi giao diện: `JdApplicantsModal` (U6g). Trang kết quả match và lịch sử match đã xong hết. `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
   - Quy ước `ParsedResumeModal.onDelete`: modal chỉ báo "muốn xóa"; trang gọi tự đóng modal rồi mở `ConfirmDialog` (CV của tôi, Kho ứng viên).
-  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu).
+  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match.
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
-- **Git (2026-11-17):** `main` có mọi thứ đến G92. Nhánh `feat/metrics-async-jd` (G46, G31, G32) đã merge vào `main`.
+- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6d.
 - **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
@@ -100,6 +102,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U4, U5** (đăng nhập/đăng ký chia đôi màn hình, cài đặt mới), 2026-11-18
 - [x] **U6a, U6c** (CV của tôi + upload, trang Việc làm + chi tiết JD + ứng tuyển), 2026-11-18
 - [x] **U6b, U6d** (modal CV + xem CV, kết quả match phần 1), 2026-11-18
+- [x] **U6e, U6f** (kết quả match phần 2, lịch sử match + hộp thoại So khớp mới), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -117,6 +120,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge UI rebuild vào main, dọn nhánh, U6e + U6f
+
+- Thời gian: ước lượng ~90 phút / thực tế ~50 phút (thêm ~5 phút merge + dọn nhánh).
+- Git: `feat/ui-rebuild` (U1–U6d) merge `--no-ff` vào `main` (`cc46d1c`) và push. Xóa 8 nhánh đã nằm trọn trong `main` (local + GitHub): `docs/status-after-merge`, `feat/fit-report`, `feat/metrics-async-jd`, `feat/redis-cache-reindex`, `feat/skill-evidence`, `feat/talent-pool-upload`, `feat/vector-blind-history`, `fix/access-control-hardening`.
+- Đã làm:
+  - U6e: `WhatIfSimulator`, `ScoreHistoryCard`, `AiExplanationCard` dựng trên `Card` + `Badge` + `Button`. Biểu đồ lịch sử điểm lấy màu từ biến CSS token (không còn hex), nét 2px, kèm bảng ẩn cho trình đọc màn hình.
+  - U6f: hộp thoại `NewMatchDialog` thay trang `/new-match` (đã xóa `NewMatchPage.tsx`): chọn CV sẵn sàng (radio), chọn JD mẫu hoặc dán nội dung; mở từ thẻ CV thì chọn sẵn CV, từ thẻ việc làm thì dùng luôn JD đó (trước đây `?jdId=` bị bỏ qua). Tiến độ và lỗi hiện trong hộp thoại, xong thì chuyển sang trang kết quả rồi mới toast. Bỏ mục "So khớp mới" khỏi menu ứng viên; `/new-match` chuyển hướng `/history?new=1` (mở hộp thoại). Trang lịch sử match dựng lại trên `ui` + `useInfiniteQuery`.
+  - Bỏ tab "Nhập URL": tab này không đọc trang thật mà tự sinh một JD mẫu giả từ tên miền.
+- File chính: `components/Match/{WhatIfSimulator,ScoreHistoryCard,AiExplanationCard,NewMatchDialog}.tsx`, `pages/{MatchHistoryPage,MatchResultPage,MyResumePage,ExploreJobsPage}.tsx`, `routes/AppRoutes.tsx`, `layouts/navigation.ts`.
+- Kiểm tra: `npm run build` + lint sạch (cảnh báo còn lại thuộc trang cũ). Chưa xem giao diện bằng mắt.
+- Còn lại / lưu ý: chuỗi i18n `newMatch.*` (URL, modalStep…) và `nav.newMatch` không còn dùng, để U8 dọn.
 
 ### 2026-11-18: U6b + U6d (modal CV, kết quả match phần 1)
 
