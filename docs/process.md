@@ -39,6 +39,12 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild` (tách từ `main`) đã push, **chưa merge vào `main`** (cần bạn đồng ý). Đã xong U1, U2a, U2b, U3, U4, U5, logo G, U6a, U6c. Commit mới nhất: `7b0af86`.
+  - Còn lại theo thứ tự bảng nhóm: U6b, U6d, U6e (cần U6d), U6f (đủ điều kiện), U6g, U6h, U6i (cần U6h), U6j (cần U6i), U6k, rồi U8.
+  - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
+  - Chưa đổi giao diện: `JdApplicantsModal` (U6g), phần điểm/breakdown/skill trong Fit Report (`ScoreCircle`, `ScoreBreakdownBars`, `SkillsComparisonColumns`, U6d), `ParsedResumeModal` + `ResumePdfPreviewModal` (U6b). Chuỗi i18n cũ không dùng nữa để U8 dọn.
+  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng.
+  - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - **Git (2026-11-17):** `main` có mọi thứ đến G92. Nhánh `feat/metrics-async-jd` (G46, G31, G32) đã merge vào `main`.
 - **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
