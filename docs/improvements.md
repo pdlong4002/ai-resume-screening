@@ -122,6 +122,9 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Mọi người tải ảnh đại diện (JPG/PNG/WebP, tối đa 2MB, kiểm tra đúng định dạng ảnh), đổi hoặc xóa trong Cài đặt; ảnh hiện ở thanh trên.
   - Ứng viên có công tắc "Cho nhà tuyển dụng xem ảnh", **mặc định tắt** (bạn chọn). Recruiter chỉ thấy ảnh khi ứng viên bật và có quan hệ thật (ứng tuyển vào JD của mình / CV trong phiên không ẩn danh của mình). Phiên lọc hồ sơ bật ẩn danh (N11) thì luôn ẩn ảnh.
   - Chia: (a) backend: migration mới, API tải/xem/xóa ảnh, kiểm tra quyền xem, thêm URL ảnh vào DTO; (b) frontend: Cài đặt + hiện ảnh ở thanh trên, danh sách ứng viên của JD, bảng xếp hạng, ngăn kéo ứng viên, Kho ứng viên.
+- [x] **N15 🟡 ⏱~45p Thống kê cho cả phiên lọc hồ sơ** (bạn chọn 2026-11-18)
+  - Vấn đề: 4 ô số liệu (điểm TB, cao nhất) và thẻ Thống kê của trang chi tiết phiên chỉ tính trên 15 ứng viên của trang đang xem.
+  - Cách làm: `GET /api/screenings/{id}/stats` tính trên cả phiên (match mới nhất của mỗi CV, bỏ CV chưa có điểm): điểm TB/cao/thấp, 5 khoảng điểm, TB từng thành phần (chỉ tính CV có thành phần đó), số quyết định. Không có tên/email nên dùng được cả khi ẩn danh.
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -288,6 +291,8 @@ Cách dùng:
 | [x] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
+| [x] | G98 | **N14c** ảnh chủ CV ở Kho ứng viên (và hộp thêm từ Kho trong phiên) | 15 | G95 |
+| [x] | G99 | **N15** API thống kê cả phiên lọc + 4 ô số liệu và thẻ Thống kê dùng số cả phiên | 45 | |
 | [x] | G97 | **F22** thêm ứng viên từ Kho vào phiên: nhận CV đã ứng tuyển, báo đúng số CV được thêm | 20 | |
 | [x] | G94 | **F21** Kho ứng viên: ẩn nút xóa trên CV ứng viên đã ứng tuyển (không thuộc recruiter) | 15 | |
 | [ ] | G95 | **N14a** ảnh đại diện: migration, API tải/xem/xóa, quyền xem, URL ảnh trong DTO | 45 | |

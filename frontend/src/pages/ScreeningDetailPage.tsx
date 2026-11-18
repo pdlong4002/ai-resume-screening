@@ -20,6 +20,7 @@ import type {
   ScreeningDecision,
   ResumeResponse,
   TaskResponse,
+  ScreeningStatsResponse,
 } from '../types';
 import { Badge, Button, Card, cn, IconButton, PageHeader, Toggle } from '../ui';
 import { ParsedResumeModal } from '../components/Resume';
@@ -51,6 +52,7 @@ export const ScreeningDetailPage: React.FC = () => {
   const [loadingItems, setLoadingItems] = useState(true);
   const [isTogglingBlind, setIsTogglingBlind] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [stats, setStats] = useState<ScreeningStatsResponse | null>(null);
 
   // Pagination & filter state
   const [page, setPage] = useState(1);
@@ -89,8 +91,13 @@ export const ScreeningDetailPage: React.FC = () => {
   const fetchScreeningInfo = useCallback(async () => {
     if (!screeningId) return;
     try {
-      const data = await screeningService.getScreeningById(screeningId);
+      const [data, statsData] = await Promise.all([
+        screeningService.getScreeningById(screeningId),
+        // N15: thống kê cả phiên; lỗi thống kê không làm hỏng trang
+        screeningService.getScreeningStats(screeningId).catch(() => null),
+      ]);
       setScreening(data);
+      setStats(statsData);
     } catch {
       toast.error(t.screeningDetailPage.loadFailed);
     } finally {
@@ -205,21 +212,6 @@ export const ScreeningDetailPage: React.FC = () => {
   }, [items, searchQuery]);
 
 
-
-  // Aggregate score stats
-  const scoreStats = useMemo(() => {
-    const scores = items
-      .map((i) => i.score)
-      .filter((s): s is number => s !== undefined && s !== null);
-
-    if (scores.length === 0) return { avg: 0, max: 0, min: 0 };
-    const sum = scores.reduce((a, b) => a + b, 0);
-    return {
-      avg: Math.round(sum / scores.length),
-      max: Math.max(...scores),
-      min: Math.min(...scores),
-    };
-  }, [items]);
 
   // N11: bật/tắt sàng lọc ẩn danh. Backend che thông tin, nên tải lại kết quả sau khi đổi.
   const handleToggleBlindMode = async () => {
@@ -525,12 +517,7 @@ export const ScreeningDetailPage: React.FC = () => {
       )}
 
       {/* KPI Overview & Screenly Analytics Area Chart (matching template image) */}
-      <ScreeningKpiSection
-        screening={screening}
-        items={items}
-        totalElements={totalElements}
-        scoreStats={scoreStats}
-      />
+      <ScreeningKpiSection screening={screening} stats={stats} totalElements={totalElements} />
 
       {/* Candidate Ranking & Filter Bar */}
       <CandidateRankingTable

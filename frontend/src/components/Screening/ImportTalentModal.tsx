@@ -4,7 +4,7 @@ import { CheckCircle2, Clock, GraduationCap, Search, Sparkles, Users } from 'luc
 import { toast } from 'sonner';
 import { resumeService, screeningService } from '../../services';
 import { useLanguageStore } from '../../store';
-import { formatYearsExperience } from '../../utils';
+import { avatarSrc, formatYearsExperience } from '../../utils';
 import { Avatar, Badge, Button, cn, EmptyState, Input, Modal, Skeleton, Tabs } from '../../ui';
 
 interface ImportTalentModalProps {
@@ -212,7 +212,7 @@ export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({ isOpen, on
                       disabled={added || submitting}
                       onChange={() => toggle(c.id)}
                     />
-                    <Avatar name={p?.fullName} />
+                    <Avatar name={p?.fullName} src={avatarSrc(c.ownerAvatarUrl)} />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-bold text-ink">{name}</span>

@@ -1,14 +1,14 @@
 import React from 'react';
-import type { ScreeningItemResponse, ScreeningResponse } from '../../../types';
+import type { ScreeningResponse, ScreeningStatsResponse } from '../../../types';
 import { ScreeningAnalyticsCard } from '../../Analytics';
 import { useLanguageStore } from '../../../store';
 import { Card, Skeleton } from '../../../ui';
 
 export interface ScreeningKpiSectionProps {
   screening: ScreeningResponse | null;
-  items: ScreeningItemResponse[];
+  /** N15: thống kê cả phiên (null khi đang tải hoặc lỗi) */
+  stats: ScreeningStatsResponse | null;
   totalElements: number;
-  scoreStats: { avg: number; max: number; min: number };
 }
 
 function Kpi({ label, value, hint, loading }: { label: string; value: React.ReactNode; hint?: string; loading: boolean }) {
@@ -25,22 +25,23 @@ function Kpi({ label, value, hint, loading }: { label: string; value: React.Reac
   );
 }
 
-/** 4 ô số liệu và thẻ thống kê của phiên lọc hồ sơ (G47, U6i). */
-const ScreeningKpiSectionBase: React.FC<ScreeningKpiSectionProps> = ({ screening, items, totalElements, scoreStats }) => {
+/** 4 ô số liệu và thẻ thống kê của phiên lọc hồ sơ (G47, U6i), tính trên cả phiên (N15). */
+const ScreeningKpiSectionBase: React.FC<ScreeningKpiSectionProps> = ({ screening, stats, totalElements }) => {
   const { t } = useLanguageStore();
   const loading = screening === null;
-  const hasScores = items.some((i) => i.score != null);
-  const pageHint = t.screeningAnalytics.scope.replace('{n}', String(items.length));
+  const scoredHint = stats
+    ? t.screeningAnalytics.scope.replace('{scored}', String(stats.scoredCount)).replace('{total}', String(stats.totalItems))
+    : undefined;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi label={t.screening.totalApplicants} value={screening?.totalResumes || totalElements} loading={loading} />
         <Kpi label={t.screening.shortlisted} value={screening?.shortlistedCount || 0} loading={loading} />
-        <Kpi label={t.screening.avgMatchScore} value={hasScores ? scoreStats.avg : '–'} hint={pageHint} loading={loading} />
-        <Kpi label={t.screening.topScore} value={hasScores ? scoreStats.max : '–'} hint={pageHint} loading={loading} />
+        <Kpi label={t.screening.avgMatchScore} value={stats?.avgScore ?? '–'} hint={scoredHint} loading={loading} />
+        <Kpi label={t.screening.topScore} value={stats?.maxScore ?? '–'} hint={scoredHint} loading={loading} />
       </div>
-      <ScreeningAnalyticsCard items={items} scoreStats={scoreStats} />
+      <ScreeningAnalyticsCard stats={stats} />
     </div>
   );
 };

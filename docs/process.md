@@ -24,6 +24,11 @@ Chọn ngày 2026-11-18 (bạn yêu cầu): sửa lỗi xóa trước, rồi ả
 - [x] **G95** N14a ảnh đại diện: backend
 - [x] **G96** N14b ảnh đại diện: frontend
 
+Chọn ngày 2026-11-18 (làm thẳng trên `main`):
+
+- [x] **G98** N14c ảnh chủ CV ở Kho ứng viên
+- [x] **G99** N15 thống kê cho cả phiên lọc hồ sơ
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -154,6 +159,14 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: G98 + G99 (ảnh ở Kho ứng viên, thống kê cả phiên lọc)
+
+- Thời gian: ước lượng ~60 phút / thực tế ~45 phút. Làm thẳng trên `main` (bạn chọn: không tách nhánh, ít commit, push khi bạn bảo).
+- G98 (N14c): `ResumeResponse.ownerAvatarUrl` trong Kho ứng viên (nạp chủ CV một lần mỗi trang); chỉ ứng viên đã bật cho xem mới có ảnh, CV recruiter tự tải lên không có. Ảnh hiện trên thẻ Kho ứng viên và trong hộp "Thêm từ Kho ứng viên". Test thêm trong `TalentPoolQueryTest`.
+- G99 (N15): `GET /api/screenings/{id}/stats` (`ScreeningStatsResponse`): tổng, số đã có điểm, TB/cao/thấp, 5 khoảng điểm, TB từng thành phần, số quyết định; dùng match mới nhất của mỗi CV như bảng xếp hạng. Trang chi tiết phiên tải thống kê cùng thông tin phiên (lỗi thống kê không làm hỏng trang); 4 ô số liệu và thẻ Thống kê dùng số cả phiên, ghi "Cả phiên: x/y ứng viên đã có điểm". Test thêm trong `ScreeningResultsQueryTest`.
+- Phát hiện khi viết test: H2 trả cột `JSON` (map vào `String`) dưới dạng chuỗi JSON có nháy bao ngoài; thống kê gỡ lớp nháy đó trước khi đọc breakdown (MySQL không bị). Bảng xếp hạng đọc breakdown kiểu cũ nên trong test H2 không thấy breakdown, chạy MySQL vẫn đúng.
+- Kiểm tra: `./mvnw test` toàn bộ qua; `npm run build` + lint (2 cảnh báo cũ).
 
 ### 2026-11-18: N14 sửa Cài đặt: ảnh chỉ lưu khi bấm "Lưu thay đổi" (bạn yêu cầu)
 

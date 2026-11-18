@@ -102,3 +102,21 @@ export interface ScreeningFilterParams {
   minScore?: number;
   maxScore?: number;
 }
+
+/** N15: thống kê cho cả phiên lọc (không phụ thuộc trang đang xem). */
+export interface ScreeningStatsResponse {
+  totalItems: number;
+  scoredCount: number;
+  avgScore: number | null;
+  maxScore: number | null;
+  minScore: number | null;
+  /** <50, 50-69, 70-79, 80-89, 90+ theo thứ tự */
+  scoreBrackets: { label: string; count: number }[];
+  avgSkill: number | null;
+  avgSemantic: number | null;
+  avgExperience: number | null;
+  avgEducation: number | null;
+  shortlisted: number;
+  rejected: number;
+  pending: number;
+}

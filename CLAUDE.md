@@ -29,7 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   1. Tick it in `docs/improvements.md`.
   2. In `process.md`, tick it and move it from "Hàng đợi"/"Đang làm" to "Đã xong".
   3. Add a newest-first entry to the "Nhật ký" section of `process.md`, using the template there.
-- **Git:** commit after each finished group on a feature branch, never directly on `main`. Use the existing message style: `feat : ...`, `fix : ...`. Don't push after every group. When a batch is substantial, remind the user and push or open a PR only after they agree. `gh` is not installed, so give the user a compare link for the PR.
+- **Git (user's choice, 2026-11-18):** work directly on `main`; do not create feature branches. Commit rarely: batch several finished groups/fixes into one commit (message style `feat : ...`, `fix : ...`, scoped `git add`). Push only when the user asks, or remind them once a big batch has piled up. `gh` is not installed, so give a compare link if a PR is ever needed.
 
 ## Docs (`docs/`, all in Vietnamese)
 

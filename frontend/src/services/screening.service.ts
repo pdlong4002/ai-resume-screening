@@ -4,6 +4,7 @@ import type {
   ApiResponse,
   PageResponse,
   ScreeningResponse,
+  ScreeningStatsResponse,
   ScreeningItemResponse,
   BatchUploadResponse,
   CreateScreeningRequest,
@@ -40,6 +41,12 @@ export const screeningService = {
    * Lấy chi tiết thông tin phiên sàng lọc theo ID
    * Endpoint: GET /api/screenings/{id}
    */
+  /** N15: thống kê cho cả phiên. Endpoint: GET /api/screenings/{id}/stats */
+  getScreeningStats: async (id: number | string): Promise<ScreeningStatsResponse> => {
+    const response = await apiClient.get<ApiResponse<ScreeningStatsResponse>>(`${API_ENDPOINTS.SCREENINGS.DETAIL(id)}/stats`);
+    return response.data.result;
+  },
+
   getScreeningById: async (id: number | string): Promise<ScreeningResponse> => {
     const response = await apiClient.get<ApiResponse<ScreeningResponse>>(
       API_ENDPOINTS.SCREENINGS.DETAIL(id)

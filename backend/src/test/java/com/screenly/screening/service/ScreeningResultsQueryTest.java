@@ -1,5 +1,6 @@
 package com.screenly.screening.service;
 
+import com.screenly.screening.dto.response.ScreeningStatsResponse;
 import com.screenly.auth.entity.User;
 import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
@@ -88,6 +89,26 @@ class ScreeningResultsQueryTest {
         clean();
     }
 
+    /** N15: thống kê cả phiên dùng match mới nhất của mỗi CV, bỏ CV chưa có điểm. */
+    @Test
+    void stats_coverWholeScreening_usingLatestMatchPerResume() {
+        ScreeningStatsResponse stats = screeningService.getScreeningStats(screening.getId());
+
+        assertThat(stats.getTotalItems()).isEqualTo(5);
+        assertThat(stats.getScoredCount()).isEqualTo(4);
+        assertThat(stats.getAvgScore()).isEqualTo(60);
+        assertThat(stats.getMaxScore()).isEqualTo(90);
+        assertThat(stats.getMinScore()).isEqualTo(30);
+        assertThat(stats.getScoreBrackets()).extracting(ScreeningStatsResponse.Bracket::getCount)
+                .containsExactly(1, 1, 1, 0, 1);
+        assertThat(stats.getAvgSkill()).isEqualTo(60);
+        assertThat(stats.getAvgExperience()).isEqualTo(100);
+        assertThat(stats.getAvgSemantic()).isNull();
+        assertThat(stats.getShortlisted()).isEqualTo(1);
+        assertThat(stats.getPending()).isEqualTo(4);
+        assertThat(stats.getRejected()).isZero();
+    }
+
     @Test
     void sortByScoreDesc_UsesNewestMatch_UnscoredLast_AndPages() {
         PageResponse<ScreeningItemResponse> page1 = results(1, 2, "score", "desc", null, null, null);
@@ -172,7 +193,9 @@ class ScreeningResultsQueryTest {
     private void saveMatch(Long resumeId, Long jdId, int score, String version) {
         matchResultRepository.save(MatchResult.builder()
                 .resumeId(resumeId).jdId(jdId).score(score)
-                .breakdown("{}").explanation("{}").formulaVersion(version).build());
+                // skill = điểm tổng, experience = 100, semantic không áp dụng (cho thống kê N15)
+                .breakdown("{\"scoreBreakdown\":{\"skill\":" + score + ",\"experience\":100}}")
+                .explanation("{}").formulaVersion(version).build());
     }
 
     private void clean() {

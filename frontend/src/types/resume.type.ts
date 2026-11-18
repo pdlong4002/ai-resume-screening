@@ -56,6 +56,8 @@ export interface ResumeResponse {
   rawText?: string;
   parsedData?: ResumeStructuredData;
   status: ResumeStatus;
+  /** N14c: ảnh chủ CV ở Kho ứng viên (chỉ khi ứng viên cho nhà tuyển dụng xem) */
+  ownerAvatarUrl?: string | null;
   createdAt: string;
   updatedAt?: string;
 }

@@ -1,5 +1,6 @@
 package com.screenly.screening.controller;
 
+import com.screenly.screening.dto.response.ScreeningStatsResponse;
 import com.screenly.common.dto.ApiResponse;
 import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.common.dto.PageResponse;
@@ -53,6 +54,12 @@ public class ScreeningController {
         log.info("REST request to get screenings: page={}, size={}", page, size);
         PageResponse<ScreeningResponse> response = screeningService.getMyScreenings(page, size);
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/{id}/stats")
+    @Operation(summary = "Thống kê cho cả phiên lọc hồ sơ (N15)")
+    public ResponseEntity<ApiResponse<ScreeningStatsResponse>> getScreeningStats(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(ApiResponse.success(screeningService.getScreeningStats(id)));
     }
 
     @GetMapping("/{id}")

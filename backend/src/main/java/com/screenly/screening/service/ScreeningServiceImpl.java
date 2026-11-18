@@ -1,5 +1,6 @@
 package com.screenly.screening.service;
 
+import com.screenly.screening.dto.response.ScreeningStatsResponse;
 import com.screenly.auth.service.AvatarUrls;
 import com.screenly.auth.repository.UserRepository;
 import com.screenly.audit.service.AuditLogService;
@@ -868,6 +869,94 @@ public class ScreeningServiceImpl implements ScreeningService {
      * Một cặp (CV, JD) có thể có nhiều MatchResult khi công thức đổi phiên bản (v1 -> v2, F17).
      * Luôn lấy kết quả mới nhất (id lớn hơn).
      */
+    /** Ngưỡng các khoảng điểm của thống kê (N15), cùng thang với giao diện. */
+    private static final int[][] SCORE_BRACKETS = {{0, 50}, {50, 70}, {70, 80}, {80, 90}, {90, 101}};
+    private static final String[] SCORE_BRACKET_LABELS = {"<50", "50-69", "70-79", "80-89", "90+"};
+
+    @Override
+    @Transactional(readOnly = true)
+    public ScreeningStatsResponse getScreeningStats(Long id) {
+        Screening screening = getScreeningAndCheckOwnership(id);
+        List<ScreeningItem> items = screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(screening.getId());
+        List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
+        // Kết quả match mới nhất của từng CV với JD của phiên (cùng quy tắc với bảng xếp hạng)
+        Map<Long, MatchResult> latest = resumeIds.isEmpty() ? Map.of()
+                : matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
+
+        List<Integer> scores = new ArrayList<>();
+        List<Integer> skill = new ArrayList<>();
+        List<Integer> semantic = new ArrayList<>();
+        List<Integer> experience = new ArrayList<>();
+        List<Integer> education = new ArrayList<>();
+        for (Long resumeId : resumeIds) {
+            MatchResult match = latest.get(resumeId);
+            if (match == null || match.getScore() == null) {
+                continue;
+            }
+            scores.add(match.getScore());
+            ScoreBreakdown breakdown = readBreakdown(match);
+            if (breakdown != null) {
+                addIfPresent(skill, breakdown.getSkill());
+                addIfPresent(semantic, breakdown.getSemantic());
+                addIfPresent(experience, breakdown.getExperience());
+                addIfPresent(education, breakdown.getEducation());
+            }
+        }
+
+        List<ScreeningStatsResponse.Bracket> brackets = new ArrayList<>();
+        for (int b = 0; b < SCORE_BRACKETS.length; b++) {
+            int lo = SCORE_BRACKETS[b][0];
+            int hi = SCORE_BRACKETS[b][1];
+            int count = (int) scores.stream().filter(sc -> sc >= lo && sc < hi).count();
+            brackets.add(new ScreeningStatsResponse.Bracket(SCORE_BRACKET_LABELS[b], count));
+        }
+
+        return ScreeningStatsResponse.builder()
+                .totalItems(items.size())
+                .scoredCount(scores.size())
+                .avgScore(average(scores))
+                .maxScore(scores.stream().max(Integer::compare).orElse(null))
+                .minScore(scores.stream().min(Integer::compare).orElse(null))
+                .scoreBrackets(brackets)
+                .avgSkill(average(skill))
+                .avgSemantic(average(semantic))
+                .avgExperience(average(experience))
+                .avgEducation(average(education))
+                .shortlisted((int) items.stream().filter(i -> i.getDecision() == ScreeningDecision.SHORTLISTED).count())
+                .rejected((int) items.stream().filter(i -> i.getDecision() == ScreeningDecision.REJECTED).count())
+                .pending((int) items.stream().filter(i -> i.getDecision() == null || i.getDecision() == ScreeningDecision.PENDING).count())
+                .build();
+    }
+
+    private ScoreBreakdown readBreakdown(MatchResult match) {
+        if (!StringUtils.hasText(match.getBreakdown())) {
+            return null;
+        }
+        try {
+            String json = match.getBreakdown().trim();
+            // Cột kiểu JSON map vào String: một số DB (H2 trong test) trả về chuỗi JSON có nháy bao ngoài
+            if (json.startsWith("\"")) {
+                json = objectMapper.readValue(json, String.class);
+            }
+            MatchBreakdownDto dto = objectMapper.readValue(json, MatchBreakdownDto.class);
+            return dto != null ? dto.getScoreBreakdown() : null;
+        } catch (Exception e) {
+            log.warn("Failed to parse breakdown of match id={}", match.getId());
+            return null;
+        }
+    }
+
+    private static void addIfPresent(List<Integer> values, Integer value) {
+        if (value != null) {
+            values.add(value);
+        }
+    }
+
+    private static Integer average(List<Integer> values) {
+        return values.isEmpty() ? null : (int) Math.round(values.stream().mapToInt(Integer::intValue).average().orElse(0));
+    }
+
     private static MatchResult newerMatch(MatchResult a, MatchResult b) {
         return a.getId() >= b.getId() ? a : b;
     }

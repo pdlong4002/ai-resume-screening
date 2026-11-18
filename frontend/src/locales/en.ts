@@ -753,7 +753,7 @@ export const en = {
   },
   screeningAnalytics: {
     title: 'Statistics',
-    scope: 'Based on the {n} candidates shown on this page.',
+    scope: 'Whole screening: {scored} of {total} candidates scored.',
     viewBrackets: 'Score ranges',
     viewComponents: 'Score components',
     viewDecisions: 'Decisions',

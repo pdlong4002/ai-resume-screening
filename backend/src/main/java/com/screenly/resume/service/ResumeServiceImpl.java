@@ -1,5 +1,8 @@
 package com.screenly.resume.service;
 
+import java.util.function.Function;
+import com.screenly.auth.service.AvatarUrls;
+import com.screenly.auth.repository.UserRepository;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -70,6 +73,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final JobDescriptionService jobDescriptionService;
     private final AuditLogService auditLogService;
     private final BlindScreeningGuard blindScreeningGuard;
+    private final UserRepository userRepository;
 
     @Override
     public ResumeUploadResponse uploadResume(MultipartFile file, Long previousResumeId) {
@@ -307,7 +311,7 @@ public class ResumeServiceImpl implements ResumeService {
                     .size(safeSize)
                     .totalElements(result.getTotalElements())
                     .totalPages(result.getTotalPages())
-                    .items(result.getContent().stream().map(this::toResumeResponse).toList())
+                    .items(toTalentPoolResponses(result.getContent()))
                     .build();
         }
 
@@ -336,8 +340,26 @@ public class ResumeServiceImpl implements ResumeService {
                 .size(safeSize)
                 .totalElements(ranked.size())
                 .totalPages((int) Math.ceil((double) ranked.size() / safeSize))
-                .items(ranked.subList(from, to).stream().map(this::toResumeResponse).toList())
+                .items(toTalentPoolResponses(ranked.subList(from, to)))
                 .build();
+    }
+
+    /**
+     * N14c: DTO của Kho ứng viên kèm ảnh chủ CV. Chỉ ứng viên đã bật "cho nhà tuyển dụng xem ảnh" mới có URL;
+     * CV recruiter tự tải lên không có ảnh (người trong CV không phải chủ tài khoản).
+     */
+    private List<ResumeResponse> toTalentPoolResponses(List<Resume> resumes) {
+        Set<Long> ownerIds = resumes.stream().map(Resume::getOwnerId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, User> owners = ownerIds.isEmpty() ? Map.of() : userRepository.findAllById(ownerIds).stream()
+                .collect(Collectors.toMap(User::getId, Function.identity()));
+        return resumes.stream().map(r -> {
+            ResumeResponse response = toResumeResponse(r);
+            User owner = owners.get(r.getOwnerId());
+            if (owner != null && owner.getRole() == Role.CANDIDATE) {
+                response.setOwnerAvatarUrl(AvatarUrls.forRecruiter(owner, false));
+            }
+            return response;
+        }).toList();
     }
 
     /** IN () rỗng không hợp lệ trong SQL: dùng một id không tồn tại khi không lọc theo id. */

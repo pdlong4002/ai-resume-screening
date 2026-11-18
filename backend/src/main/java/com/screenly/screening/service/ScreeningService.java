@@ -6,6 +6,7 @@ import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchUploadResponse;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
 import com.screenly.screening.dto.response.ScreeningResponse;
+import com.screenly.screening.dto.response.ScreeningStatsResponse;
 import com.screenly.screening.enums.ScreeningDecision;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -22,6 +23,9 @@ public interface ScreeningService {
      * Lấy thông tin chi tiết của một phiên screening.
      */
     ScreeningResponse getScreeningById(Long id);
+
+    /** N15: thống kê cho cả phiên (điểm TB/cao/thấp, khoảng điểm, thành phần, quyết định). */
+    ScreeningStatsResponse getScreeningStats(Long id);
 
     /**
      * Lấy danh sách toàn bộ các phiên screening của nhà tuyển dụng đang đăng nhập.

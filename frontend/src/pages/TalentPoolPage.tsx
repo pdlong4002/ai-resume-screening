@@ -8,7 +8,7 @@ import type { ResumeResponse } from '../types';
 import { LoadMoreButton } from '../common';
 import { BulkResumeUploadModal, ParsedResumeModal } from '../components/Resume';
 import { useAuthStore, useLanguageStore } from '../store';
-import { formatYearsExperience } from '../utils';
+import { avatarSrc, formatYearsExperience } from '../utils';
 import {
   Avatar,
   Badge,
@@ -421,7 +421,7 @@ export const TalentPoolPage: React.FC = () => {
                 <Card className={cn('flex h-full flex-col gap-4 p-5 transition-colors', selected ? 'border-brand-600 bg-brand-50' : 'hover:border-brand-300')}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <Avatar name={p?.fullName} />
+                      <Avatar name={p?.fullName} src={avatarSrc(c.ownerAvatarUrl)} />
                       <div className="min-w-0">
                         <h2 className="flex flex-wrap items-center gap-2 text-base font-bold text-ink">
                           <span className="truncate">{name}</span>

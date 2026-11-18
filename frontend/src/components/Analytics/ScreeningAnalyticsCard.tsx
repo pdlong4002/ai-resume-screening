@@ -1,20 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { BarChart3 } from 'lucide-react';
-import type { ScreeningItemResponse } from '../../types';
+import type { ScreeningStatsResponse } from '../../types';
 import { useLanguageStore } from '../../store';
 import { Card, CardBody, CardHeader, TabPanel, Tabs } from '../../ui';
 
 export interface ScreeningAnalyticsCardProps {
-  items: ScreeningItemResponse[];
-  scoreStats: { avg: number; max: number; min: number };
-  shortlistedCount?: number;
-  totalApplicants?: number;
-  onViewMore?: () => void;
+  /** N15: thống kê cả phiên; null khi đang tải / lỗi */
+  stats: ScreeningStatsResponse | null;
 }
 
 type View = 'brackets' | 'components' | 'decisions';
-type Point = { label: string; value: number; hint?: string };
+type Point = { label: string; value: number };
 
 /** Màu từ token (index.css @theme); recharts nhận màu qua thuộc tính nên dùng biến CSS. Một chuỗi số liệu → một màu. */
 const CHART = {
@@ -26,50 +23,33 @@ const CHART = {
 };
 
 /**
- * Thống kê phiên lọc hồ sơ (U6i): phân bố điểm, điểm trung bình theo thành phần, quyết định.
- * Dữ liệu là các ứng viên đang hiển thị (trang hiện tại), ghi rõ ngay dưới tiêu đề.
+ * Thống kê phiên lọc hồ sơ (U6i, N15): phân bố điểm, điểm trung bình theo thành phần, quyết định,
+ * tính trên cả phiên (API thống kê), không chỉ trang đang xem.
  * Dạng cột vì các nhóm là rời rạc; có bảng ẩn cho trình đọc màn hình.
  */
-export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({ items = [] }) => {
+export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({ stats }) => {
   const { t } = useLanguageStore();
   const [view, setView] = useState<View>('brackets');
-  const scored = useMemo(() => items.filter((i) => i.score != null), [items]);
 
   const data = useMemo<Point[]>(() => {
+    if (!stats) return [];
     if (view === 'brackets') {
-      const ranges: [string, number, number][] = [
-        ['<50', 0, 50],
-        ['50–69', 50, 70],
-        ['70–79', 70, 80],
-        ['80–89', 80, 90],
-        ['90+', 90, 101],
-      ];
-      return ranges.map(([label, min, max]) => ({
-        label,
-        value: scored.filter((i) => (i.score as number) >= min && (i.score as number) < max).length,
-      }));
+      return stats.scoreBrackets.map((b) => ({ label: b.label.replace('-', '–'), value: b.count }));
     }
     if (view === 'components') {
-      // Trung bình chỉ tính trên các CV có thành phần đó; null = "không áp dụng", không tính như 0 điểm
-      const avg = (key: 'skill' | 'semantic' | 'experience' | 'education') => {
-        const values = items
-          .map((i) => i.breakdown?.scoreBreakdown?.[key])
-          .filter((v): v is number => v != null);
-        return values.length ? Math.round(values.reduce((a, v) => a + v, 0) / values.length) : 0;
-      };
       return [
-        { label: t.scoreBreakdown.technicalSkills, value: avg('skill') },
-        { label: t.scoreBreakdown.semanticRelevance, value: avg('semantic') },
-        { label: t.scoreBreakdown.experienceHistory, value: avg('experience') },
-        { label: t.scoreBreakdown.educationLevel, value: avg('education') },
+        { label: t.scoreBreakdown.technicalSkills, value: stats.avgSkill ?? 0 },
+        { label: t.scoreBreakdown.semanticRelevance, value: stats.avgSemantic ?? 0 },
+        { label: t.scoreBreakdown.experienceHistory, value: stats.avgExperience ?? 0 },
+        { label: t.scoreBreakdown.educationLevel, value: stats.avgEducation ?? 0 },
       ];
     }
     return [
-      { label: t.screening.shortlisted, value: items.filter((i) => i.decision === 'SHORTLISTED').length },
-      { label: t.screening.pendingReview, value: items.filter((i) => !i.decision || i.decision === 'PENDING').length },
-      { label: t.screening.rejected, value: items.filter((i) => i.decision === 'REJECTED').length },
+      { label: t.screening.shortlisted, value: stats.shortlisted },
+      { label: t.screening.pendingReview, value: stats.pending },
+      { label: t.screening.rejected, value: stats.rejected },
     ];
-  }, [view, items, scored, t]);
+  }, [view, stats, t]);
 
   const valueLabel = view === 'components' ? t.screeningAnalytics.avgScore : t.screeningAnalytics.candidates;
   const views: { id: View; label: string }[] = [
@@ -88,12 +68,12 @@ export const ScreeningAnalyticsCard: React.FC<ScreeningAnalyticsCardProps> = ({ 
             {t.screeningAnalytics.title}
           </span>
         }
-        description={t.screeningAnalytics.scope.replace('{n}', String(items.length))}
+        description={stats ? t.screeningAnalytics.scope.replace('{scored}', String(stats.scoredCount)).replace('{total}', String(stats.totalItems)) : undefined}
         actions={<Tabs items={views} value={view} onChange={setView} ariaLabel={t.screeningAnalytics.title} idPrefix="screening-analytics" />}
       />
       <CardBody>
         <TabPanel tab={view} idPrefix="screening-analytics">
-          {items.length === 0 ? (
+          {!stats || stats.totalItems === 0 ? (
             <p className="flex h-56 items-center justify-center text-sm text-muted">{t.analytics.noData}</p>
           ) : (
             <>

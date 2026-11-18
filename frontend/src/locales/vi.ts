@@ -755,7 +755,7 @@ export const vi: Translations = {
   },
   screeningAnalytics: {
     title: 'Thống kê',
-    scope: 'Tính trên {n} ứng viên đang hiện ở trang này.',
+    scope: 'Cả phiên: {scored}/{total} ứng viên đã có điểm.',
     viewBrackets: 'Khoảng điểm',
     viewComponents: 'Thành phần điểm',
     viewDecisions: 'Quyết định',

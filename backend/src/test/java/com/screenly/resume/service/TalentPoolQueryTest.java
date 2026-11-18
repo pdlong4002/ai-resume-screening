@@ -93,6 +93,25 @@ class TalentPoolQueryTest {
         clean();
     }
 
+    /** N14c: ảnh chủ CV chỉ có với CV của ứng viên đã bật cho nhà tuyển dụng xem; CV recruiter tự tải không có. */
+    @Test
+    void ownerAvatar_onlyForCandidatesWhoOptIn() {
+        User candidate = userRepository.findById(applied.getOwnerId()).orElseThrow();
+        candidate.setAvatarKey("00000000-0000-0000-0000-000000000000.png");
+        userRepository.save(candidate);
+        assertThat(avatarOf("applied.pdf")).isNull();
+
+        candidate.setAvatarVisibleToRecruiters(true);
+        userRepository.save(candidate);
+        assertThat(avatarOf("applied.pdf")).startsWith("/api/users/" + candidate.getId() + "/avatar");
+        assertThat(avatarOf("own_java.pdf")).isNull();
+    }
+
+    private String avatarOf(String filename) {
+        return resumeService.searchTalentPool(null, null, null, 1, 20).getItems().stream()
+                .filter(r -> r.getOriginalFilename().equals(filename)).findFirst().orElseThrow().getOwnerAvatarUrl();
+    }
+
     @Test
     void recruiterSeesOwnAndAppliedResumes_NotOthers() {
         PageResponse<ResumeResponse> page = resumeService.searchTalentPool(null, null, null, 1, 20);
