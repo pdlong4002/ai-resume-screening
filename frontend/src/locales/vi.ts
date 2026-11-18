@@ -498,6 +498,19 @@ export const vi: Translations = {
     signInLink: 'Đăng nhập ngay',
     registerSuccess: 'Tạo tài khoản thành công',
     registerFailed: 'Đăng ký thất bại',
+    // U4: trang đăng nhập / đăng ký mới
+    brandHeadline: 'Sàng lọc CV bằng AI, điểm số minh bạch.',
+    brandSubline: 'Ứng viên biết mình hợp việc tới đâu. Nhà tuyển dụng xếp hạng hàng chục CV trong vài phút.',
+    brandScoreTitle: 'Điểm do code tính, không do AI đoán',
+    brandScoreDesc: 'Skill, kinh nghiệm, học vấn và độ tương đồng ngữ nghĩa.',
+    brandEvidenceTitle: 'Bằng chứng cho từng skill',
+    brandEvidenceDesc: 'Trích nguyên văn từ CV.',
+    brandBlindTitle: 'Sàng lọc ẩn danh',
+    brandBlindDesc: 'Che tên, email, trường học khi xếp hạng.',
+    signInHeading: 'Đăng nhập',
+    signInLead: 'Chào mừng quay lại. Nhập email và mật khẩu của bạn.',
+    registerLead: 'Chọn vai trò rồi điền vài thông tin cơ bản.',
+    devQuickLogin: 'Chỉ ở môi trường dev · đăng nhập nhanh',
   },
 
   jobsPage: {

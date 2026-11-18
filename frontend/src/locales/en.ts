@@ -496,6 +496,19 @@ export const en = {
     signInLink: 'Sign in',
     registerSuccess: 'Account registered successfully',
     registerFailed: 'Registration failed',
+    // U4: new sign-in / sign-up pages
+    brandHeadline: 'AI resume screening with scores you can explain.',
+    brandSubline: 'Candidates see how well they fit a job. Recruiters rank dozens of CVs in minutes.',
+    brandScoreTitle: 'Scores come from code, not AI guesses',
+    brandScoreDesc: 'Skills, experience, education and semantic similarity.',
+    brandEvidenceTitle: 'Evidence for every skill',
+    brandEvidenceDesc: 'Quoted word for word from the CV.',
+    brandBlindTitle: 'Blind screening',
+    brandBlindDesc: 'Hide names, emails and schools while ranking.',
+    signInHeading: 'Sign in',
+    signInLead: 'Welcome back. Enter your email and password.',
+    registerLead: 'Pick your role, then fill in a few basics.',
+    devQuickLogin: 'Dev environment only · quick sign-in',
   },
 
   jobsPage: {

@@ -8,6 +8,7 @@ export * from './Button';
 export * from './IconButton';
 export * from './Field';
 export * from './Input';
+export * from './PasswordInput';
 export * from './Textarea';
 export * from './Select';
 export * from './Toggle';

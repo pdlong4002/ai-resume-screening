@@ -3,34 +3,12 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, Settings } from 'lucide-react';
 import { useAuthStore, useLanguageStore } from '../store';
 import { Avatar, cn, IconButton } from '../ui';
+import { LanguageToggle } from './LanguageToggle';
 
 export type TopbarProps = {
   onOpenMobileNav: () => void;
   onLogout: () => void;
 };
-
-/** Chuyển ngôn ngữ dạng nút phân đoạn VI / EN. */
-function LanguageToggle() {
-  const { lang, setLang, t } = useLanguageStore();
-  return (
-    <div role="group" aria-label={t.ui.language} className="inline-flex rounded-control border border-line bg-surface p-0.5">
-      {(['vi', 'en'] as const).map((code) => (
-        <button
-          key={code}
-          type="button"
-          aria-pressed={lang === code}
-          onClick={() => setLang(code)}
-          className={cn(
-            'h-8 cursor-pointer rounded-chip px-2.5 text-xs font-bold uppercase transition-colors',
-            lang === code ? 'bg-brand-200 text-brand-900' : 'text-ink-soft hover:bg-brand-50',
-          )}
-        >
-          {code}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** Menu tài khoản: bấm ra ngoài hoặc Esc thì đóng, focus quay về nút. */
 function AccountMenu({ onLogout }: { onLogout: () => void }) {

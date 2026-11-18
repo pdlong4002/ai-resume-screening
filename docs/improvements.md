@@ -159,7 +159,7 @@ Hướng đã duyệt (mockup: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - [x] **U1 🔴 ⏱~30p Design tokens:** thang matcha 50–900 (`#1d522e` là màu chính, `#c8eac2` là 200), màu nền/chữ/viền, thang chữ (nhỏ nhất 12px), 3 mức bo góc, nền app phẳng; bật lại focus bàn phím (`outline: none !important` đang tắt toàn cục).
 - [x] **U2 🔴 ⏱~90p Bộ component dùng chung** (`src/ui/`): (a) Button, IconButton, Input, Textarea, Select, Field, Toggle; (b) Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar.
 - [x] **U3 🔴 ⏱~45p Khung app:** sidebar dùng chung (icon cho mọi mục, thu gọn được), thanh trên (ngôn ngữ, menu tài khoản), bản mobile (sidebar thành ngăn kéo); bỏ khung kính.
-- [ ] **U4 🟡 ⏱~45p Đăng nhập / Đăng ký** chia đôi màn hình; nút đăng nhập demo chỉ ở dev.
+- [x] **U4 🟡 ⏱~45p Đăng nhập / Đăng ký** chia đôi màn hình; nút đăng nhập demo chỉ ở dev.
 - [ ] **U5 🟡 ⏱~40p Cài đặt** có menu con; bỏ công tắc thông báo giả.
 - [ ] **U6 🟡 ⏱~540p Từng trang** (chia a–k trong bảng nhóm).
 - [ ] **U7 🟡 Menu và luồng mới:** ứng viên: CV của tôi · Việc làm · Kết quả match ("So khớp mới" thành nút trên CV/JD); recruiter: Tin tuyển dụng · Lọc hồ sơ · Kho ứng viên · Khám phá việc làm (giữ). Làm trong U3 (menu) và U6f (gộp luồng).
@@ -329,7 +329,7 @@ Cách dùng:
 | [x] | U2a | **U2a** Button, IconButton, Input, Textarea, Select, Field, Toggle | 45 | U1 |
 | [x] | U2b | **U2b** Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar | 45 | U1 |
 | [x] | U3 | **U3** khung app: sidebar dùng chung + icon, thanh trên, mobile, menu U7 | 45 | U2a, U2b |
-| [ ] | U4 | **U4** Đăng nhập + Đăng ký | 45 | U2a |
+| [x] | U4 | **U4** Đăng nhập + Đăng ký | 45 | U2a |
 | [ ] | U5 | **U5** Cài đặt | 40 | U3 |
 | [ ] | U6a | **U6a** CV của tôi + modal upload | 45 | U3 |
 | [ ] | U6b | **U6b** modal CV đã phân tích + xem trước PDF | 45 | U2b |
