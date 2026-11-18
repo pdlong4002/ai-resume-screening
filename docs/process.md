@@ -47,9 +47,13 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6k** Kho ứng viên
 - [x] **U8** dọn style cũ, rà i18n + mobile
 
+Nhánh `fix/actuator-lock` (tách từ `main`), chọn ngày 2026-11-18:
+
+- [x] **G93** F20 khóa `/actuator/**`
+
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. **UI rebuild xong (U1–U8).** U1–U6k đã merge vào `main` và push (mới nhất `6a2ddbe`). U8 đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. **UI rebuild xong (U1–U8), đã merge hết vào `main`** (`4e3d9fe`). G93 làm trên nhánh `fix/actuator-lock` (push, chưa merge). Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
   - Không còn nhóm U nào. Việc tiếp theo chọn từ backlog (gợi ý cuối mục này).
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
   - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Lọc hồ sơ (danh sách, tạo phiên, chi tiết phiên) và Kho ứng viên cũng xong: toàn bộ trang đã dùng `src/ui`. U8 đã xóa 193 khóa i18n không dùng và các file `common/` cũ; lint toàn frontend còn 2 cảnh báo (effect tải dữ liệu của `ScreeningDetailPage`).
@@ -76,7 +80,6 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
   - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
-    - G93 (F20 khóa `/actuator/**`, nên làm trước khi deploy)
     - G13 + G14 (A5 chia CV/JD theo section trước khi embed)
     - G41–G43 (admin quản lý skill), G45 (Gemini đọc PDF scan)
 
@@ -113,6 +116,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6h** (danh sách + tạo phiên lọc hồ sơ), 2026-11-18
 - [x] **U6i, U6j, U6k** (chi tiết phiên lọc hồ sơ, Kho ứng viên), 2026-11-18
 - [x] **U8** (dọn dẹp: style cũ, i18n, mobile), 2026-11-18
+- [x] **G93** (F20 khóa actuator), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -130,6 +134,14 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge U8 vào main, G93 (F20 khóa actuator)
+
+- Thời gian: ước lượng ~20 phút / thực tế ~15 phút.
+- Git: `feat/ui-rebuild` (U8 + biểu đồ cột) merge `--no-ff` vào `main` (`4e3d9fe`) và push. Thử đổi thẻ thống kê sang biểu đồ đường rồi trả lại biểu đồ cột theo yêu cầu (`5c36bb6` + revert `0436d8d`, không đổi gì so với U8).
+- Đã làm: `SecurityConfig` bỏ `/actuator/**` khỏi danh sách công khai; chỉ `/actuator/health` (và `/health/**`) công khai, mọi `/actuator/**` khác cần ADMIN. `application.yml`: `show-details` và `show-components` từ `always` thành `when-authorized`, `roles: ADMIN` (người ngoài chỉ thấy `{"status":"UP"}`). Thêm `ActuatorSecurityTest` (5 test: health công khai không chi tiết, ADMIN thấy chi tiết, metrics/info 401 khi chưa đăng nhập, 403 với CANDIDATE/RECRUITER, 200 với ADMIN). `CLAUDE.md` cập nhật mục AI metrics.
+- Kiểm tra: `./mvnw test` toàn bộ qua.
+- Lưu ý: ai đang dùng `/actuator/metrics` (ví dụ xem số token Gemini) cần đăng nhập ADMIN và gửi Bearer token.
 
 ### 2026-11-18: merge U6i–U6k vào main, U8 (dọn dẹp)
 
