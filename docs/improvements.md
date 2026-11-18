@@ -161,8 +161,8 @@ Hướng đã duyệt (mockup: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - [x] **U3 🔴 ⏱~45p Khung app:** sidebar dùng chung (icon cho mọi mục, thu gọn được), thanh trên (ngôn ngữ, menu tài khoản), bản mobile (sidebar thành ngăn kéo); bỏ khung kính.
 - [x] **U4 🟡 ⏱~45p Đăng nhập / Đăng ký** chia đôi màn hình; nút đăng nhập demo chỉ ở dev.
 - [x] **U5 🟡 ⏱~40p Cài đặt** có menu con; bỏ công tắc thông báo giả.
-- [ ] **U6 🟡 ⏱~540p Từng trang** (chia a–k trong bảng nhóm).
-- [ ] **U7 🟡 Menu và luồng mới:** ứng viên: CV của tôi · Việc làm · Kết quả match ("So khớp mới" thành nút trên CV/JD); recruiter: Tin tuyển dụng · Lọc hồ sơ · Kho ứng viên · Khám phá việc làm (giữ). Làm trong U3 (menu) và U6f (gộp luồng).
+- [x] **U6 🟡 ⏱~540p Từng trang** (chia a–k trong bảng nhóm).
+- [x] **U7 🟡 Menu và luồng mới:** ứng viên: CV của tôi · Việc làm · Kết quả match ("So khớp mới" thành nút trên CV/JD); recruiter: Tin tuyển dụng · Lọc hồ sơ · Kho ứng viên · Khám phá việc làm (giữ). Làm trong U3 (menu) và U6f (gộp luồng).
 - [ ] **U8 🟢 ⏱~30p Dọn dẹp:** xóa style cũ, không còn mã màu viết tay, rà i18n và mobile.
 
 ## 3. Hiệu năng
@@ -339,9 +339,9 @@ Cách dùng:
 | [x] | U6f | **U6f** Lịch sử match + gộp luồng "So khớp mới" (U7) | 45 | U6a, U6c |
 | [x] | U6g | **U6g** Tin tuyển dụng + danh sách ứng viên | 45 | U3 |
 | [x] | U6h | **U6h** Lọc hồ sơ: danh sách + tạo phiên | 45 | U3 |
-| [ ] | U6i | **U6i** Chi tiết lọc hồ sơ phần 1: bảng xếp hạng, số liệu, ẩn danh | 45 | U6h |
-| [ ] | U6j | **U6j** Chi tiết lọc hồ sơ phần 2: drawer ứng viên, upload hàng loạt, import | 45 | U6i |
-| [ ] | U6k | **U6k** Kho ứng viên | 45 | U3 |
+| [x] | U6i | **U6i** Chi tiết lọc hồ sơ phần 1: bảng xếp hạng, số liệu, ẩn danh | 45 | U6h |
+| [x] | U6j | **U6j** Chi tiết lọc hồ sơ phần 2: drawer ứng viên, upload hàng loạt, import | 45 | U6i |
+| [x] | U6k | **U6k** Kho ứng viên | 45 | U3 |
 | [ ] | U8 | **U8** dọn style cũ, rà i18n + mobile | 30 | U6* |
 
 ### Giai đoạn 7: Tính năng còn lại, ~570p

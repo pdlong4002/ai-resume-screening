@@ -42,17 +42,20 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6f** Lịch sử match + hộp thoại "So khớp mới" (U7)
 - [x] **U6g** Tin tuyển dụng + danh sách ứng viên
 - [x] **U6h** Lọc hồ sơ: danh sách + tạo phiên
+- [x] **U6i** Chi tiết lọc hồ sơ phần 1: bảng xếp hạng, số liệu, ẩn danh
+- [x] **U6j** Chi tiết lọc hồ sơ phần 2: drawer ứng viên, upload hàng loạt, import
+- [x] **U6k** Kho ứng viên
 
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6g **đã merge vào `main` và push** (mới nhất `acadf9e`). U6h đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
-  - Còn lại theo thứ tự bảng nhóm: U6i (đủ điều kiện), U6j (cần U6i), U6k, rồi U8.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. U1–U5, logo G, U6a–U6h **đã merge vào `main` và push** (mới nhất `64b83f3`). U6i, U6j, U6k đã commit trên `feat/ui-rebuild` và push, chưa merge vào `main`. Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+  - Còn lại: **U8** (dọn style cũ, chuỗi i18n không dùng, rà mobile). Mọi trang U6 đã xong; U6 và U7 đã tick.
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
-  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Danh sách + tạo phiên lọc hồ sơ cũng xong. Còn lại: chi tiết phiên (U6i, U6j), Kho ứng viên (U6k). `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
+  - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Lọc hồ sơ (danh sách, tạo phiên, chi tiết phiên) và Kho ứng viên cũng xong: toàn bộ trang đã dùng `src/ui`. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
   - Quy ước `ParsedResumeModal.onDelete`: modal chỉ báo "muốn xóa"; trang gọi tự đóng modal rồi mở `ConfirmDialog` (CV của tôi, Kho ứng viên).
-  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ); danh sách phiên lọc hồ sơ (tìm, tab trạng thái, xuất CSV, xóa, tự làm mới khi có phiên đang chạy) và tạo phiên (3 nguồn JD, báo lỗi dưới ô, nút Screening trên Tin tuyển dụng chọn sẵn JD).
+  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu; What-If, biểu đồ lịch sử điểm, giải thích AI); "So khớp mới" từ thẻ CV, thẻ việc làm, trang Kết quả match và link cũ `/new-match`; lọc/sắp xếp/xóa/tải thêm trong lịch sử match; Tin tuyển dụng (tạo JD mẫu/dán, xóa, đóng/mở tuyển, mở screening) và ngăn kéo ứng viên (xem CV, Fit Report, xóa hồ sơ); danh sách phiên lọc hồ sơ (tìm, tab trạng thái, xuất CSV, xóa, tự làm mới khi có phiên đang chạy) và tạo phiên (3 nguồn JD, báo lỗi dưới ô, nút Screening trên Tin tuyển dụng chọn sẵn JD); chi tiết phiên (công tắc ẩn danh, thanh tiến độ batch, 4 ô số liệu, thống kê dạng cột, bảng xếp hạng: lọc quyết định, tìm, sắp xếp, điểm tối thiểu, phân trang, shortlist/reject), ngăn kéo ứng viên (tab CV + phân tích, quyết định, lưu ghi chú báo ngay trong ngăn kéo, chép text gốc, xem toàn màn hình), upload hàng loạt (quá 50 file báo dưới vùng chọn), import từ Kho ứng viên; Kho ứng viên (tìm ngữ nghĩa, chip kỹ năng, tab kinh nghiệm, chọn nhiều → thêm vào phiên / xóa, xóa 1 CV, tải thêm, tải nhiều CV).
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
-- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6g.
+- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6h.
 - **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
@@ -107,6 +110,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U6e, U6f** (kết quả match phần 2, lịch sử match + hộp thoại So khớp mới), 2026-11-18
 - [x] **U6g** (Tin tuyển dụng + danh sách ứng viên), 2026-11-18
 - [x] **U6h** (danh sách + tạo phiên lọc hồ sơ), 2026-11-18
+- [x] **U6i, U6j, U6k** (chi tiết phiên lọc hồ sơ, Kho ứng viên), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -124,6 +128,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge U6h vào main, U6i + U6j + U6k (chi tiết phiên, Kho ứng viên)
+
+- Thời gian: ước lượng ~135 phút / thực tế ~75 phút.
+- Git: `feat/ui-rebuild` (U6h) merge `--no-ff` vào `main` (`64b83f3`) và push.
+- Đã làm:
+  - U6i: đầu trang chi tiết phiên dùng `PageHeader` (quay lại, badge trạng thái, xem nhanh JD, tải CV, import, xuất CSV có vòng xoay thay cho 2 toast); công tắc ẩn danh là `Toggle` kèm mô tả; thanh tiến độ batch có `progressbar`. 4 ô số liệu; thẻ thống kê `ScreeningAnalyticsCard` làm lại: biểu đồ cột (thay vùng/area cho dữ liệu nhóm), 3 góc nhìn (khoảng điểm, thành phần điểm, quyết định), màu từ token, bảng ẩn cho trình đọc màn hình, ghi rõ "tính trên N ứng viên ở trang này" (trước đây ghi như cả phiên). Bỏ góc nhìn "dòng thời gian" và đường cong 10 khoảng (trùng với khoảng điểm). Bảng xếp hạng dùng `ui/Table` + `Tabs` (số đếm theo quyết định) + `Input`/`Select`; shortlist/reject có `aria-pressed`. Sửa: CV phân tích lỗi trước đây hiện nhãn "Đã loại", nay là "Lỗi".
+  - U6j: ngăn kéo ứng viên chuyển sang `ui/Drawer`, nội dung CV dùng chung `ResumeSections` (U6b) nên xóa `detail/formatExperience.ts`. Đổi quyết định / lưu ghi chú trả về đúng/sai để ngăn kéo báo tại chỗ (không toast khi hộp thoại đang mở); bảng xếp hạng vẫn toast khi lỗi. Khung upload hàng loạt dùng `Card` + vùng chọn có nhãn, lỗi quá 50 file hiện dưới vùng chọn. `ImportTalentModal` sang `ui/Modal` + React Query, checkbox thật, lỗi trong hộp thoại, import xong mới toast. Chuỗi toast tiếng Anh viết cứng chuyển vào i18n (`candidateDrawer`, `screeningDetailPage`, `screeningTable`, `screeningAnalytics`).
+  - U6k: Kho ứng viên dựng lại trên `ui` + `useInfiniteQuery` (`['talentPool', query, skill]`): tìm ngữ nghĩa, chip kỹ năng `aria-pressed`, tab kinh nghiệm, thẻ ứng viên có checkbox thật; xóa 1 CV / xóa nhiều qua `ConfirmDialog` (dùng `allSettled`, báo số CV xóa lỗi); thanh thao tác khi chọn dùng token; hộp "Thêm vào phiên" sang `ui/Modal` (radio, lỗi tại chỗ, toast kèm nút mở phiên sau khi đóng). Bỏ xác nhận xóa dạng chip trong thẻ.
+- File chính: `pages/{ScreeningDetailPage,TalentPoolPage}.tsx`, `components/Screening/{ImportTalentModal,detail/*}.tsx`, `components/Analytics/ScreeningAnalyticsCard.tsx`.
+- Kiểm tra: `npm run build` + lint sạch (còn 2 cảnh báo `set-state-in-effect` cũ ở effect tải dữ liệu của `ScreeningDetailPage`). Chưa xem giao diện bằng mắt.
+- Còn lại / lưu ý: U8. Số liệu trung bình/điểm cao nhất và thống kê của phiên chỉ tính trên trang hiện tại (15 ứng viên) vì backend chưa trả thống kê cả phiên; nếu cần số cho cả phiên thì cần một endpoint thống kê (mục riêng).
 
 ### 2026-11-18: merge U6g vào main, U6h (Lọc hồ sơ: danh sách + tạo phiên)
 
