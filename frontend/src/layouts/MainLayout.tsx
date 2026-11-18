@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -42,6 +42,16 @@ export const MainLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const section = user?.role === 'RECRUITER' || user?.role === 'ADMIN' ? recruiterNav : candidateNav;
+
+  // Kéo cửa sổ rộng ra (≥ lg) khi ngăn kéo mobile đang mở: đóng nó, nếu không <dialog> bị ẩn nhưng vẫn chặn trang
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileOpen(false);
+    };
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
 
   const handleLogout = async () => {
     try {

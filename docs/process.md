@@ -106,7 +106,7 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 
 - Thời gian: ước lượng ~150 phút / thực tế ~70 phút.
 - Đã làm:
-  - U1: token trong `index.css` `@theme` (thang matcha `brand-50..900`, nền/chữ/viền, màu trạng thái, bo góc `chip/control/card`, cỡ `text-title`); nền app phẳng; bật lại focus bàn phím (`:focus-visible`), tôn trọng giảm chuyển động.
+  - U1: token trong `index.css` `@theme` (thang matcha `brand-50..900`, nền/chữ/viền, màu trạng thái, bo góc `chip/control/card`, cỡ `text-title`); nền app phẳng; bật lại focus bàn phím (`:focus-visible`) cho khung mới và `src/ui`; trang cũ còn 30 chỗ `outline-none` trong 13 file, sửa dần ở U6.
   - U2a: `src/ui` gồm Button, IconButton, Field, Input, Textarea, Select, Toggle; nhãn/gợi ý/lỗi gắn đúng `htmlFor`, `aria-invalid`, `aria-describedby`; dùng được với react-hook-form.
   - U2b: Card, Badge, Tabs (phím mũi tên), Modal và Drawer trên `<dialog>` gốc (khóa focus, Esc, nền bị chặn), ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar.
   - U3: `MainLayout` mới (bỏ khung kính/nền mờ, rộng hết màn hình), `Sidebar` dùng chung có icon cho mọi mục và thu gọn được (nhớ trong localStorage), `Topbar` có VI/EN và menu tài khoản, mobile mở menu dạng ngăn kéo; menu theo U7 trong `layouts/navigation.ts` (recruiter giữ "Khám phá việc làm").

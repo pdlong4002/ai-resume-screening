@@ -76,7 +76,7 @@ export function Tabs<T extends string>({ items, value, onChange, ariaLabel, idPr
           >
             {item.label}
             {item.count !== undefined && (
-              <span className={cn('tabular-nums', selected ? 'text-muted' : 'text-muted/80')}>· {item.count}</span>
+              <span className="tabular-nums text-muted">· {item.count}</span>
             )}
           </button>
         );

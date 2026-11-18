@@ -165,6 +165,8 @@ The frontend uses React 19, TypeScript 6, Vite 8, and Tailwind v4 (through `@tai
 - **i18n:** custom, not a library. `useLanguageStore().t` returns the translation object. `locales/en.ts` defines the `Translations` type and `vi.ts` must match it, so every new UI string goes in **both** files.
 - **Barrels:** the `pages`, `components`, `common`, `services`, `types`, `ui` and other folders have an `index.ts`. Export new modules through it.
 - **UI rebuild (U*, in progress):** design tokens live in `index.css` `@theme` (matcha `brand-50..900`, `canvas`, `surface`, `line`, `ink`, `muted`, radii `rounded-chip|control|card`, `text-title`). New and rebuilt screens use only `src/ui` components (Button, Input, Select, Modal/Drawer on native `<dialog>`, Tabs, Table, Card, Badge, PageHeader…) and these tokens: no hand-written hex colors, `text-[11px]` sizes or glass/blur. Merge classes with `cn()` from `ui`. The shell is `layouts/MainLayout` + `Sidebar` + `Topbar`; menus per role are in `layouts/navigation.ts`. Old pages still carry their own styles until their U6 group.
+  - Modal/Drawer use `showModal()`, so the dialog sits in the browser top layer and everything outside it is inert: a sonner toast fired while one is open renders under the backdrop and cannot be clicked. Convention: inside an open dialog show errors and progress inline; toast only after it closes.
+  - Focus: `:focus-visible` is restored globally and in `src/ui`, but old pages still have `outline-none`/`focus:outline-none` (30 uses in 13 files at U3); remove them in each page's U6 group.
 
 ## Known pitfalls
 
