@@ -26,6 +26,13 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G27** N10a match lại khi upload CV mới + API lịch sử điểm
 - [x] **G28** N10b biểu đồ điểm theo phiên bản CV
 
+Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
+
+- [ ] **U1** design tokens matcha, nền phẳng, focus bàn phím
+- [ ] **U2a** component form
+- [ ] **U2b** component hiển thị
+- [ ] **U3** khung app mới
+
 ## Đang làm
 
 - **Git (2026-11-17):** `main` có mọi thứ đến G92. Nhánh `feat/metrics-async-jd` (G46, G31, G32) đã merge vào `main`.

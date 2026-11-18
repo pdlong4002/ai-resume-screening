@@ -14,9 +14,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Reply to the user in Vietnamese.** Code, identifiers and commit messages stay in English. Code comments and logs already mix Vietnamese and English.
 - **Session start / handoff:** read the "Đang làm" section of `docs/process.md` first (lines ~18–45). It holds the current branch/PR state, local test checklist and suggested next groups. Don't search git history or the whole log to reconstruct state. Before a session ends or context runs out, update that section.
 - **Workflow: propose → user selects → user commands → done.** The full process is in `docs/process.md`.
-  - The backlog lives in `docs/improvements.md`. Item IDs: `F*` = broken features, `N*` = new features, `A*` = AI screening quality, `C*` = RAG assistant, `P*` = performance, `R*` = leftover roadmap.
+  - The backlog lives in `docs/improvements.md`. Item IDs: `F*` = broken features, `N*` = new features, `A*` = AI screening quality, `C*` = RAG assistant, `P*` = performance, `R*` = leftover roadmap, `U*` = UI rebuild.
   - When the user picks items, add them to the "Hàng đợi" section of `process.md`.
-  - Work is assigned in **groups** `G01`–`G93`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
+  - Work is assigned in **groups** `G01`–`G93` and `U1`–`U8`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
   - Implement only the groups or item IDs the user names (for example "làm G01" or "làm F3"). Check the group's "Cần trước" column first. Don't start other work on your own.
   - When a group is done, tick it in the group table. Tick the parent item only after all of its parts are done.
   - Before starting, give a total time estimate in minutes. Base it on each item's `⏱~Xp` tag, adjusted after reading the code. When finished, report the actual time and log it in `process.md`.
