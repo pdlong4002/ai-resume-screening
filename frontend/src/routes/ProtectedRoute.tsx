@@ -1,17 +1,18 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuthStore } from '../store';
 import { Loader2 } from 'lucide-react';
+import { useAuthStore, useLanguageStore } from '../store';
 
 export const ProtectedRoute: React.FC = () => {
   const location = useLocation();
   const { isAuthenticated, isLoading } = useAuthStore();
+  const { t } = useLanguageStore();
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center text-white gap-3.5">
-        <Loader2 className="w-8 h-8 text-emerald-500 animate-spin" />
-        <p className="text-xs text-slate-400 font-medium">Verifying session...</p>
+      <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-canvas">
+        <Loader2 className="size-8 animate-spin text-brand-700" aria-hidden="true" />
+        <p className="text-sm font-semibold text-muted">{t.ui.verifyingSession}</p>
       </div>
     );
   }
