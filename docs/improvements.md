@@ -132,7 +132,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
   - `.env.example` vẫn dùng `gemini-1.5-flash`, còn code mặc định là `gemini-2.5-flash`. Kiểm tra lại model nào còn được hỗ trợ (dòng 1.5 nhiều khả năng đã ngừng), rồi thống nhất dùng một model.
   - Kiểm tra `text-embedding-004` so với `gemini-embedding-001`. Đổi model embedding thì phải đổi số chiều và index lại toàn bộ.
 - [x] **A4 🟡 ⏱~45p Structured output chuẩn:** hiện chỉ nhét chỉ dẫn format vào prompt rồi cắt bỏ khung ```` ```json ````. Cách sửa: dùng `.entity(Class)` của Spring AI kèm JSON mode hoặc response schema của Gemini (endpoint OpenAI-compatible hỗ trợ `response_format`). Khi parse lỗi thì retry một lần, gửi kèm thông báo lỗi để LLM tự sửa.
-- [ ] **A5 🟡 ⏱~90p Chia CV thành chunk theo section trước khi embed:** hiện cả CV được embed thành một vector, nên CV dài dễ bị cắt bớt (giới hạn token của model embedding) và bị loãng nghĩa. Cách sửa: chia theo section, rồi tính semantic score bằng max/avg trên các chunk. Đổi cách tính thì bump `formula-version`. Phụ thuộc F1. Làm nền cho C2 và N9.
+- [x] **A5 🟡 ⏱~90p Chia CV thành chunk theo section trước khi embed:** hiện cả CV được embed thành một vector, nên CV dài dễ bị cắt bớt (giới hạn token của model embedding) và bị loãng nghĩa. Cách sửa: chia theo section, rồi tính semantic score bằng max/avg trên các chunk. Đổi cách tính thì bump `formula-version`. Phụ thuộc F1. Làm nền cho C2 và N9.
 - [ ] **A6 🟡 ⏱~60p Skill "Unmapped" làm bẩn từ điển:** `SkillServiceImpl.normalizeSkill` tự tạo skill mới cho mọi tên chưa biết, nên lỗi chính tả như `Postgress` thành một skill riêng và không bao giờ khớp với PostgreSQL. Cách sửa:
   - Trước khi tạo mới, thử fuzzy match (khoảng cách chỉnh sửa ≤ 2 sau khi chuẩn hóa) hoặc so embedding với các skill đã có.
   - Đưa skill unmapped vào hàng chờ duyệt cho admin (N6), thay vì để nó thành skill chính thức.
@@ -233,8 +233,8 @@ Cách dùng:
 | [ ] | G10 | **A1a** định dạng bộ dữ liệu chuẩn (đáp án skill, số năm, học vấn, thứ hạng) + loader | 45 | ➕ khoảng 30 CV + 10 JD |
 | [ ] | G11 | **A1b** runner đánh giá bóc tách: precision/recall skill, sai số số năm, độ ổn định qua 3 lần chạy | 45 | G10 |
 | [ ] | G12 | **A1c** chỉ số xếp hạng (Spearman) + xuất báo cáo · **R1a** sắp xếp `data/samples` | 45 | G11 |
-| [ ] | G13 | **A5a** chia CV/JD thành chunk theo section + test | 25 | G05 |
-| [ ] | G14 | **A5b** index chunk, semantic score = max/avg trên các chunk, bump `formula-version` | 45 | G13, ➕ Redis (Docker) |
+| [x] | G13 | **A5a** chia CV/JD thành chunk theo section + test | 25 | G05 |
+| [x] | G14 | **A5b** index chunk, semantic score = max/avg trên các chunk, bump `formula-version` | 45 | G13, ➕ Redis (Docker) |
 
 ### Giai đoạn 3: Điểm nhấn sản phẩm, ~575p
 
