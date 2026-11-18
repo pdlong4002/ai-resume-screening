@@ -34,6 +34,8 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U3** khung app mới
 - [x] **U4** Đăng nhập + Đăng ký
 - [x] **U5** Cài đặt
+- [x] **U6a** CV của tôi + modal upload
+- [x] **U6c** Việc làm (khám phá, JD, ứng tuyển, Fit Report)
 
 ## Đang làm
 
@@ -87,6 +89,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G46** (A9 metrics AI), **G31 + G32** (P3 tạo JD chạy nền, F2 so khớp project bằng id skill, formula v3), 2026-11-17
 - [x] **U1, U2a, U2b, U3** (design tokens matcha, bộ component `src/ui`, khung app mới), 2026-11-18
 - [x] **U4, U5** (đăng nhập/đăng ký chia đôi màn hình, cài đặt mới), 2026-11-18
+- [x] **U6a, U6c** (CV của tôi + upload, trang Việc làm + chi tiết JD + ứng tuyển), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -104,6 +107,16 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: U6a + U6c (CV của tôi, Việc làm)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~55 phút.
+- Đã làm:
+  - U6a: trang CV của tôi có 3 ô số liệu (CV sẵn sàng, điểm cao nhất, số lần ứng tuyển), thẻ CV có badge trạng thái, kỹ năng, nhãn "Bản mới của…", nút So khớp / Xem phân tích / Tải bản mới / Xóa (hộp xác nhận), khối 5 match gần nhất. Modal tải 1 CV và tải nhiều CV dựng lại trên `ui/Modal`, lỗi và kết quả hiện trong hộp thoại.
+  - U6c: trang Việc làm có 3 ô số liệu, thanh lọc (tìm kiếm, kinh nghiệm, chip kỹ năng, xóa bộ lọc), tab Tất cả / Đã ứng tuyển cho ứng viên, thẻ việc làm mới; rút hồ sơ qua hộp xác nhận; recruiter vẫn xem ứng viên và đóng/mở tuyển. Chi tiết JD (dùng chung cho Vị trí tuyển dụng, Screening) và Ứng tuyển dựng lại trên `ui/Modal` + React Query; chọn CV là radio thật, CV chưa phân tích xong có badge, Fit Report và lỗi hiện trong hộp thoại, nộp xong mới toast. Chuỗi viết cứng `lang === 'vi'` chuyển vào i18n (`applyModal`, `exploreJobsPage`, `jdModal`).
+- File chính: `pages/MyResumePage.tsx`, `pages/ExploreJobsPage.tsx`, `components/Resume/{ResumeUploadModal,BulkResumeUploadModal}.tsx`, `components/JD/{JobDescriptionModal,ApplyJobModal}.tsx`, `components/Match/FitReportCard.tsx` (chỉ khung ngoài).
+- Kiểm tra: `npm run build` + lint sạch (cảnh báo còn lại thuộc trang cũ). Chưa xem giao diện bằng mắt.
+- Còn lại / lưu ý: `JdApplicantsModal` (danh sách ứng viên của recruiter) và phần điểm/breakdown/skill bên trong Fit Report vẫn giao diện cũ, làm ở U6d và nhóm trang recruiter.
 
 ### 2026-11-18: Logo mới (phương án G, "đôi mắt")
 
