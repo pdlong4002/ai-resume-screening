@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Briefcase, Compass, FileText, LineChart, Layers, Sparkles, Users } from 'lucide-react';
+import { Briefcase, Compass, FileText, LineChart, Layers, Users } from 'lucide-react';
 import type { Translations } from '../locales/en';
 
 export type NavItem = {
@@ -15,7 +15,7 @@ export type NavSection = {
 
 /**
  * Menu theo vai trò (U3, U7). Mọi mục đều có icon; ứng viên và recruiter dùng chung một Sidebar.
- * "So khớp mới" còn giữ tới U6f, khi luồng này được gộp vào nút trên CV và trên việc làm.
+ * "So khớp mới" không còn là mục menu (U6f): là nút trên thẻ CV, thẻ việc làm và trang Kết quả match.
  */
 export const candidateNav: NavSection = {
   title: (t) => t.nav.candidateRole,
@@ -23,7 +23,6 @@ export const candidateNav: NavSection = {
     { to: '/my-resume', label: (t) => t.nav.myResumes, icon: FileText },
     { to: '/explore-jobs', label: (t) => t.nav.jobs, icon: Briefcase },
     { to: '/history', label: (t) => t.nav.matchResults, icon: LineChart },
-    { to: '/new-match', label: (t) => t.nav.newMatch, icon: Sparkles },
   ],
 };
 

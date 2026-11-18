@@ -6,3 +6,4 @@ export * from './WhatIfSimulator';
 export * from './AnimatedNumber';
 export * from './FitReportCard';
 export * from './ScoreHistoryCard';
+export * from './NewMatchDialog';

@@ -11,7 +11,6 @@ import { PageFallback } from '../common';
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('../pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const MyResumePage = lazy(() => import('../pages/MyResumePage').then((m) => ({ default: m.MyResumePage })));
-const NewMatchPage = lazy(() => import('../pages/NewMatchPage').then((m) => ({ default: m.NewMatchPage })));
 const MatchResultPage = lazy(() => import('../pages/MatchResultPage').then((m) => ({ default: m.MatchResultPage })));
 const MatchHistoryPage = lazy(() => import('../pages/MatchHistoryPage').then((m) => ({ default: m.MatchHistoryPage })));
 const ScreeningsPage = lazy(() => import('../pages/ScreeningsPage').then((m) => ({ default: m.ScreeningsPage })));
@@ -41,7 +40,8 @@ export const AppRoutes: React.FC = () => {
             <Route path="/" element={<Navigate to={isRecruiter ? '/screenings' : '/my-resume'} replace />} />
             <Route path="/my-resume" element={<MyResumePage />} />
             <Route path="/explore-jobs" element={<ExploreJobsPage />} />
-            <Route path="/new-match" element={<NewMatchPage />} />
+            {/* U6f: "So khớp mới" là hộp thoại; link cũ mở hộp thoại trên trang Kết quả match */}
+            <Route path="/new-match" element={<Navigate to="/history?new=1" replace />} />
             <Route path="/matches/:id" element={<MatchResultPage />} />
             <Route path="/history" element={<MatchHistoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
