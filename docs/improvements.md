@@ -77,6 +77,9 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F21 🟡 ⏱~15p Recruiter không xóa được CV trong Kho ứng viên** (bạn báo 2026-11-18)
   - Vấn đề: Kho ứng viên của recruiter gồm CV tự tải lên **và** CV của ứng viên đã ứng tuyển vào JD của mình. Backend chỉ cho xóa CV mình sở hữu (đúng: CV ứng tuyển là dữ liệu của ứng viên), nhưng giao diện vẫn hiện nút xóa trên mọi thẻ, bấm thì báo "Bạn không có quyền xóa hồ sơ này".
   - Cách sửa (bạn chọn): CV không thuộc recruiter hiện nhãn "Đã ứng tuyển" và không có nút xóa (thẻ, modal CV, xóa hàng loạt chỉ xóa CV của mình). Bỏ ứng viên thì xóa hồ sơ ứng tuyển trong danh sách ứng viên của JD.
+- [x] **F22 🔴 ⏱~20p Thêm ứng viên từ Kho vào phiên lọc báo thành công nhưng không thêm ai** (bạn báo 2026-11-18)
+  - Vấn đề: import từ Kho ứng viên chỉ nhận CV recruiter sở hữu, nhưng Kho (và hộp "Thêm từ Kho ứng viên") hiện cả CV ứng viên đã ứng tuyển vào JD của recruiter. CV đó bị loại âm thầm (`acceptedFiles = 0`, không có batch task), còn giao diện vẫn báo "Đã thêm N" theo số đã chọn.
+  - Cách sửa: import dùng cùng phạm vi với Kho (CV của mình hoặc CV đã ứng tuyển vào JD của mình, `hasApplicationWithResumeToOwner`); giao diện báo đúng số CV được nhận, không nhận CV nào thì báo lỗi trong hộp thoại. Kèm: tải CV lên phiên thì danh sách tải lại ngay (item tạo lúc upload), không đợi cả lô chạy xong.
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -285,6 +288,7 @@ Cách dùng:
 | [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
+| [x] | G97 | **F22** thêm ứng viên từ Kho vào phiên: nhận CV đã ứng tuyển, báo đúng số CV được thêm | 20 | |
 | [x] | G94 | **F21** Kho ứng viên: ẩn nút xóa trên CV ứng viên đã ứng tuyển (không thuộc recruiter) | 15 | |
 | [ ] | G95 | **N14a** ảnh đại diện: migration, API tải/xem/xóa, quyền xem, URL ảnh trong DTO | 45 | |
 | [ ] | G96 | **N14b** ảnh đại diện: Cài đặt + hiện ảnh ở thanh trên, ứng viên, bảng xếp hạng, kho | 45 | G95 |

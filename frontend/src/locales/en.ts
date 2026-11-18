@@ -338,6 +338,8 @@ export const en = {
     importBtn: 'Import & Compare',
     importSuccess: 'Added {count} candidates to screening and initiated scoring!',
     emptyPoolTip: 'Upload resumes into campaigns first to build your talent pool.',
+    noneAccepted: 'None of the selected CVs could be added to this screening.',
+    someRejected: '{count} selected CV(s) could not be added.',
   },
 
   auth: {

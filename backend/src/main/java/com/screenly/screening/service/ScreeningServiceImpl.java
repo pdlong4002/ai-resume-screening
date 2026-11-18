@@ -309,7 +309,11 @@ public class ScreeningServiceImpl implements ScreeningService {
                 continue;
             }
 
-            if (!resume.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            // F22: cùng phạm vi với Kho ứng viên: CV của mình hoặc CV ứng viên đã ứng tuyển vào JD của mình
+            boolean canImport = currentUser.getRole() == Role.ADMIN
+                    || resume.getOwnerId().equals(currentUser.getId())
+                    || jobDescriptionService.hasApplicationWithResumeToOwner(resume.getId(), currentUser.getId());
+            if (!canImport) {
                 log.warn("Access denied for user {} to import resume {}", currentUser.getId(), resumeId);
                 itemResults.add(BatchResumeItemDto.builder()
                         .resumeId(resumeId)

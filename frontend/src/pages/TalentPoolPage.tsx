@@ -256,10 +256,13 @@ export const TalentPoolPage: React.FC = () => {
     try {
       const ids = Array.from(selectedIds);
       const res = await screeningService.importResumes(screeningId, ids);
+      // F22: báo đúng số CV backend nhận; không nhận CV nào thì báo lỗi ngay trong hộp thoại
+      if (res.acceptedFiles === 0) return t.importTalent.noneAccepted;
       setAddDialog((d) => ({ ...d, open: false }));
       setSelectedIds(new Set());
       queryClient.invalidateQueries({ queryKey: ['screenings'] });
-      toast.success(t.talentPoolUi.added.replace('{count}', String(res.acceptedFiles || ids.length)), {
+      if (res.failedFiles > 0) toast.warning(t.importTalent.someRejected.replace('{count}', String(res.failedFiles)));
+      toast.success(t.talentPoolUi.added.replace('{count}', String(res.acceptedFiles)), {
         action: { label: t.talentPoolUi.viewScreening, onClick: () => navigate(`/screenings/${screeningId}`) },
       });
       return null;

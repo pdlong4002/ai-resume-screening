@@ -340,6 +340,8 @@ export const vi: Translations = {
     importBtn: 'Thêm vào so sánh',
     importSuccess: 'Đã thêm {count} ứng viên vào đợt lọc và bắt đầu tính điểm!',
     emptyPoolTip: 'Hãy nạp các CV vào hệ thống trước hoặc tải file PDF trực tiếp.',
+    noneAccepted: 'Không thêm được CV nào trong số đã chọn vào phiên này.',
+    someRejected: '{count} CV đã chọn không thêm được.',
   },
 
   auth: {

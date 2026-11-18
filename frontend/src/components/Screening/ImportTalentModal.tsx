@@ -93,9 +93,16 @@ export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({ isOpen, on
     try {
       const ids = Array.from(selectedIds);
       const res = await screeningService.importResumes(screeningId, ids);
+      // F22: báo đúng số CV backend nhận; không nhận CV nào thì báo lỗi ngay trong hộp thoại
+      if (res.acceptedFiles === 0) {
+        setError(t.importTalent.noneAccepted);
+        setSubmitting(false);
+        return;
+      }
       onClose();
       onSuccess(res.batchTaskId);
-      toast.success(t.importTalent.importSuccess.replace('{count}', String(res.acceptedFiles || ids.length)));
+      toast.success(t.importTalent.importSuccess.replace('{count}', String(res.acceptedFiles)));
+      if (res.failedFiles > 0) toast.warning(t.importTalent.someRejected.replace('{count}', String(res.failedFiles)));
     } catch (err: unknown) {
       setError((err as Error).message || t.candidateDrawer.importFailed);
       setSubmitting(false);

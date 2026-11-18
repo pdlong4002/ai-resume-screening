@@ -20,6 +20,7 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 Chọn ngày 2026-11-18 (bạn yêu cầu): sửa lỗi xóa trước, rồi ảnh đại diện.
 
 - [x] **G94** F21 Kho ứng viên: ẩn nút xóa trên CV không thuộc recruiter (nhánh `fix/talent-pool-delete`)
+- [x] **G97** F22 thêm ứng viên từ Kho vào phiên lọc (cùng nhánh)
 - [ ] **G95** N14a ảnh đại diện: backend
 - [ ] **G96** N14b ảnh đại diện: frontend
 
@@ -147,6 +148,13 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: G97 (F22 thêm ứng viên vào phiên lọc không có tác dụng)
+
+- Thời gian: ~25 phút (kể cả tìm nguyên nhân).
+- Nguyên nhân (xác nhận trên DB local, chỉ đọc): phiên "momo" không có item mới và không có batch task mới sau 12:26. `importResumesFromTalentPool` chỉ nhận CV recruiter sở hữu, trong khi Kho ứng viên / hộp "Thêm từ Kho ứng viên" hiện cả CV ứng viên đã ứng tuyển; CV đó bị loại âm thầm và giao diện vẫn báo "Đã thêm N" (`acceptedFiles || ids.length`). Cùng gốc với F21.
+- Đã làm: backend nhận CV của mình **hoặc** CV đã ứng tuyển vào JD của mình (ADMIN: tất cả), CV người khác vẫn bị từ chối; `ScreeningImportAccessTest`. Frontend (`ImportTalentModal`, hộp "Thêm vào phiên" ở Kho ứng viên) báo đúng số CV được nhận, 0 CV thì lỗi trong hộp thoại, có CV bị loại thì cảnh báo sau khi đóng. Tải CV lên phiên thì tải lại danh sách ngay (trước đây đợi cả lô xử lý xong mới hiện).
+- Kiểm tra: `./mvnw test` toàn bộ qua; `npm run build` + lint (2 cảnh báo cũ).
 
 ### 2026-11-18: G94 (F21 recruiter không xóa được CV trong Kho ứng viên)
 
