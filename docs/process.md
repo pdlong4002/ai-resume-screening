@@ -32,6 +32,8 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U2a** component form
 - [x] **U2b** component hiển thị
 - [x] **U3** khung app mới
+- [x] **U4** Đăng nhập + Đăng ký
+- [x] **U5** Cài đặt
 
 ## Đang làm
 
@@ -84,6 +86,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G92** (N13 tải nhiều CV vào Kho ứng viên), 2026-11-17
 - [x] **G46** (A9 metrics AI), **G31 + G32** (P3 tạo JD chạy nền, F2 so khớp project bằng id skill, formula v3), 2026-11-17
 - [x] **U1, U2a, U2b, U3** (design tokens matcha, bộ component `src/ui`, khung app mới), 2026-11-18
+- [x] **U4, U5** (đăng nhập/đăng ký chia đôi màn hình, cài đặt mới), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -101,6 +104,15 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: U4 + U5 (đăng nhập, đăng ký, cài đặt)
+
+- Thời gian: ước lượng ~60 phút / thực tế ~40 phút.
+- Đã làm:
+  - U4: `AuthShell` chia đôi màn hình (khối xanh rêu giới thiệu 3 điểm mạnh thật, ẩn trên mobile; form rộng bên phải, VI/EN). Đăng nhập/Đăng ký dùng `Input`, `PasswordInput` (nút hiện/ẩn có nhãn), `Button`; chọn vai trò là radio thật. Nút đăng nhập demo chỉ có khi `npm run dev`. Sửa luôn chỗ cũ gọi `navigate()` trong lúc render (đổi sang `<Navigate>`).
+  - U5: Cài đặt có menu con (Hồ sơ / Bảo mật / Tùy chọn), mục đang mở nằm trên URL (`?tab=security`). Lỗi form hiện ngay dưới ô thay vì toast; thông báo lỗi trước đây viết cứng `lang === 'vi' ? …` đã chuyển vào i18n. Bỏ 2 công tắc thông báo email giả và khung số liệu (một số bị gán cứng = 1). "Đăng xuất khỏi tất cả thiết bị" đổi thành "Đăng xuất khỏi thiết bị này" vì nó chỉ đăng xuất phiên hiện tại.
+- Kiểm tra: `npm run build` + lint sạch. Chưa xem giao diện bằng mắt.
+- Còn lại / lưu ý: chuỗi i18n cũ không còn dùng (thông báo email, thẻ kính đăng nhập…) để U8 dọn.
 
 ### 2026-11-18: U1 + U2a + U2b + U3 (nền tảng giao diện mới)
 
