@@ -332,9 +332,9 @@ Cách dùng:
 | [x] | U4 | **U4** Đăng nhập + Đăng ký | 45 | U2a |
 | [x] | U5 | **U5** Cài đặt | 40 | U3 |
 | [x] | U6a | **U6a** CV của tôi + modal upload | 45 | U3 |
-| [ ] | U6b | **U6b** modal CV đã phân tích + xem trước PDF | 45 | U2b |
+| [x] | U6b | **U6b** modal CV đã phân tích + xem trước PDF | 45 | U2b |
 | [x] | U6c | **U6c** Việc làm (khám phá, JD, ứng tuyển, Fit Report) | 45 | U3 |
-| [ ] | U6d | **U6d** Kết quả match phần 1: điểm, breakdown, skill + bằng chứng | 45 | U3 |
+| [x] | U6d | **U6d** Kết quả match phần 1: điểm, breakdown, skill + bằng chứng | 45 | U3 |
 | [ ] | U6e | **U6e** Kết quả match phần 2: What-If, lịch sử điểm, giải thích AI | 45 | U6d |
 | [ ] | U6f | **U6f** Lịch sử match + gộp luồng "So khớp mới" (U7) | 45 | U6a, U6c |
 | [ ] | U6g | **U6g** Tin tuyển dụng + danh sách ứng viên | 45 | U3 |
