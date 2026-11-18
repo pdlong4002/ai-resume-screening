@@ -3,6 +3,8 @@ package com.screenly.ai.client;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.Resource;
+import org.springframework.util.MimeType;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -13,6 +15,8 @@ public class FakeLlmClient implements LlmClient {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private String defaultTextResponse = "This is a fake LLM response for testing.";
+    /** A8b: text trả về khi chép lại PDF scan; null = model không đọc được gì. */
+    private String transcriptionResponse;
     private final Map<Class<?>, Object> fixedResponses = new HashMap<>();
 
     public <T> void setFixedResponse(Class<T> clazz, T response) {
@@ -23,6 +27,12 @@ public class FakeLlmClient implements LlmClient {
     public String generate(String systemPrompt, String userContent) {
         log.info("[FakeLlmClient] generate called");
         return defaultTextResponse;
+    }
+
+    @Override
+    public String transcribeDocument(String systemPrompt, String instruction, Resource document, MimeType mimeType) {
+        log.info("[FakeLlmClient] transcribeDocument called for {}", mimeType);
+        return transcriptionResponse;
     }
 
     @Override

@@ -137,7 +137,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
   - Trước khi tạo mới, thử fuzzy match (khoảng cách chỉnh sửa ≤ 2 sau khi chuẩn hóa) hoặc so embedding với các skill đã có.
   - Đưa skill unmapped vào hàng chờ duyệt cho admin (N6), thay vì để nó thành skill chính thức.
 - [x] **A7 🟡 ⏱~45p Explanation chung chung:** LLM hiện chỉ nhận danh sách tên skill, nên lời khuyên thường na ná nhau. Cách sửa: gửi kèm bằng chứng (N9), trọng số của từng skill còn thiếu và yêu cầu số năm. Guardrail vẫn giữ nguyên.
-- [ ] **A8 🟡 ⏱~60p Trích xuất PDF khó** (bố cục 2 cột, PDF scan): đánh dấu chất lượng text sau Tika (tỉ lệ ký tự lạ, độ dài quá ngắn). Text quá ngắn thì báo người dùng ngay thay vì để LLM đoán. Tùy chọn: dùng Gemini đọc thẳng PDF (multimodal) làm phương án dự phòng.
+- [x] **A8 🟡 ⏱~60p Trích xuất PDF khó** (bố cục 2 cột, PDF scan): đánh dấu chất lượng text sau Tika (tỉ lệ ký tự lạ, độ dài quá ngắn). Text quá ngắn thì báo người dùng ngay thay vì để LLM đoán. Tùy chọn: dùng Gemini đọc thẳng PDF (multimodal) làm phương án dự phòng.
 - [x] **A9 🟢 ⏱~45p Đo chi phí và độ trễ:** dùng Micrometer đếm token, độ trễ và số lần retry cho mỗi loại lời gọi AI, xem qua `/actuator/metrics`.
 
 ## 2c. Trợ lý AI RAG (C*), thiết kế ở mục 16 của spec
@@ -275,7 +275,7 @@ Cách dùng:
 | [ ] | G42 | **N6b + A6b** hàng chờ duyệt skill unmapped (API) | 20 | G40, G41 |
 | [ ] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
-| [ ] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
+| [x] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
 | [x] | G92 | **N13** nút + modal tải nhiều CV trong Kho ứng viên | 35 | |

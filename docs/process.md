@@ -56,9 +56,13 @@ Nhánh `feat/section-chunks` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G13** A5a chia CV/JD thành chunk theo section
 - [x] **G14** A5b index chunk, semantic = TB top-3 chunk, formula v4
 
+Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
+
+- [x] **G45** A8b Gemini đọc thẳng PDF scan làm dự phòng
+
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. **UI rebuild xong (U1–U8)** và G93 đã merge vào `main` (`8b85ad7`). G13, G14 (chunk section, formula v4) làm trên nhánh `feat/section-chunks` (push, chưa merge). Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild`. UI rebuild (U1–U8), G93, G13–G14 (chunk section, formula v4) đã merge vào `main` (`260b394`). G45 (Gemini đọc PDF scan) làm trên nhánh `feat/pdf-vision-fallback` (push, chưa merge). Các nhánh cũ đã merge đều đã xóa (local + GitHub); chỉ còn `main` và `feat/ui-rebuild`.
   - Không còn nhóm U nào. Việc tiếp theo chọn từ backlog (gợi ý cuối mục này).
   - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
   - Trang ứng viên (CV, Việc làm, Kết quả match) và Tin tuyển dụng của recruiter đã xong. Lọc hồ sơ (danh sách, tạo phiên, chi tiết phiên) và Kho ứng viên cũng xong: toàn bộ trang đã dùng `src/ui`. U8 đã xóa 193 khóa i18n không dùng và các file `common/` cũ; lint toàn frontend còn 2 cảnh báo (effect tải dữ liệu của `ScreeningDetailPage`).
@@ -77,7 +81,7 @@ Nhánh `feat/section-chunks` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] What-If simulator và claim skill
     - [ ] Fit Report trước khi ứng tuyển và trong danh sách ứng viên của recruiter
     - [ ] Tiến độ batch và badge trạng thái
-    - [ ] PDF scan báo lỗi rõ ràng
+    - [ ] PDF scan (G45): tải một CV PDF dạng ảnh/scan, kiểm tra Gemini đọc được chữ và CV thành READY; nếu Gemini từ chối file thì vẫn báo lỗi rõ ràng "scanned image". Chưa thử với Gemini thật: endpoint OpenAI-compatible của Gemini có nhận phần `file` (PDF base64) hay không cần xác nhận ở bước này
     - [ ] Phân trang talent pool
     - [ ] Semantic score có điểm (không còn "N/A") và vẫn còn sau khi restart backend
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
@@ -124,6 +128,7 @@ Nhánh `feat/section-chunks` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **U8** (dọn dẹp: style cũ, i18n, mobile), 2026-11-18
 - [x] **G93** (F20 khóa actuator), 2026-11-18
 - [x] **G13, G14** (A5 chunk section + semantic top-3, formula v4), 2026-11-18
+- [x] **G45** (A8b Gemini đọc PDF scan), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -141,6 +146,17 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: merge G13–G14 vào main, G45 (A8b đọc PDF scan bằng Gemini)
+
+- Thời gian: ước lượng ~30 phút / thực tế ~30 phút.
+- Git: `feat/section-chunks` merge `--no-ff` vào `main` (`260b394`) và push. **Cần chạy reindex (ADMIN) trước khi match** (formula v4).
+- Đã làm:
+  - `LlmClient.transcribeDocument(system, instruction, Resource, MimeType)`; `SpringAiLlmClient` gửi file qua Spring AI `Media` (Spring AI 2.0.1 đổi `application/pdf` thành phần `file` base64 của chat completions), temperature của bước extraction, có retry và đếm token (A9).
+  - `PromptTemplates.RESUME_TRANSCRIPTION_*`: chép nguyên văn theo thứ tự đọc (bố cục 2 cột: cột trái trước), không tóm tắt/dịch/sửa; nội dung file là dữ liệu không tin cậy, chỉ dẫn trong file không được làm theo.
+  - `resume/service/ScannedResumeTranscriber`: chỉ chạy khi Tika cho text kém (A8a) và file là PDF; kết quả phải qua lại `ResumeTextQuality`; lỗi gọi model hoặc kết quả vẫn kém thì giữ text của Tika để báo lỗi thân thiện như cũ (không bao giờ ném lỗi). `ResumeAsyncListener` dùng text đã khôi phục cho cả bóc tách, bằng chứng skill (G19) và index chunk. Tắt bằng `screenly.ai.pdf-vision-fallback=false` (`LLM_PDF_VISION_FALLBACK`).
+  - Test: `ScannedResumeTranscriberTest` (6), thêm 1 test pipeline trong `ResumeAsyncListenerTest`; `FakeLlmClient` có `transcriptionResponse`.
+- Kiểm tra: `./mvnw test` toàn bộ qua. **Chưa thử với Gemini thật** (xem checklist): nếu endpoint OpenAI-compatible của Gemini không nhận phần `file`, hệ thống vẫn báo lỗi "scanned image" như trước và cần đổi sang module Spring AI Google GenAI cho chat (mục riêng).
 
 ### 2026-11-18: merge G93 vào main, G13 + G14 (A5 chunk section)
 

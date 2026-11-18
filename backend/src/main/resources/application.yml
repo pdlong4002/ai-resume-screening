@@ -126,6 +126,8 @@ screenly:
       explanation: ${LLM_TEMPERATURE_EXPLANATION:0.3}
     # A4: cách ép LLM trả JSON: prompt | json_object | json_schema (mặc định, đã thử với Gemini 2.5 Flash ở G03: CV, JD, explanation đều parse được)
     structured-output: ${LLM_STRUCTURED_OUTPUT:json_schema}
+    # A8b (G45): Tika không đọc được chữ từ PDF (scan) thì gửi thẳng file cho Gemini chép lại
+    pdf-vision-fallback: ${LLM_PDF_VISION_FALLBACK:true}
     # Số lần hỏi lại khi LLM trả JSON sai (kèm thông báo lỗi)
     json-repair-attempts: ${LLM_JSON_REPAIR_ATTEMPTS:1}
     embedding-dim: ${EMBEDDING_DIM:768}

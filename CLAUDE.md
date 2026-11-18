@@ -116,7 +116,7 @@ The backend is a modular monolith organized **by feature**. The feature packages
 
 1. `ResumeService` stores the file through `FileStorage` (local `./uploads/resumes`), creates a `ProcessingTask`, and publishes `ResumeUploadEvent` after the transaction commits.
 2. `ResumeAsyncListener` runs on the `taskExecutor` pool. The steps are:
-   - Tika extracts the text.
+   - Tika extracts the text. If it is unreadable (`ResumeTextQuality`, A8a) and the file is a PDF, `ScannedResumeTranscriber` (A8b) sends the PDF itself to Gemini through `LlmClient.transcribeDocument` (Spring AI `Media`, `application/pdf`) and uses the transcription if it passes the same quality check; otherwise the friendly "scanned image" error stays. Toggle: `screenly.ai.pdf-vision-fallback`.
    - The LLM extracts structured JSON, which is then validated.
    - `SkillService.normalizeSkills` maps raw skill names to canonical rows through aliases and fills `resume_skills`.
    - `VectorStoreService` indexes the text.
