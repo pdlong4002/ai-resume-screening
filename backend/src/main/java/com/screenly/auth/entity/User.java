@@ -8,8 +8,10 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 
 @Entity
 @Table(name = "users")
@@ -49,9 +51,18 @@ public class User extends BaseEntity implements UserDetails {
     @Column(name = "bio", columnDefinition = "TEXT")
     private String bio;
 
+    /** N14a: tên file ảnh đại diện trong {@code AvatarStorage}, null = chưa có ảnh. */
+    @Column(name = "avatar_key", length = 100)
+    private String avatarKey;
+
+    /** N14a: ứng viên cho nhà tuyển dụng xem ảnh (mặc định không). */
+    @Column(name = "avatar_visible_to_recruiters", nullable = false)
+    @Builder.Default
+    private Boolean avatarVisibleToRecruiters = false;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private java.util.List<RefreshToken> refreshTokens = new java.util.ArrayList<>();
+    private List<RefreshToken> refreshTokens = new ArrayList<>();
 
     // ================= UserDetails Implementation =================
 

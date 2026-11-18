@@ -20,5 +20,8 @@ public class UserResponse {
     private String title;
     private String company;
     private String bio;
+    /** N14a: URL ảnh đại diện (kèm tham số phiên bản), null = chưa có ảnh. */
+    private String avatarUrl;
+    private Boolean avatarVisibleToRecruiters;
     private Instant createdAt;
 }

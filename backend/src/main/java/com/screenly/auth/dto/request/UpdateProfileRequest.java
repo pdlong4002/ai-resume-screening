@@ -26,5 +26,8 @@ public class UpdateProfileRequest {
 
     @Size(max = 1000, message = "Bio must be at most 1000 characters")
     private String bio;
+
+    /** N14a: null = giữ nguyên. */
+    private Boolean avatarVisibleToRecruiters;
 }
 

@@ -23,6 +23,8 @@ public class ScreeningItemResponse {
     private String originalFilename;
     private String candidateName;
     private String candidateEmail;
+    /** N14a: chỉ có khi chủ CV là ứng viên cho xem ảnh và phiên không ẩn danh. */
+    private String candidateAvatarUrl;
     private ResumeStatus resumeStatus;
     private ResumeStructuredData parsedData;
     private String rawText;
