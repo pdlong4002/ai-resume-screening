@@ -327,7 +327,7 @@ Cách dùng:
 | --- | --- | --- | --- | --- |
 | [x] | U1 | **U1** design tokens matcha, nền phẳng, focus bàn phím | 30 | |
 | [x] | U2a | **U2a** Button, IconButton, Input, Textarea, Select, Field, Toggle | 45 | U1 |
-| [ ] | U2b | **U2b** Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar | 45 | U1 |
+| [x] | U2b | **U2b** Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar | 45 | U1 |
 | [ ] | U3 | **U3** khung app: sidebar dùng chung + icon, thanh trên, mobile, menu U7 | 45 | U2a, U2b |
 | [ ] | U4 | **U4** Đăng nhập + Đăng ký | 45 | U2a |
 | [ ] | U5 | **U5** Cài đặt | 40 | U3 |
