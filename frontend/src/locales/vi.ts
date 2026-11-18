@@ -340,6 +340,8 @@ export const vi: Translations = {
     importBtn: 'Thêm vào so sánh',
     importSuccess: 'Đã thêm {count} ứng viên vào đợt lọc và bắt đầu tính điểm!',
     emptyPoolTip: 'Hãy nạp các CV vào hệ thống trước hoặc tải file PDF trực tiếp.',
+    noneAccepted: 'Không thêm được CV nào trong số đã chọn vào phiên này.',
+    someRejected: '{count} CV đã chọn không thêm được.',
   },
 
   auth: {
@@ -800,6 +802,9 @@ export const vi: Translations = {
     deleteManyTitle: 'Xóa {count} ứng viên?',
     deleted: 'Đã xóa {count} ứng viên',
     deleteFailed: 'Không xóa được {count} ứng viên.',
+    applied: 'Đã ứng tuyển',
+    appliedHint: 'Ứng viên đã ứng tuyển vào JD của bạn. CV này thuộc về ứng viên nên chỉ họ xóa được; muốn bỏ ứng viên thì xóa hồ sơ ứng tuyển trong danh sách ứng viên của JD.',
+    deleteOwnOnly: 'Chỉ xóa được CV do bạn tải lên; CV của ứng viên ứng tuyển được bỏ qua.',
   },
   resumeView: {
     sectionsLabel: 'Các phần của CV',

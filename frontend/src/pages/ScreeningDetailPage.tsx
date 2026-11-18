@@ -296,6 +296,9 @@ export const ScreeningDetailPage: React.FC = () => {
 
       if (res.batchTaskId) {
         setActiveTaskId(res.batchTaskId);
+        // Item đã được tạo ngay khi upload: hiện ứng viên mới (đang xử lý) thay vì đợi cả lô chạy xong
+        fetchScreeningInfo();
+        fetchResults();
       } else {
         setIsUploading(false);
         fetchScreeningInfo();

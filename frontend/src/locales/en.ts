@@ -338,6 +338,8 @@ export const en = {
     importBtn: 'Import & Compare',
     importSuccess: 'Added {count} candidates to screening and initiated scoring!',
     emptyPoolTip: 'Upload resumes into campaigns first to build your talent pool.',
+    noneAccepted: 'None of the selected CVs could be added to this screening.',
+    someRejected: '{count} selected CV(s) could not be added.',
   },
 
   auth: {
@@ -798,6 +800,9 @@ export const en = {
     deleteManyTitle: 'Delete {count} candidates?',
     deleted: '{count} candidate(s) deleted',
     deleteFailed: 'Could not delete {count} candidate(s).',
+    applied: 'Applied',
+    appliedHint: 'Applied to one of your jobs. This CV belongs to the candidate, so only they can delete it; remove the application from the applicant list of the job instead.',
+    deleteOwnOnly: 'Only CVs you uploaded can be deleted; CVs of applicants are skipped.',
   },
   resumeView: {
     sectionsLabel: 'CV sections',
