@@ -43,6 +43,11 @@ export const en = {
     logout: 'Log out',
     recruiterRole: 'Recruiter',
     candidateRole: 'Candidate',
+    adminRole: 'Admin',
+    jobs: 'Jobs',
+    matchResults: 'Match results',
+    screenings: 'Screenings',
+    jobPostings: 'Job postings',
   },
 
   screening: {

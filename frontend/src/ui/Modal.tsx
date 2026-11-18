@@ -124,15 +124,19 @@ export function Modal({
   );
 }
 
-export type DrawerSize = 'md' | 'lg' | 'xl';
+export type DrawerSize = 'sm' | 'md' | 'lg' | 'xl';
 
 const DRAWER_SIZES: Record<DrawerSize, string> = {
+  sm: 'max-w-xs',
   md: 'max-w-md',
   lg: 'max-w-2xl',
   xl: 'max-w-4xl',
 };
 
-/** Ngăn kéo trượt từ cạnh phải (U2b): xem chi tiết ứng viên, CV… mà vẫn giữ ngữ cảnh trang. */
+/**
+ * Ngăn kéo trượt từ cạnh phải (U2b): xem chi tiết ứng viên, CV… mà vẫn giữ ngữ cảnh trang.
+ * `side="left"`: menu điều hướng trên mobile (U3).
+ */
 export function Drawer({
   open,
   onClose,
@@ -141,9 +145,10 @@ export function Drawer({
   children,
   footer,
   size = 'lg',
+  side = 'right',
   closeOnBackdrop = true,
   className,
-}: DialogBaseProps & { size?: DrawerSize }) {
+}: DialogBaseProps & { size?: DrawerSize; side?: 'left' | 'right' }) {
   const { ref, onCancel } = useNativeDialog(open, onClose);
   const titleId = useId();
   const descId = useId();
@@ -158,7 +163,8 @@ export function Drawer({
         if (closeOnBackdrop && e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        'my-0 ml-auto mr-0 h-full max-h-none w-full border-l border-line bg-surface p-0 text-ink shadow-popover',
+        'my-0 h-full max-h-none w-full border-line bg-surface p-0 text-ink shadow-popover',
+        side === 'right' ? 'ml-auto mr-0 border-l' : 'ml-0 mr-auto border-r',
         'backdrop:bg-brand-900/40',
         DRAWER_SIZES[size],
         className,

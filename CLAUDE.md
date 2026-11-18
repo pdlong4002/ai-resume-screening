@@ -163,7 +163,8 @@ The frontend uses React 19, TypeScript 6, Vite 8, and Tailwind v4 (through `@tai
   - Forms use react-hook-form with zod schemas in `schemas/`.
 - **Routing (`routes/AppRoutes.tsx`):** `ProtectedRoute` requires login. `RoleRoute` limits the screenings, talent-pool and jobs pages to `RECRUITER`/`ADMIN`.
 - **i18n:** custom, not a library. `useLanguageStore().t` returns the translation object. `locales/en.ts` defines the `Translations` type and `vi.ts` must match it, so every new UI string goes in **both** files.
-- **Barrels:** the `pages`, `components`, `common`, `services`, `types` and other folders have an `index.ts`. Export new modules through it.
+- **Barrels:** the `pages`, `components`, `common`, `services`, `types`, `ui` and other folders have an `index.ts`. Export new modules through it.
+- **UI rebuild (U*, in progress):** design tokens live in `index.css` `@theme` (matcha `brand-50..900`, `canvas`, `surface`, `line`, `ink`, `muted`, radii `rounded-chip|control|card`, `text-title`). New and rebuilt screens use only `src/ui` components (Button, Input, Select, Modal/Drawer on native `<dialog>`, Tabs, Table, Card, Badge, PageHeader…) and these tokens: no hand-written hex colors, `text-[11px]` sizes or glass/blur. Merge classes with `cn()` from `ui`. The shell is `layouts/MainLayout` + `Sidebar` + `Topbar`; menus per role are in `layouts/navigation.ts`. Old pages still carry their own styles until their U6 group.
 
 ## Known pitfalls
 

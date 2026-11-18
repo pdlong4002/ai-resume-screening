@@ -156,9 +156,9 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 
 Hướng đã duyệt (mockup: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN): tông matcha của app hiện tại, phẳng, rộng hết màn hình, bỏ khung kính/nền mờ; tự viết component trên Tailwind (không thêm thư viện); làm lại menu (U7) nhưng **giữ "Khám phá việc làm" cho recruiter**. Chỉ thay lớp hiển thị; services, types, store, i18n, routing giữ nguyên.
 
-- [ ] **U1 🔴 ⏱~30p Design tokens:** thang matcha 50–900 (`#1d522e` là màu chính, `#c8eac2` là 200), màu nền/chữ/viền, thang chữ (nhỏ nhất 12px), 3 mức bo góc, nền app phẳng; bật lại focus bàn phím (`outline: none !important` đang tắt toàn cục).
-- [ ] **U2 🔴 ⏱~90p Bộ component dùng chung** (`src/ui/`): (a) Button, IconButton, Input, Textarea, Select, Field, Toggle; (b) Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar.
-- [ ] **U3 🔴 ⏱~45p Khung app:** sidebar dùng chung (icon cho mọi mục, thu gọn được), thanh trên (ngôn ngữ, menu tài khoản), bản mobile (sidebar thành ngăn kéo); bỏ khung kính.
+- [x] **U1 🔴 ⏱~30p Design tokens:** thang matcha 50–900 (`#1d522e` là màu chính, `#c8eac2` là 200), màu nền/chữ/viền, thang chữ (nhỏ nhất 12px), 3 mức bo góc, nền app phẳng; bật lại focus bàn phím (`outline: none !important` đang tắt toàn cục).
+- [x] **U2 🔴 ⏱~90p Bộ component dùng chung** (`src/ui/`): (a) Button, IconButton, Input, Textarea, Select, Field, Toggle; (b) Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar.
+- [x] **U3 🔴 ⏱~45p Khung app:** sidebar dùng chung (icon cho mọi mục, thu gọn được), thanh trên (ngôn ngữ, menu tài khoản), bản mobile (sidebar thành ngăn kéo); bỏ khung kính.
 - [ ] **U4 🟡 ⏱~45p Đăng nhập / Đăng ký** chia đôi màn hình; nút đăng nhập demo chỉ ở dev.
 - [ ] **U5 🟡 ⏱~40p Cài đặt** có menu con; bỏ công tắc thông báo giả.
 - [ ] **U6 🟡 ⏱~540p Từng trang** (chia a–k trong bảng nhóm).
@@ -328,7 +328,7 @@ Cách dùng:
 | [x] | U1 | **U1** design tokens matcha, nền phẳng, focus bàn phím | 30 | |
 | [x] | U2a | **U2a** Button, IconButton, Input, Textarea, Select, Field, Toggle | 45 | U1 |
 | [x] | U2b | **U2b** Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar | 45 | U1 |
-| [ ] | U3 | **U3** khung app: sidebar dùng chung + icon, thanh trên, mobile, menu U7 | 45 | U2a, U2b |
+| [x] | U3 | **U3** khung app: sidebar dùng chung + icon, thanh trên, mobile, menu U7 | 45 | U2a, U2b |
 | [ ] | U4 | **U4** Đăng nhập + Đăng ký | 45 | U2a |
 | [ ] | U5 | **U5** Cài đặt | 40 | U3 |
 | [ ] | U6a | **U6a** CV của tôi + modal upload | 45 | U3 |

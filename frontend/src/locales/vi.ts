@@ -45,6 +45,11 @@ export const vi: Translations = {
     logout: 'Đăng xuất',
     recruiterRole: 'Nhà tuyển dụng',
     candidateRole: 'Ứng viên',
+    adminRole: 'Quản trị viên',
+    jobs: 'Việc làm',
+    matchResults: 'Kết quả match',
+    screenings: 'Lọc hồ sơ',
+    jobPostings: 'Tin tuyển dụng',
   },
 
   screening: {

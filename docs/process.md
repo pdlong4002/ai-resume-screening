@@ -28,10 +28,10 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 
 Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 
-- [ ] **U1** design tokens matcha, nền phẳng, focus bàn phím
-- [ ] **U2a** component form
-- [ ] **U2b** component hiển thị
-- [ ] **U3** khung app mới
+- [x] **U1** design tokens matcha, nền phẳng, focus bàn phím
+- [x] **U2a** component form
+- [x] **U2b** component hiển thị
+- [x] **U3** khung app mới
 
 ## Đang làm
 
@@ -83,6 +83,7 @@ Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G90** (F18 Redis cache + rate limit), **G07** (P1b + F1c), **G08** (P2), 2026-11-17
 - [x] **G92** (N13 tải nhiều CV vào Kho ứng viên), 2026-11-17
 - [x] **G46** (A9 metrics AI), **G31 + G32** (P3 tạo JD chạy nền, F2 so khớp project bằng id skill, formula v3), 2026-11-17
+- [x] **U1, U2a, U2b, U3** (design tokens matcha, bộ component `src/ui`, khung app mới), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -100,6 +101,17 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: U1 + U2a + U2b + U3 (nền tảng giao diện mới)
+
+- Thời gian: ước lượng ~150 phút / thực tế ~70 phút.
+- Đã làm:
+  - U1: token trong `index.css` `@theme` (thang matcha `brand-50..900`, nền/chữ/viền, màu trạng thái, bo góc `chip/control/card`, cỡ `text-title`); nền app phẳng; bật lại focus bàn phím (`:focus-visible`), tôn trọng giảm chuyển động.
+  - U2a: `src/ui` gồm Button, IconButton, Field, Input, Textarea, Select, Toggle; nhãn/gợi ý/lỗi gắn đúng `htmlFor`, `aria-invalid`, `aria-describedby`; dùng được với react-hook-form.
+  - U2b: Card, Badge, Tabs (phím mũi tên), Modal và Drawer trên `<dialog>` gốc (khóa focus, Esc, nền bị chặn), ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar.
+  - U3: `MainLayout` mới (bỏ khung kính/nền mờ, rộng hết màn hình), `Sidebar` dùng chung có icon cho mọi mục và thu gọn được (nhớ trong localStorage), `Topbar` có VI/EN và menu tài khoản, mobile mở menu dạng ngăn kéo; menu theo U7 trong `layouts/navigation.ts` (recruiter giữ "Khám phá việc làm").
+- Kiểm tra: `npm run build` + `npm run lint` sạch sau mỗi nhóm. Chưa xem giao diện bằng mắt (không có trình duyệt trong phiên).
+- Còn lại / lưu ý: các trang bên trong vẫn là giao diện cũ cho tới nhóm U6 tương ứng; trang đăng nhập vẫn cũ tới U4. "So khớp mới" còn trong menu ứng viên tới U6f.
 
 ### 2026-11-17: G46 + G31 + G32 (metrics AI, tạo JD chạy nền, project relevance theo id skill)
 
