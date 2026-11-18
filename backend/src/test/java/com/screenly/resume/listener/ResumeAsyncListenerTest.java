@@ -1,5 +1,9 @@
 package com.screenly.resume.listener;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.mockito.ArgumentCaptor;
+import org.springframework.util.MimeType;
+import com.screenly.resume.service.ScannedResumeTranscriber;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.client.LlmClient;
 import com.screenly.ai.dto.ResumeStructuredData;
@@ -89,7 +93,8 @@ public class ResumeAsyncListenerTest {
                 skillService,
                 resumeSkillRepository,
                 objectMapper,
-                eventPublisher
+                eventPublisher,
+                new ScannedResumeTranscriber(llmClient, fileStorage, true)
         );
     }
 
@@ -215,6 +220,39 @@ public class ResumeAsyncListenerTest {
         verify(taskTrackingService).updateFailed(eq(taskId), contains("scanned image"));
         verify(llmClient, never()).extractJson(anyString(), anyString(), any());
         assertEquals(ResumeStatus.FAILED, resume.getStatus());
+    }
+
+    /** A8b (G45): PDF scan, Gemini chép lại được chữ -> dùng text đó cho cả pipeline thay vì báo lỗi. */
+    @Test
+    void processResume_ScannedPdf_UsesVisionTranscription() {
+        Long resumeId = 1L;
+        Long taskId = 100L;
+        Resume resume = Resume.builder()
+                .id(resumeId)
+                .ownerId(10L)
+                .originalFilename("scan.pdf")
+                .contentType("application/pdf")
+                .storageKey("scan.pdf")
+                .status(ResumeStatus.UPLOADED)
+                .build();
+        String transcribed = "Experience\n" + "Backend developer building payment APIs with Java and Spring Boot. ".repeat(5);
+        when(resumeRepository.findById(resumeId)).thenReturn(Optional.of(resume));
+        when(fileStorage.loadAsResource("scan.pdf")).thenReturn(new ByteArrayResource("%PDF".getBytes()));
+        when(tikaExtractionService.extractText(any(Resource.class))).thenReturn("Page 1    Page 2");
+        when(llmClient.transcribeDocument(anyString(), anyString(), any(Resource.class), any(MimeType.class)))
+                .thenReturn(transcribed);
+        ResumeStructuredData data = new ResumeStructuredData("Scan Candidate", "scan@example.com", List.of(), List.of(),
+                List.of(), null, List.of(), 2.0, "Bachelor", List.of());
+        when(llmClient.extractJson(anyString(), anyString(), eq(ResumeStructuredData.class))).thenReturn(data);
+        when(structuredDataValidator.validateAndSanitize(any(ResumeStructuredData.class))).thenReturn(data);
+
+        listener.processResume(resumeId, taskId);
+
+        ArgumentCaptor<String> userPrompt = ArgumentCaptor.forClass(String.class);
+        verify(llmClient).extractJson(anyString(), userPrompt.capture(), eq(ResumeStructuredData.class));
+        assertTrue(userPrompt.getValue().contains("payment APIs"));
+        assertEquals(transcribed.trim(), resume.getRawText());
+        assertEquals(ResumeStatus.READY, resume.getStatus());
     }
 
     @Test

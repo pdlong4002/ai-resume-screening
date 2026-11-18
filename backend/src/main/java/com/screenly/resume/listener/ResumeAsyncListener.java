@@ -11,6 +11,7 @@ import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.resume.service.ResumeTextQuality;
+import com.screenly.resume.service.ScannedResumeTranscriber;
 import com.screenly.resume.service.TikaExtractionService;
 import com.screenly.storage.FileStorage;
 import com.screenly.task.service.TaskTrackingService;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 @Component
@@ -46,6 +48,7 @@ public class ResumeAsyncListener {
     private final ResumeSkillRepository resumeSkillRepository;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final ScannedResumeTranscriber scannedResumeTranscriber;
 
     /**
      * Lắng nghe Spring ApplicationEvent khi có hồ sơ mới được upload.
@@ -94,7 +97,15 @@ public class ResumeAsyncListener {
             resume.setRawText(rawText);
             resumeRepository.save(resume);
 
-            // A8a (G44): PDF scan / font lỗi -> dừng sớm với thông báo rõ ràng, không gửi rác cho LLM
+            // A8b (G45): PDF scan -> nhờ Gemini đọc thẳng file; được text tốt hơn thì dùng text đó
+            String recovered = scannedResumeTranscriber.recoverIfUnreadable(resume, rawText);
+            if (!Objects.equals(recovered, rawText)) {
+                rawText = recovered;
+                resume.setRawText(rawText);
+                resumeRepository.save(resume);
+            }
+
+            // A8a (G44): vẫn không đọc được -> dừng sớm với thông báo rõ ràng, không gửi rác cho LLM
             ResumeTextQuality.requireReadable(rawText);
 
             // 3. LLM trích xuất JSON theo schema chống Prompt Injection

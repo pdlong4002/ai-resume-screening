@@ -16,8 +16,10 @@ import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
+import org.springframework.util.MimeType;
 
 import java.util.Locale;
 import java.util.function.Function;
@@ -94,6 +96,21 @@ public class SpringAiLlmClient implements LlmClient {
     @Override
     public <T> T explainJson(String systemPrompt, String userContent, Class<T> responseType) {
         return callJson(systemPrompt, userContent, responseType, explanationTemperature, "explainJson:");
+    }
+
+    /**
+     * A8b (G45): Spring AI chuyển {@code Media} PDF thành phần {@code file} (base64) của chat completions
+     * trên endpoint OpenAI-compatible của Gemini. Không log nội dung trả về (dữ liệu CV).
+     */
+    @Override
+    public String transcribeDocument(String systemPrompt, String instruction, Resource document, MimeType mimeType) {
+        String operation = "transcribeDocument";
+        return retryExecutor.executeWithRetry(() -> contentAndRecordTokens(chatClient.prompt()
+                .system(systemPrompt)
+                .user(u -> u.text(instruction).media(mimeType, document))
+                .options(OpenAiChatOptions.builder().temperature(extractionTemperature))
+                .call()
+                .chatResponse(), operation), operation);
     }
 
     private <T> T callJson(String systemPrompt, String userContent, Class<T> responseType,
