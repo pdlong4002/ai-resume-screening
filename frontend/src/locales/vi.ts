@@ -378,6 +378,11 @@ export const vi: Translations = {
     notFoundDesc: 'Kết quả so khớp được yêu cầu không tồn tại hoặc bạn không có quyền truy cập.',
     goToHistory: 'Quay lại Lịch sử so khớp',
     startNewMatch: 'Bắt đầu so khớp mới',
+    loading: 'Đang tải kết quả match…',
+    levelHigh: 'Khớp cao',
+    levelGood: 'Khớp tốt',
+    levelModerate: 'Khớp trung bình',
+    levelLow: 'Khớp thấp',
   },
 
   scoreBreakdown: {

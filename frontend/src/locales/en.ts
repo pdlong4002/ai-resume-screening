@@ -376,6 +376,11 @@ export const en = {
     notFoundDesc: 'The requested match evaluation does not exist or you do not have permission.',
     goToHistory: 'Go to Match History',
     startNewMatch: 'Start New Match',
+    loading: 'Loading the match result…',
+    levelHigh: 'High match',
+    levelGood: 'Good match',
+    levelModerate: 'Moderate match',
+    levelLow: 'Low match',
   },
 
   scoreBreakdown: {

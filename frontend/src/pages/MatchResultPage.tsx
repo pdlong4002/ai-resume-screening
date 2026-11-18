@@ -7,7 +7,6 @@ import {
   Calendar,
   FileText,
   Briefcase,
-  Layers,
   AlertCircle,
   Trash2,
 } from 'lucide-react';
@@ -23,7 +22,7 @@ import {
   ScoreHistoryCard,
   AnimatedNumber,
 } from '../components/Match';
-import { CardSkeleton, ConfirmModal } from '../common';
+import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, EmptyState, PageHeader, Skeleton } from '../ui';
 import { useAuthStore, useLanguageStore } from '../store';
 
 export const MatchResultPage: React.FC = () => {
@@ -95,195 +94,138 @@ export const MatchResultPage: React.FC = () => {
       toast.success(t.matchHistory.deleteSuccess);
       navigate('/history', { replace: true });
     } catch (err: any) {
-      toast.error(err.message || t.matchHistory.deleteFailed);
+      // Đóng hộp xác nhận trước để toast lỗi không bị nền tối che
       setIsDeleting(false);
+      setIsDeleteModalOpen(false);
+      toast.error(err.message || t.matchHistory.deleteFailed);
     }
   };
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto pb-12">
-        <div className="flex items-center gap-3 pb-4 border-b border-emerald-100">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-50 animate-pulse" />
-          <div className="space-y-1">
-            <div className="w-48 h-5 bg-emerald-50 rounded-md animate-pulse" />
-            <div className="w-64 h-3 bg-emerald-50/70 rounded-md animate-pulse" />
-          </div>
+      <div role="status" aria-label={t.matchResult.loading} className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-8 w-72" />
+          <Skeleton className="h-4 w-96 max-w-full" />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <CardSkeleton />
-          <div className="md:col-span-2">
-            <CardSkeleton />
-          </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Skeleton className="h-72" />
+          <Skeleton className="h-72 lg:col-span-2" />
         </div>
-        <CardSkeleton />
+        <Skeleton className="h-48" />
       </div>
     );
   }
 
   if (errorMessage || !match) {
     return (
-      <div className="space-y-6 max-w-2xl mx-auto py-12 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-          <AlertCircle className="w-7 h-7" />
-        </div>
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold text-slate-900">{t.matchResult.notFoundTitle}</h2>
-          <p className="text-xs text-slate-500">
-            {errorMessage || t.matchResult.notFoundDesc}
-          </p>
-        </div>
-        <div className="flex justify-center gap-3 pt-2">
-          <Link
-            to="/history"
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-2xl transition-colors"
-          >
-            {t.matchResult.goToHistory}
-          </Link>
-          <Link
-            to="/new-match"
-            className="px-5 py-2.5 bg-[#2e7d52] hover:bg-[#256643] text-white text-xs font-semibold rounded-2xl shadow-md shadow-emerald-800/15 transition-all"
-          >
-            {t.matchResult.startNewMatch}
-          </Link>
-        </div>
-      </div>
+      <EmptyState
+        className="mx-auto mt-6 max-w-2xl"
+        icon={<AlertCircle className="size-6" />}
+        title={t.matchResult.notFoundTitle}
+        description={errorMessage || t.matchResult.notFoundDesc}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="secondary" onClick={() => navigate('/history')}>
+              {t.matchResult.goToHistory}
+            </Button>
+            <Button onClick={() => navigate('/new-match')}>{t.matchResult.startNewMatch}</Button>
+          </div>
+        }
+      />
     );
   }
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      {/* Top Header & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-100/80">
-        <div className="flex items-center gap-3.5">
-          <Link
-            to="/history"
-            className="p-2.5 rounded-2xl border border-emerald-200/70 bg-white hover:bg-emerald-50/60 text-slate-600 transition-colors shadow-2xs"
-            title={t.matchResult.backToHistory}
-          >
-            <ArrowLeft className="w-4 h-4 text-emerald-800" />
+    <div className="flex flex-col gap-6 pb-12">
+      <PageHeader
+        breadcrumb={
+          <Link to="/history" className="inline-flex items-center gap-1.5 font-semibold text-brand-700 hover:underline">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t.matchResult.backToHistory}
           </Link>
-
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                {t.matchResult.analysisNumber} #{match.id}
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-[11px] font-bold">
-                {t.matchResult.formula} {match.formulaVersion || 'v1'}
-              </span>
-            </div>
-
-            {/* Sub details */}
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mt-1">
-              <span className="flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
-                <strong className="text-slate-800 font-semibold">{match.jdTitle}</strong>
-              </span>
-              <span className="text-slate-300">•</span>
-              <span className="flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-slate-400" />
-                <span className="text-slate-600">{match.resumeFilename}</span>
-              </span>
-              <span className="text-slate-300">•</span>
-              <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                <Calendar className="w-3 h-3 text-slate-400" />
-                <span>{new Date(match.createdAt).toLocaleDateString()}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-emerald-200/80 hover:bg-emerald-50/50 text-slate-700 text-xs font-semibold rounded-2xl transition-all cursor-pointer shadow-2xs"
-          >
-            <Printer className="w-3.5 h-3.5 text-emerald-700" />
-            <span>{t.matchResult.printReport}</span>
-          </button>
-
-          <button
-            onClick={() => setIsDeleteModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-semibold rounded-2xl transition-all cursor-pointer shadow-2xs"
-            title={t.common.delete}
-          >
-            <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-            <span>{t.common.delete}</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/new-match')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#2e7d52] hover:bg-[#256643] text-white text-xs font-semibold rounded-2xl shadow-md shadow-emerald-800/15 transition-all cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
-            <span>{t.matchResult.newMatch}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Score & Breakdown Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left: Overall Circular Score */}
-        <div className="bg-white rounded-3xl border border-emerald-100/80 p-7 shadow-xs flex flex-col items-center justify-center text-center space-y-3">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-            {t.matchResult.overallCompatibility}
-          </span>
-          <ScoreCircle score={match.score} size={150} strokeWidth={11} />
-          <p className="text-[11px] text-slate-400 max-w-[200px] leading-relaxed">
-            {t.matchResult.compositeScoreDesc}
-          </p>
-          {match.scoreWithClaims != null && (
-            <div
-              className="w-full rounded-2xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-left"
-              title={t.whatIf.scoreWithClaimsHint}
-            >
-              <div className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
-                {t.whatIf.scoreWithClaims}
-              </div>
-              <div className="text-lg font-extrabold text-sky-800">
-                <AnimatedNumber value={match.scoreWithClaims} /> / 100
-              </div>
-              <div className="text-[10px] text-sky-700/80 leading-snug">{t.whatIf.scoreWithClaimsHint}</div>
-            </div>
-          )}
-        </div>
-
-        {/* Right: 4-Component Breakdown Bars */}
-        <div className="md:col-span-2 bg-white rounded-3xl border border-emerald-100/80 p-7 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-emerald-50">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                <Layers className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                {t.matchResult.scoringBreakdown}
-              </h3>
-            </div>
-            <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50/80 px-2 py-0.5 rounded-full border border-emerald-100">
-              {t.matchResult.deterministicWeights}
+        }
+        title={`${t.matchResult.analysisNumber} #${match.id}`}
+        badge={
+          <Badge tone="brand">
+            {t.matchResult.formula} {match.formulaVersion || 'v1'}
+          </Badge>
+        }
+        description={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <Briefcase className="size-4 text-brand-700" aria-hidden="true" />
+              <span className="sr-only">{t.matchResult.targetJd}:</span>
+              <strong className="font-semibold text-ink">{match.jdTitle}</strong>
             </span>
-          </div>
+            <span className="inline-flex items-center gap-1.5">
+              <FileText className="size-4" aria-hidden="true" />
+              <span className="sr-only">{t.matchResult.candidateResume}:</span>
+              {match.resumeFilename}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="size-4" aria-hidden="true" />
+              <time dateTime={match.createdAt}>{new Date(match.createdAt).toLocaleDateString()}</time>
+            </span>
+          </span>
+        }
+        actions={
+          <>
+            <Button variant="secondary" leftIcon={<Printer className="size-4" aria-hidden="true" />} onClick={() => window.print()}>
+              {t.matchResult.printReport}
+            </Button>
+            <Button
+              variant="secondary"
+              className="text-danger-700 hover:border-danger-600/40 hover:bg-danger-50"
+              leftIcon={<Trash2 className="size-4" aria-hidden="true" />}
+              onClick={() => setIsDeleteModalOpen(true)}
+            >
+              {t.common.delete}
+            </Button>
+            <Button leftIcon={<Sparkles className="size-4" aria-hidden="true" />} onClick={() => navigate('/new-match')}>
+              {t.matchResult.newMatch}
+            </Button>
+          </>
+        }
+      />
 
-          <ScoreBreakdownBars
-            breakdown={match.breakdown}
-            weightsUsed={match.weightsUsed}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="flex flex-col">
+          <CardHeader title={t.matchResult.overallCompatibility} />
+          <CardBody className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+            <ScoreCircle score={match.score} size={150} strokeWidth={11} />
+            <p className="max-w-60 text-sm text-muted">{t.matchResult.compositeScoreDesc}</p>
+            {match.scoreWithClaims != null && (
+              <div className="w-full rounded-control border border-info-700/20 bg-info-50 px-3 py-2.5 text-left">
+                <p className="text-xs font-semibold text-info-700">{t.whatIf.scoreWithClaims}</p>
+                <p className="text-lg font-extrabold text-info-700">
+                  <AnimatedNumber value={match.scoreWithClaims} /> / 100
+                </p>
+                <p className="text-xs text-info-700">{t.whatIf.scoreWithClaimsHint}</p>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader
+            title={t.matchResult.scoringBreakdown}
+            actions={<Badge tone="neutral">{t.matchResult.deterministicWeights}</Badge>}
           />
-        </div>
+          <CardBody>
+            <ScoreBreakdownBars breakdown={match.breakdown} weightsUsed={match.weightsUsed} />
+          </CardBody>
+        </Card>
       </div>
 
-      {/* Detailed Skill Matrix Comparison (3 Columns) */}
-      <div className="space-y-3">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900">
+      <section className="flex flex-col gap-3" aria-labelledby="skill-matrix-title">
+        <div className="flex flex-col gap-0.5">
+          <h2 id="skill-matrix-title" className="text-base font-bold text-ink">
             {t.matchResult.skillMatrixTitle}
-          </h3>
-          <p className="text-xs text-slate-500">
-            {t.matchResult.skillMatrixDesc}
-          </p>
+          </h2>
+          <p className="text-sm text-muted">{t.matchResult.skillMatrixDesc}</p>
         </div>
-
         <SkillsComparisonColumns
           matchedSkills={match.matchedSkills || []}
           partialSkills={match.partialSkills || []}
@@ -293,7 +235,7 @@ export const MatchResultPage: React.FC = () => {
           onToggleClaim={handleToggleClaim}
           skillEvidence={match.skillEvidence}
         />
-      </div>
+      </section>
 
       {/* What-If Simulator (N1): engine tính lại điểm, không gọi AI */}
       <WhatIfSimulator
@@ -310,17 +252,15 @@ export const MatchResultPage: React.FC = () => {
       {/* AI Grounded Explanation Card */}
       <AiExplanationCard explanation={match.explanation} />
 
-      {/* Delete Confirmation Modal */}
-      <ConfirmModal
-        isOpen={isDeleteModalOpen}
+      <ConfirmDialog
+        open={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDelete}
         title={t.matchHistory.deleteMatchTitle}
         message={`${t.matchHistory.deleteMatchMessage} (${match.jdTitle})`}
-        confirmText={t.matchHistory.deleteMatchConfirm}
-        cancelText={t.common.cancel}
-        isDanger={true}
-        isLoading={isDeleting}
-        onConfirm={handleDelete}
-        onCancel={() => setIsDeleteModalOpen(false)}
+        confirmLabel={t.matchHistory.deleteMatchConfirm}
+        danger
+        loading={isDeleting}
       />
     </div>
   );
