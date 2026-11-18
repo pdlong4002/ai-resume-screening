@@ -112,7 +112,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **N13 🟡 ⏱~35p Recruiter tải nhiều CV vào Kho ứng viên** (bạn yêu cầu 2026-11-17)
   - Vấn đề: trang Kho ứng viên không có nút upload; recruiter chỉ đưa CV vào kho qua batch screening hoặc khi ứng viên apply.
   - Cách làm: nút "Tải CV lên" mở modal upload nhiều file (tối đa 10 file mỗi lượt theo rate limit 10 lần/phút), upload lần lượt, chờ AI phân tích song song, trạng thái riêng từng file; xong thì tải lại danh sách.
-- [ ] **N14 🟡 ⏱~90p Ảnh đại diện** (bạn yêu cầu 2026-11-18)
+- [x] **N14 🟡 ⏱~90p Ảnh đại diện** (bạn yêu cầu 2026-11-18)
   - Mọi người tải ảnh đại diện (JPG/PNG/WebP, tối đa 2MB, kiểm tra đúng định dạng ảnh), đổi hoặc xóa trong Cài đặt; ảnh hiện ở thanh trên.
   - Ứng viên có công tắc "Cho nhà tuyển dụng xem ảnh", **mặc định tắt** (bạn chọn). Recruiter chỉ thấy ảnh khi ứng viên bật và có quan hệ thật (ứng tuyển vào JD của mình / CV trong phiên không ẩn danh của mình). Phiên lọc hồ sơ bật ẩn danh (N11) thì luôn ẩn ảnh.
   - Chia: (a) backend: migration mới, API tải/xem/xóa ảnh, kiểm tra quyền xem, thêm URL ảnh vào DTO; (b) frontend: Cài đặt + hiện ảnh ở thanh trên, danh sách ứng viên của JD, bảng xếp hạng, ngăn kéo ứng viên, Kho ứng viên.
@@ -283,7 +283,7 @@ Cách dùng:
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
 | [x] | G95 | **N14a** ảnh đại diện: migration, API tải/xem/xóa, quyền xem, URL ảnh trong DTO | 45 | |
-| [ ] | G96 | **N14b** ảnh đại diện: Cài đặt + hiện ảnh ở thanh trên, ứng viên, bảng xếp hạng, kho | 45 | G95 |
+| [x] | G96 | **N14b** ảnh đại diện: Cài đặt + hiện ảnh ở thanh trên, ứng viên, bảng xếp hạng, kho | 45 | G95 |
 | [x] | G92 | **N13** nút + modal tải nhiều CV trong Kho ứng viên | 35 | |
 | [x] | G91 | **F19** chặn recruiter xem CV / file gốc khi screening đang ẩn danh | 30 | G25 |
 | [x] | G46 | **A9** metrics token, độ trễ, số lần retry (Micrometer) | 25 | |

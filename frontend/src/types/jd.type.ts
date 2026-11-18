@@ -49,6 +49,8 @@ export interface JobApplicationResponse {
   candidateId: number;
   candidateName?: string;
   candidateEmail?: string;
+  /** N14: chỉ có khi ứng viên cho nhà tuyển dụng xem ảnh */
+  candidateAvatarUrl?: string | null;
   resumeId: number;
   resumeFilename?: string;
   resumeExperienceYears?: number;

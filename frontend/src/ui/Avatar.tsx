@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { User as UserIcon } from 'lucide-react';
 import { cn } from './cn';
 
@@ -26,6 +27,9 @@ const initials = (name: string) => {
 /** Ảnh đại diện tròn (U2b). Tên đã hiện bên cạnh nên avatar chỉ để trang trí (aria-hidden). */
 export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
   const text = name ? initials(name) : '';
+  // N14: ảnh lỗi / không có quyền xem -> quay về chữ cái đầu (nhớ theo src để đổi ảnh thì thử lại)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(src) && failedSrc !== src;
   return (
     <span
       aria-hidden="true"
@@ -35,8 +39,8 @@ export function Avatar({ name, src, size = 'md', className }: AvatarProps) {
         className,
       )}
     >
-      {src ? (
-        <img src={src} alt="" className="size-full object-cover" />
+      {showImage ? (
+        <img src={src ?? undefined} alt="" className="size-full object-cover" onError={() => setFailedSrc(src ?? null)} />
       ) : text ? (
         text
       ) : (

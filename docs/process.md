@@ -20,7 +20,7 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 Chọn ngày 2026-11-18 (bạn yêu cầu), nhánh `feat/avatar`:
 
 - [x] **G95** N14a ảnh đại diện: backend
-- [ ] **G96** N14b ảnh đại diện: frontend
+- [x] **G96** N14b ảnh đại diện: frontend
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -88,6 +88,7 @@ Nhánh `feat/section-chunks` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
     - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
     - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
+    - [ ] (N14) Ảnh đại diện: tải/đổi/xóa trong Cài đặt (ảnh hiện ở thanh trên); ứng viên bật "Cho nhà tuyển dụng xem ảnh" rồi recruiter (có JD ứng viên đã ứng tuyển) thấy ảnh ở danh sách ứng viên và bảng xếp hạng; tắt đi hoặc phiên bật ẩn danh thì không thấy
     - [ ] (G14) Sau reindex: xóa một CV rồi kiểm tra Redis không còn chunk của nó (`FT.SEARCH screenly-index "@resumeId:[ID ID]"` trả 0). Đã xem bytecode Spring AI 2.0.1 (`LIMIT 0 1000` rồi xóa từng key) nhưng chưa chạy trên Redis thật
   - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
@@ -146,6 +147,17 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: G96 (N14b ảnh đại diện, frontend)
+
+- Thời gian: ước lượng ~45 phút / thực tế ~25 phút.
+- Đã làm:
+  - `utils/avatar.ts`: `avatarSrc()` gắn access token (`?token=`) vào URL ảnh như file CV; giới hạn 2MB / JPG-PNG-WebP phía trình duyệt. `ui/Avatar`: ảnh lỗi hoặc không có quyền thì quay về chữ cái đầu.
+  - Cài đặt > Hồ sơ: khối ảnh đại diện (tải / đổi / xóa, kết quả và lỗi hiện tại chỗ); ứng viên có `Toggle` "Cho nhà tuyển dụng xem ảnh" (lưu ngay, gửi lại hồ sơ đang lưu chứ không lấy bản đang sửa dở).
+  - Hiện ảnh ở thanh trên, danh sách ứng viên của JD, bảng xếp hạng và ngăn kéo ứng viên (phiên ẩn danh không có URL ảnh từ backend).
+  - Types `User.avatarUrl/avatarVisibleToRecruiters`, `candidateAvatarUrl`; `authService.uploadAvatar/removeAvatar`; i18n `avatarSettings`.
+- Kiểm tra: `npm run build` + lint (vẫn 2 cảnh báo cũ). Chưa xem giao diện bằng mắt.
+- Chưa làm: Kho ứng viên chưa hiện ảnh vì `ResumeResponse` chưa có URL ảnh của chủ CV (cần thêm ở backend, mục nhỏ riêng nếu bạn muốn).
 
 ### 2026-11-18: G95 (N14a ảnh đại diện, backend)
 

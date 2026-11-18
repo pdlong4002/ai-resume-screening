@@ -70,6 +70,26 @@ export const authService = {
   },
 
   /**
+   * N14: tải / đổi ảnh đại diện. Endpoint: POST /api/users/me/avatar (multipart "file")
+   */
+  uploadAvatar: async (file: File): Promise<User> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await apiClient.post<ApiResponse<User>>('/users/me/avatar', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data.result;
+  },
+
+  /**
+   * N14: xóa ảnh đại diện. Endpoint: DELETE /api/users/me/avatar
+   */
+  removeAvatar: async (): Promise<User> => {
+    const response = await apiClient.delete<ApiResponse<User>>('/users/me/avatar');
+    return response.data.result;
+  },
+
+  /**
    * Change user password
    * Endpoint: PUT /api/auth/change-password
    */

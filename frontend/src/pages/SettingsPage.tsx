@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Globe, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { Camera, Globe, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -18,7 +18,9 @@ import {
   PageHeader,
   PasswordInput,
   Textarea,
+  Toggle,
 } from '../ui';
+import { AVATAR_ACCEPT, AVATAR_MAX_BYTES, avatarSrc } from '../utils';
 
 type Section = 'profile' | 'security' | 'preferences';
 const SECTIONS: Section[] = ['profile', 'security', 'preferences'];
@@ -29,7 +31,115 @@ const formatDate = (iso: string | undefined, lang: string) => {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US', { month: 'long', year: 'numeric' });
 };
 
-/** Hồ sơ tài khoản: tên, chức danh, công ty, điện thoại, giới thiệu. */
+/**
+ * Ảnh đại diện (N14): tải / đổi / xóa; ứng viên bật hoặc tắt việc cho nhà tuyển dụng xem ảnh (mặc định tắt).
+ * Kết quả và lỗi hiện ngay tại chỗ.
+ */
+function AvatarSettings() {
+  const { user, setUser } = useAuthStore();
+  const { t } = useLanguageStore();
+  const [busy, setBusy] = useState<'upload' | 'remove' | 'visibility' | null>(null);
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  const isCandidate = user?.role === 'CANDIDATE';
+
+  const run = async (kind: 'upload' | 'remove' | 'visibility', action: () => Promise<void>, ok: string, fail: string) => {
+    setBusy(kind);
+    setMessage(null);
+    try {
+      await action();
+      setMessage({ tone: 'ok', text: ok });
+    } catch (err: unknown) {
+      const apiMessage = (err as { response?: { data?: { message?: string } } }).response?.data?.message;
+      setMessage({ tone: 'error', text: apiMessage || fail });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!AVATAR_ACCEPT.split(',').includes(file.type)) {
+      setMessage({ tone: 'error', text: t.avatarSettings.wrongType });
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      setMessage({ tone: 'error', text: t.avatarSettings.tooLarge });
+      return;
+    }
+    run('upload', async () => setUser(await authService.uploadAvatar(file)), t.avatarSettings.uploaded, t.avatarSettings.uploadFailed);
+  };
+
+  const setVisible = (visible: boolean) =>
+    run(
+      'visibility',
+      async () => {
+        if (!user) return;
+        // Gửi lại hồ sơ đang lưu (không lấy bản đang sửa dở trong form bên dưới)
+        setUser(
+          await authService.updateProfile({
+            fullName: user.fullName,
+            phoneNumber: user.phoneNumber || undefined,
+            title: user.title || undefined,
+            company: user.company || undefined,
+            bio: user.bio || undefined,
+            avatarVisibleToRecruiters: visible,
+          }),
+        );
+      },
+      visible ? t.avatarSettings.visibleOn : t.avatarSettings.visibleOff,
+      t.avatarSettings.visibilityFailed,
+    );
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-line px-5 py-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <label
+          className={cn(
+            'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-control border border-line-strong bg-surface px-3 text-sm font-semibold text-ink transition-colors hover:bg-brand-50',
+            'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500',
+            busy !== null && 'pointer-events-none opacity-60',
+          )}
+        >
+          <Camera className="size-4" aria-hidden="true" />
+          {busy === 'upload' ? t.avatarSettings.uploading : user?.avatarUrl ? t.avatarSettings.change : t.avatarSettings.upload}
+          <input type="file" accept={AVATAR_ACCEPT} className="sr-only" onChange={onPick} disabled={busy !== null} />
+        </label>
+        {user?.avatarUrl && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-danger-700 hover:bg-danger-50"
+            leftIcon={<Trash2 className="size-4" aria-hidden="true" />}
+            loading={busy === 'remove'}
+            disabled={busy !== null}
+            onClick={() =>
+              run('remove', async () => setUser(await authService.removeAvatar()), t.avatarSettings.removed, t.avatarSettings.removeFailed)
+            }
+          >
+            {t.avatarSettings.remove}
+          </Button>
+        )}
+        <span className="text-xs text-muted">{t.avatarSettings.hint}</span>
+      </div>
+      {isCandidate && (
+        <Toggle
+          checked={Boolean(user?.avatarVisibleToRecruiters)}
+          onChange={setVisible}
+          disabled={busy !== null}
+          label={t.avatarSettings.visibleLabel}
+          description={t.avatarSettings.visibleHint}
+        />
+      )}
+      <p role="status" className={cn('min-h-5 text-sm', message?.tone === 'error' ? 'text-danger-700' : 'text-muted')}>
+        {message?.text}
+      </p>
+    </div>
+  );
+}
+
+/** Hồ sơ tài khoản: ảnh đại diện, tên, chức danh, công ty, điện thoại, giới thiệu. */
 function ProfileSection() {
   const { user, setUser } = useAuthStore();
   const { t, lang } = useLanguageStore();
@@ -81,7 +191,7 @@ function ProfileSection() {
     <Card>
       <form onSubmit={save} noValidate>
         <div className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-4">
-          <Avatar name={user?.fullName} size="lg" />
+          <Avatar name={user?.fullName} src={avatarSrc(user?.avatarUrl)} size="lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="truncate text-base font-bold text-ink">{user?.fullName}</h2>
@@ -93,6 +203,8 @@ function ProfileSection() {
             </p>
           </div>
         </div>
+
+        <AvatarSettings />
 
         <CardBody className="grid grid-cols-1 gap-x-5 gap-y-4 py-5 md:grid-cols-2">
           <Input

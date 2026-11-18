@@ -9,6 +9,10 @@ export interface User {
   title?: string;
   company?: string;
   bio?: string;
+  /** N14: URL ảnh đại diện (kèm ?v=), dùng qua avatarSrc() */
+  avatarUrl?: string | null;
+  /** N14: ứng viên cho nhà tuyển dụng xem ảnh (mặc định không) */
+  avatarVisibleToRecruiters?: boolean;
   createdAt?: string;
 }
 
@@ -18,6 +22,8 @@ export interface UpdateProfileRequest {
   title?: string;
   company?: string;
   bio?: string;
+  /** N14: undefined = giữ nguyên */
+  avatarVisibleToRecruiters?: boolean;
 }
 
 export interface ChangePasswordRequest {

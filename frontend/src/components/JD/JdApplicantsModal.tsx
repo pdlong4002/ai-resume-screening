@@ -6,6 +6,7 @@ import type { JdResponse, JobApplicationResponse } from '../../types';
 import { useLanguageStore } from '../../store';
 import { Avatar, Badge, Button, ConfirmDialog, Drawer, EmptyState, IconButton, Skeleton, type BadgeTone } from '../../ui';
 import { ResumePdfPreviewModal } from '../Resume';
+import { avatarSrc } from '../../utils';
 import { FitReportCard } from '../Match';
 
 interface JdApplicantsModalProps {
@@ -121,7 +122,7 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({ isOpen, on
                   <li key={app.id} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-start gap-3">
-                        <Avatar name={app.candidateName} />
+                        <Avatar name={app.candidateName} src={avatarSrc(app.candidateAvatarUrl)} />
                         <div className="min-w-0">
                           <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
                             <span className="truncate">{name}</span>
