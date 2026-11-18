@@ -21,6 +21,7 @@ import {
   WhatIfSimulator,
   ScoreHistoryCard,
   AnimatedNumber,
+  NewMatchDialog,
 } from '../components/Match';
 import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, EmptyState, PageHeader, Skeleton } from '../ui';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -37,6 +38,7 @@ export const MatchResultPage: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [simulatorRefreshKey, setSimulatorRefreshKey] = useState(0);
   const [isSavingClaim, setIsSavingClaim] = useState(false);
+  const [matchDialog, setMatchDialog] = useState({ open: false, nonce: 0 });
   const { user } = useAuthStore();
   // Chỉ ứng viên (chủ CV) mới tự xác nhận skill; backend vẫn kiểm tra quyền
   const canClaim = user?.role === 'CANDIDATE';
@@ -130,7 +132,7 @@ export const MatchResultPage: React.FC = () => {
             <Button variant="secondary" onClick={() => navigate('/history')}>
               {t.matchResult.goToHistory}
             </Button>
-            <Button onClick={() => navigate('/new-match')}>{t.matchResult.startNewMatch}</Button>
+            <Button onClick={() => navigate('/history?new=1')}>{t.matchResult.startNewMatch}</Button>
           </div>
         }
       />
@@ -183,7 +185,7 @@ export const MatchResultPage: React.FC = () => {
             >
               {t.common.delete}
             </Button>
-            <Button leftIcon={<Sparkles className="size-4" aria-hidden="true" />} onClick={() => navigate('/new-match')}>
+            <Button leftIcon={<Sparkles className="size-4" aria-hidden="true" />} onClick={() => setMatchDialog((m) => ({ open: true, nonce: m.nonce + 1 }))}>
               {t.matchResult.newMatch}
             </Button>
           </>
@@ -251,6 +253,13 @@ export const MatchResultPage: React.FC = () => {
 
       {/* AI Grounded Explanation Card */}
       <AiExplanationCard explanation={match.explanation} />
+
+      <NewMatchDialog
+        key={matchDialog.nonce}
+        open={matchDialog.open}
+        initialResumeId={match.resumeId}
+        onClose={() => setMatchDialog((m) => ({ ...m, open: false }))}
+      />
 
       <ConfirmDialog
         open={isDeleteModalOpen}

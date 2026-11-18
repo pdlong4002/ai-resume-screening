@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, ArrowRight, Briefcase, FileText, GraduationCap, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService, matchingService, resumeService } from '../services';
 import type { MatchResponse, ResumeResponse } from '../types';
 import { ParsedResumeModal, ResumeUploadModal } from '../components/Resume';
+import { NewMatchDialog } from '../components/Match';
 import { TOAST_MESSAGES } from '../constants';
 import { useLanguageStore } from '../store';
 import { formatYearsExperience } from '../utils';
@@ -227,7 +228,6 @@ function RecentMatches({ matches, loading }: { matches: MatchResponse[]; loading
 
 /** CV của tôi (U6a): số liệu, danh sách CV dạng thẻ, match gần đây. */
 export const MyResumePage: React.FC = () => {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { t } = useLanguageStore();
 
@@ -235,6 +235,9 @@ export const MyResumePage: React.FC = () => {
   const [viewing, setViewing] = useState<ResumeResponse | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // U6f: so khớp mới là hộp thoại, mở từ thẻ CV thì chọn sẵn CV đó
+  const [matchDialog, setMatchDialog] = useState<{ open: boolean; nonce: number; resumeId?: number }>({ open: false, nonce: 0 });
+  const openMatch = (resumeId?: number) => setMatchDialog((m) => ({ open: true, nonce: m.nonce + 1, resumeId }));
 
   const resumesQuery = useQuery({
     queryKey: ['resumes', 'me'],
@@ -281,7 +284,7 @@ export const MyResumePage: React.FC = () => {
         description={t.resumes.pageLead}
         actions={
           <>
-            <Button variant="secondary" onClick={() => navigate('/new-match')}>
+            <Button variant="secondary" onClick={() => openMatch()}>
               {t.resumes.matchWithJd}
             </Button>
             <Button leftIcon={<Plus className="size-4" aria-hidden="true" />} onClick={() => openUpload()}>
@@ -326,7 +329,7 @@ export const MyResumePage: React.FC = () => {
                   key={r.id}
                   resume={r}
                   previousName={r.previousResumeId ? nameOf.get(r.previousResumeId) : undefined}
-                  onMatch={() => navigate('/new-match', { state: { resumeId: r.id } })}
+                  onMatch={() => openMatch(r.id)}
                   onView={() => setViewing(r)}
                   onNewVersion={() => openUpload(r.id)}
                   onDelete={() => setDeleteId(r.id)}
@@ -360,6 +363,13 @@ export const MyResumePage: React.FC = () => {
           setViewing(null);
           setDeleteId(id);
         }}
+      />
+
+      <NewMatchDialog
+        key={matchDialog.nonce}
+        open={matchDialog.open}
+        initialResumeId={matchDialog.resumeId}
+        onClose={() => setMatchDialog((m) => ({ ...m, open: false }))}
       />
 
       <ConfirmDialog

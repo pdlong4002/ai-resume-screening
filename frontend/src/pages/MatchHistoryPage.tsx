@@ -1,339 +1,281 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import {
-  History,
-  Sparkles,
-  Search,
-  ArrowRight,
-  Briefcase,
-  FileText,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  Filter,
-  Trash2,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Calendar, CheckCircle2, FileText, Filter, History, Search, Sparkles, Trash2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { matchingService } from '../services';
 import type { MatchResponse } from '../types';
-import { EmptyState, CardSkeleton, ConfirmModal, LoadMoreButton } from '../common';
+import { LoadMoreButton } from '../common';
+import { NewMatchDialog } from '../components/Match';
 import { useLanguageStore } from '../store';
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  IconButton,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+  type BadgeTone,
+} from '../ui';
 
 /** Số kết quả mỗi lần tải (backend giới hạn tối đa 100). */
 const HISTORY_PAGE_SIZE = 50;
+const HISTORY_KEY = ['matches', 'me', 'history'];
 
+type ScoreFilter = 'ALL' | 'HIGH' | 'MODERATE' | 'LOW';
+type SortBy = 'NEWEST' | 'SCORE_DESC' | 'SCORE_ASC';
+
+const scoreTone = (score: number): BadgeTone => (score >= 75 ? 'success' : score >= 50 ? 'warning' : 'danger');
+
+/**
+ * Kết quả match (U6f): lịch sử match của tôi, lọc/sắp xếp trên các trang đã tải.
+ * "So khớp mới" là hộp thoại; `/new-match` cũ chuyển hướng về đây với `?new=1`.
+ */
 export const MatchHistoryPage: React.FC = () => {
-  const navigate = useNavigate();
   const { t } = useLanguageStore();
+  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [matches, setMatches] = useState<MatchResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  // G35: lịch sử match phân trang ở backend
-  const [historyPage, setHistoryPage] = useState(1);
-  const [historyTotal, setHistoryTotal] = useState(0);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [newMatch, setNewMatch] = useState(() => ({ open: searchParams.get('new') === '1', nonce: 0 }));
   const [matchToDelete, setMatchToDelete] = useState<MatchResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Filters & Search
   const [searchQuery, setSearchQuery] = useState('');
-  const [scoreFilter, setScoreFilter] = useState<'ALL' | 'HIGH' | 'MODERATE' | 'LOW'>('ALL');
-  const [sortBy, setSortBy] = useState<'NEWEST' | 'SCORE_DESC' | 'SCORE_ASC'>('NEWEST');
+  const [scoreFilter, setScoreFilter] = useState<ScoreFilter>('ALL');
+  const [sortBy, setSortBy] = useState<SortBy>('NEWEST');
 
-  useEffect(() => {
-    const fetchMatches = async () => {
-      try {
-        setIsLoading(true);
-        const data = await matchingService.getMyMatches(1, HISTORY_PAGE_SIZE);
-        setMatches(data.items);
-        setHistoryPage(1);
-        setHistoryTotal(data.totalElements);
-      } catch (err: any) {
-        toast.error(err.message || 'Failed to load match history');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  // G35: lịch sử match phân trang ở backend
+  const historyQuery = useInfiniteQuery({
+    queryKey: HISTORY_KEY,
+    queryFn: ({ pageParam }) => matchingService.getMyMatches(pageParam, HISTORY_PAGE_SIZE),
+    initialPageParam: 1,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + p.items.length, 0);
+      return loaded < last.totalElements ? pages.length + 1 : undefined;
+    },
+  });
 
-    fetchMatches();
-  }, []);
+  const matches = historyQuery.data?.pages.flatMap((p) => p.items) ?? [];
+  const total = historyQuery.data?.pages.at(-1)?.totalElements ?? 0;
 
-  const handleLoadMore = async () => {
-    try {
-      setLoadingMore(true);
-      const data = await matchingService.getMyMatches(historyPage + 1, HISTORY_PAGE_SIZE);
-      setMatches((prev) => [...prev, ...data.items]);
-      setHistoryPage(historyPage + 1);
-      setHistoryTotal(data.totalElements);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to load match history');
-    } finally {
-      setLoadingMore(false);
+  const openNewMatch = () => setNewMatch((m) => ({ open: true, nonce: m.nonce + 1 }));
+  const closeNewMatch = () => {
+    setNewMatch((m) => ({ ...m, open: false }));
+    if (searchParams.has('new')) {
+      searchParams.delete('new');
+      setSearchParams(searchParams, { replace: true });
     }
   };
 
   const handleDeleteMatch = async () => {
     if (!matchToDelete) return;
+    setIsDeleting(true);
     try {
-      setIsDeleting(true);
       await matchingService.deleteMatch(matchToDelete.id);
-      setMatches((prev) => prev.filter((item) => item.id !== matchToDelete.id));
-      setHistoryTotal((total) => Math.max(0, total - 1));
-      toast.success(t.matchHistory.deleteSuccess);
       setMatchToDelete(null);
-    } catch (err: any) {
-      toast.error(err.message || t.matchHistory.deleteFailed);
+      await queryClient.invalidateQueries({ queryKey: ['matches'] });
+      toast.success(t.matchHistory.deleteSuccess);
+    } catch (err: unknown) {
+      // Đóng hộp xác nhận trước để toast lỗi không bị nền tối che
+      setMatchToDelete(null);
+      toast.error((err as Error).message || t.matchHistory.deleteFailed);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  // Filtered and Sorted list
   const filteredMatches = matches
     .filter((m) => {
-      // 1. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matchesTitle = m.jdTitle?.toLowerCase().includes(q);
-        const matchesResume = m.resumeFilename?.toLowerCase().includes(q);
-        if (!matchesTitle && !matchesResume) return false;
+        if (!m.jdTitle?.toLowerCase().includes(q) && !m.resumeFilename?.toLowerCase().includes(q)) return false;
       }
-
-      // 2. Score filter
       if (scoreFilter === 'HIGH' && m.score < 75) return false;
       if (scoreFilter === 'MODERATE' && (m.score < 50 || m.score >= 75)) return false;
       if (scoreFilter === 'LOW' && m.score >= 50) return false;
-
       return true;
     })
     .sort((a, b) => {
       if (sortBy === 'SCORE_DESC') return b.score - a.score;
       if (sortBy === 'SCORE_ASC') return a.score - b.score;
-      // Default: NEWEST
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
 
+  const clearFilters = () => {
+    setSearchQuery('');
+    setScoreFilter('ALL');
+  };
+
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
-            <span>{t.matchHistory.title}</span>
-            <History className="w-5 h-5 text-[#184e36]" />
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            {t.matchHistory.subtitle}
-          </p>
+    <div className="flex flex-col gap-6 pb-12">
+      <PageHeader
+        title={t.matchHistory.title}
+        description={t.matchHistoryPage.lead}
+        actions={
+          <Button leftIcon={<Sparkles className="size-4" aria-hidden="true" />} onClick={openNewMatch}>
+            {t.matchDialog.title}
+          </Button>
+        }
+      />
+
+      <Card role="search" aria-label={t.matchHistoryPage.filtersLabel} className="flex flex-col gap-3 p-4 md:flex-row md:items-end">
+        <Input
+          label={t.matchHistoryPage.searchLabel}
+          containerClassName="flex-1"
+          leftIcon={<Search className="size-4" aria-hidden="true" />}
+          placeholder={t.matchHistory.searchPlaceholder}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
+        <Select
+          label={t.matchHistoryPage.scoreLabel}
+          containerClassName="md:w-48"
+          value={scoreFilter}
+          onChange={(e) => setScoreFilter(e.target.value as ScoreFilter)}
+          options={[
+            { value: 'ALL', label: t.matchHistory.allScores },
+            { value: 'HIGH', label: t.matchHistory.highFit },
+            { value: 'MODERATE', label: t.matchHistory.moderateFit },
+            { value: 'LOW', label: t.matchHistory.lowFit },
+          ]}
+        />
+        <Select
+          label={t.matchHistoryPage.sortLabel}
+          containerClassName="md:w-48"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortBy)}
+          options={[
+            { value: 'NEWEST', label: t.matchHistory.newestFirst },
+            { value: 'SCORE_DESC', label: t.matchHistory.highestScore },
+            { value: 'SCORE_ASC', label: t.matchHistory.lowestScore },
+          ]}
+        />
+      </Card>
+
+      {historyQuery.isLoading ? (
+        <div className="flex flex-col gap-3" role="status" aria-label={t.matchResult.loading}>
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
         </div>
-
-        <button
-          onClick={() => navigate('/new-match')}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#184e36] hover:bg-[#123e2b] text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all cursor-pointer"
-        >
-          <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>{t.resumes.newMatch}</span>
-        </button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-        {/* Search */}
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder={t.matchHistory.searchPlaceholder}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-xs text-slate-800 bg-white transition-all outline-hidden"
-          />
-        </div>
-
-        {/* Filter Dropdowns */}
-        <div className="flex items-center gap-2">
-          {/* Score Range */}
-          <div className="relative">
-            <select
-              value={scoreFilter}
-              onChange={(e) => setScoreFilter(e.target.value as any)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 transition-all outline-hidden cursor-pointer"
-            >
-              <option value="ALL">{t.matchHistory.allScores}</option>
-              <option value="HIGH">{t.matchHistory.highFit}</option>
-              <option value="MODERATE">{t.matchHistory.moderateFit}</option>
-              <option value="LOW">{t.matchHistory.lowFit}</option>
-            </select>
-          </div>
-
-          {/* Sort By */}
-          <div className="relative">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 transition-all outline-hidden cursor-pointer"
-            >
-              <option value="NEWEST">{t.matchHistory.newestFirst}</option>
-              <option value="SCORE_DESC">{t.matchHistory.highestScore}</option>
-              <option value="SCORE_ASC">{t.matchHistory.lowestScore}</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Loading Skeleton */}
-      {isLoading && (
-        <div className="space-y-4">
-          <CardSkeleton />
-          <CardSkeleton />
-          <CardSkeleton />
-        </div>
-      )}
-
-      {/* Matches List */}
-      {!isLoading && filteredMatches.length > 0 && (
-        <div className="space-y-3.5">
-          {filteredMatches.map((m) => {
-            const score = m.score;
-            let badgeColors = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-            if (score < 50) {
-              badgeColors = 'bg-rose-50 text-rose-700 border-rose-200';
-            } else if (score < 75) {
-              badgeColors = 'bg-amber-50 text-amber-700 border-amber-200';
-            }
-
-            return (
-              <div
-                key={m.id}
-                className="bg-white rounded-3xl border border-slate-200/80 hover:border-emerald-300 p-5 shadow-xs hover:shadow-[0_10px_30px_rgba(30,80,45,0.06)] transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
-              >
-                {/* Left: Info */}
-                <div className="space-y-2 min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-xl bg-emerald-50 text-emerald-800">
-                      <Briefcase className="w-4 h-4" />
-                    </span>
-                    <h3 className="text-sm font-bold text-slate-900 truncate">
+      ) : historyQuery.isError ? (
+        <EmptyState
+          icon={<History className="size-6" />}
+          title={t.matchHistoryPage.loadFailed}
+          action={
+            <Button variant="secondary" onClick={() => historyQuery.refetch()}>
+              {t.matchHistoryPage.retry}
+            </Button>
+          }
+        />
+      ) : matches.length === 0 ? (
+        <EmptyState
+          icon={<History className="size-6" />}
+          title={t.matchHistory.noMatchesYet}
+          description={t.matchHistory.noMatchesYetDesc}
+          action={
+            <Button leftIcon={<Sparkles className="size-4" aria-hidden="true" />} onClick={openNewMatch}>
+              {t.matchHistory.launchFirstMatch}
+            </Button>
+          }
+        />
+      ) : filteredMatches.length === 0 ? (
+        <EmptyState
+          icon={<Filter className="size-6" />}
+          title={t.matchHistory.noMatchingEvaluations}
+          description={t.matchHistory.noMatchingDesc}
+          action={
+            <Button variant="secondary" onClick={clearFilters}>
+              {t.matchHistory.clearFilters}
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {filteredMatches.map((m) => (
+            <li key={m.id}>
+              <Card className="flex flex-col gap-4 p-4 transition-colors hover:border-brand-300 md:flex-row md:items-center">
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <h2 className="truncate text-base font-bold text-ink">
+                    <Link to={`/matches/${m.id}`} className="hover:underline">
                       {m.jdTitle}
-                    </h3>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <FileText className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{m.resumeFilename}</span>
+                    </Link>
+                  </h2>
+                  <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      <FileText className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{m.resumeFilename}</span>
                     </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                      <Calendar className="w-3 h-3 text-slate-400" />
-                      <span>{new Date(m.createdAt).toLocaleDateString()}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="size-4" aria-hidden="true" />
+                      <time dateTime={m.createdAt}>{new Date(m.createdAt).toLocaleDateString()}</time>
                     </span>
-                  </div>
-
-                  {/* Skills quick counts */}
-                  <div className="flex items-center gap-3 pt-1 text-xs">
-                    <span className="flex items-center gap-1 text-emerald-700 font-bold">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{m.matchedSkills?.length ?? 0} {t.matchHistory.matched}</span>
+                  </p>
+                  <p className="flex flex-wrap items-center gap-3 text-sm">
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand-700">
+                      <CheckCircle2 className="size-4" aria-hidden="true" />
+                      {m.matchedSkills?.length ?? 0} {t.matchHistory.matched}
                     </span>
-                    <span className="flex items-center gap-1 text-rose-600 font-medium">
-                      <XCircle className="w-3.5 h-3.5" />
-                      <span>{m.missingSkills?.length ?? 0} {t.matchHistory.missing}</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-danger-700">
+                      <XCircle className="size-4" aria-hidden="true" />
+                      {m.missingSkills?.length ?? 0} {t.matchHistory.missing}
                     </span>
-                  </div>
+                  </p>
                 </div>
 
-                {/* Right: Score & View Details */}
-                <div className="flex items-center justify-between md:justify-end gap-5 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100">
-                  {/* Score pill */}
-                  <div className="flex flex-col items-center">
-                    <div
-                      className={`px-3 py-1.5 rounded-xl border text-center font-bold text-sm ${badgeColors}`}
-                    >
-                      <span className="text-base font-extrabold">{score}</span>
-                      <span className="text-[10px] opacity-70"> / 100</span>
-                    </div>
-                  </div>
-
-                  {/* CTA & Actions */}
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-3 border-t border-line pt-3 md:justify-end md:border-0 md:pt-0">
+                  <Badge tone={scoreTone(m.score)} className="px-3 py-1 text-sm">
+                    <span className="sr-only">{t.matchHistoryPage.scoreLabelShort}: </span>
+                    <span className="tabular-nums">{m.score}</span> / 100
+                  </Badge>
+                  <div className="flex items-center gap-1">
                     <Link
                       to={`/matches/${m.id}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-50 hover:bg-[#2e7d52] text-emerald-800 hover:text-white font-bold text-xs rounded-2xl transition-all"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-sm font-semibold text-brand-700 hover:bg-brand-100"
                     >
-                      <span>{t.matchHistory.viewAnalysis}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      {t.matchHistory.viewAnalysis}
+                      <ArrowRight className="size-4" aria-hidden="true" />
                     </Link>
-
-                    <button
+                    <IconButton
+                      size="sm"
+                      label={t.matchHistoryPage.deleteLabel.replace('{title}', m.jdTitle)}
+                      icon={<Trash2 className="size-4" aria-hidden="true" />}
+                      className="hover:bg-danger-50 hover:text-danger-700"
                       onClick={() => setMatchToDelete(m)}
-                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
-                      title={t.common.delete}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              </Card>
+            </li>
+          ))}
+        </ul>
       )}
 
-      {!isLoading && matches.length > 0 && (
+      {matches.length > 0 && (
         <LoadMoreButton
           shown={matches.length}
-          total={historyTotal}
-          loading={loadingMore}
-          onClick={handleLoadMore}
+          total={total}
+          loading={historyQuery.isFetchingNextPage}
+          onClick={() => historyQuery.fetchNextPage()}
         />
       )}
 
-      {/* Empty Filter Result */}
-      {!isLoading && matches.length > 0 && filteredMatches.length === 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-3">
-          <Filter className="w-8 h-8 text-slate-400 mx-auto" />
-          <h3 className="text-xs font-bold text-slate-800">{t.matchHistory.noMatchingEvaluations}</h3>
-          <p className="text-[11px] text-slate-500">
-            {t.matchHistory.noMatchingDesc}
-          </p>
-          <button
-            onClick={() => {
-              setSearchQuery('');
-              setScoreFilter('ALL');
-            }}
-            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition-colors cursor-pointer"
-          >
-            {t.matchHistory.clearFilters}
-          </button>
-        </div>
-      )}
-
-      {/* Empty State (No matches ever) */}
-      {!isLoading && matches.length === 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
-          <EmptyState
-            icon={<History className="w-8 h-8 text-[#184e36]" />}
-            title={t.matchHistory.noMatchesYet}
-            description={t.matchHistory.noMatchesYetDesc}
-            actionText={t.matchHistory.launchFirstMatch}
-            onAction={() => navigate('/new-match')}
-          />
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      <ConfirmModal
-        isOpen={!!matchToDelete}
-        title={t.matchHistory.deleteMatchTitle}
-        message={`${t.matchHistory.deleteMatchMessage} (${matchToDelete?.jdTitle || ''})`}
-        confirmText={t.matchHistory.deleteMatchConfirm}
-        cancelText={t.common.cancel}
-        isDanger={true}
-        isLoading={isDeleting}
+      <ConfirmDialog
+        open={matchToDelete !== null}
+        onClose={() => setMatchToDelete(null)}
         onConfirm={handleDeleteMatch}
-        onCancel={() => setMatchToDelete(null)}
+        title={t.matchHistory.deleteMatchTitle}
+        message={`${t.matchHistory.deleteMatchMessage} (${matchToDelete?.jdTitle ?? ''})`}
+        confirmLabel={t.matchHistory.deleteMatchConfirm}
+        danger
+        loading={isDeleting}
       />
+
+      <NewMatchDialog key={newMatch.nonce} open={newMatch.open} onClose={closeNewMatch} />
     </div>
   );
 };

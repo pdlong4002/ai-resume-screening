@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Briefcase, Calendar, Clock, GraduationCap, RefreshCw, Search, Sparkles, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService } from '../services';
 import type { JdResponse, JobApplicationResponse } from '../types';
 import { JobDescriptionModal, ApplyJobModal, JdApplicantsModal } from '../components/JD';
+import { NewMatchDialog } from '../components/Match';
 import { useAuthStore, useLanguageStore } from '../store';
 import { Badge, Button, Card, cn, ConfirmDialog, EmptyState, Input, PageHeader, Select, Skeleton, Tabs } from '../ui';
 
@@ -36,7 +36,8 @@ function Kpi({ label, value, loading }: { label: string; value: React.ReactNode;
 
 /** Trang Việc làm (U6c): ứng viên tìm và ứng tuyển; nhà tuyển dụng xem JD đang mở, ứng viên và đóng/mở tuyển. */
 export const ExploreJobsPage: React.FC = () => {
-  const navigate = useNavigate();
+  // U6f: "So khớp với CV của tôi" mở hộp thoại với JD này
+  const [matchDialog, setMatchDialog] = useState<{ open: boolean; nonce: number; jd?: { id: number; title: string } }>({ open: false, nonce: 0 });
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { t, lang } = useLanguageStore();
@@ -352,7 +353,7 @@ export const ExploreJobsPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => navigate(`/new-match?jdId=${jd.id}`)}
+                        onClick={() => setMatchDialog((m) => ({ open: true, nonce: m.nonce + 1, jd: { id: jd.id, title: jd.title } }))}
                         leftIcon={<Sparkles className="size-4" aria-hidden="true" />}
                       >
                         {t.exploreJobsPage.quickMatch}
@@ -415,6 +416,12 @@ export const ExploreJobsPage: React.FC = () => {
         confirmLabel={t.exploreJobsPage.withdraw}
         danger
         loading={isWithdrawing}
+      />
+      <NewMatchDialog
+        key={matchDialog.nonce}
+        open={matchDialog.open}
+        jd={matchDialog.jd}
+        onClose={() => setMatchDialog((m) => ({ ...m, open: false }))}
       />
     </div>
   );
