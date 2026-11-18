@@ -805,6 +805,7 @@ export const vi: Translations = {
     single: 'Mới có một phiên bản được chấm với JD này. Hãy upload CV đã cập nhật và chọn "Đây là bản mới của" để theo dõi tiến bộ.',
     change: '{from} → {to}',
     scoreTooltip: 'Điểm',
+    versionColumn: 'Phiên bản',
   },
   ui: {
     close: 'Đóng',

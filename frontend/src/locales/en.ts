@@ -803,6 +803,7 @@ export const en = {
     single: 'Only one version has been scored for this job. Upload an updated CV and choose "This is a new version of" to track your progress.',
     change: '{from} → {to}',
     scoreTooltip: 'Score',
+    versionColumn: 'Version',
   },
   ui: {
     close: 'Close',
