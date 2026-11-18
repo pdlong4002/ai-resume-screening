@@ -1,8 +1,8 @@
 import { NavLink } from 'react-router-dom';
-import { CheckSquare, ChevronsLeft, ChevronsRight, HelpCircle, Settings } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, HelpCircle, Settings } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useLanguageStore } from '../store';
-import { cn, IconButton } from '../ui';
+import { cn, IconButton, Logo } from '../ui';
 import type { NavSection } from './navigation';
 
 export type SidebarProps = {
@@ -54,11 +54,8 @@ export function Sidebar({ section, collapsed = false, onToggleCollapsed, onNavig
   return (
     <div className={cn('flex h-full flex-col justify-between gap-6 bg-surface px-3 py-5', className)}>
       <div className="flex flex-col gap-6">
-        <div className={cn('flex items-center gap-2.5 px-2', collapsed && 'justify-center px-0')}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-brand-700 text-white">
-            <CheckSquare className="size-4.5" aria-hidden="true" />
-          </span>
-          <span className={cn('text-lg font-extrabold tracking-tight text-ink', collapsed && 'sr-only')}>screenly</span>
+        <div className={cn('flex h-10 items-center px-3', collapsed && 'justify-center px-0')}>
+          {collapsed ? <Logo variant="mark" size="md" /> : <Logo size="lg" />}
         </div>
 
         <nav aria-label={t.ui.mainNavigation} className="flex flex-col gap-0.5">

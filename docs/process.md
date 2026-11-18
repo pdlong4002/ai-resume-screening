@@ -105,6 +105,12 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 
 ## Nhật ký
 
+### 2026-11-18: Logo mới (phương án G, "đôi mắt")
+
+- Thời gian: ~15 phút (ngoài backlog, bạn yêu cầu trực tiếp).
+- Đã làm: `ui/Logo` dạng đầy đủ (chữ "scr" + đôi mắt thay "ee" + "nly") và dạng thu gọn (đôi mắt trong ô vuông), mỗi dạng có bản nền sáng/nền đậm, `aria-label="Screenly"`. Dùng ở sidebar (thu gọn thì hiện dạng mark), thanh trên mobile, trang đăng nhập/đăng ký. Thay favicon mặc định của Vite (tia sét tím) bằng mark đôi mắt.
+- Kiểm tra: `npm run build` + lint sạch. Các phương án A–G nằm trong mockup (khung "Phương án logo").
+
 ### 2026-11-18: U4 + U5 (đăng nhập, đăng ký, cài đặt)
 
 - Thời gian: ước lượng ~60 phút / thực tế ~40 phút.

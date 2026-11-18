@@ -22,3 +22,4 @@ export * from './PageHeader';
 export * from './EmptyState';
 export * from './Skeleton';
 export * from './Avatar';
+export * from './Logo';

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, Settings } from 'lucide-react';
 import { useAuthStore, useLanguageStore } from '../store';
-import { Avatar, cn, IconButton } from '../ui';
+import { Avatar, cn, IconButton, Logo } from '../ui';
 import { LanguageToggle } from './LanguageToggle';
 
 export type TopbarProps = {
@@ -107,7 +107,7 @@ export function Topbar({ onOpenMobileNav, onLogout }: TopbarProps) {
           onClick={onOpenMobileNav}
           className="lg:hidden"
         />
-        <span className="text-base font-extrabold tracking-tight text-ink lg:hidden">screenly</span>
+        <Logo size="md" className="lg:hidden" />
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         <LanguageToggle />

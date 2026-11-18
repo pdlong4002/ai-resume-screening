@@ -1,7 +1,8 @@
 import React from 'react';
-import { Check, CheckSquare } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useLanguageStore } from '../store';
 import { LanguageToggle } from './LanguageToggle';
+import { Logo } from '../ui';
 
 /**
  * Khung trang đăng nhập / đăng ký (U4): chia đôi màn hình. Bên trái giới thiệu 3 điểm mạnh thật của Screenly
@@ -18,12 +19,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full overflow-y-auto bg-surface">
       <section className="hidden w-[46%] shrink-0 flex-col justify-between gap-12 bg-brand-900 px-12 py-12 text-white lg:flex xl:px-16">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-9 items-center justify-center rounded-control bg-white text-brand-700">
-            <CheckSquare className="size-4.5" aria-hidden="true" />
-          </span>
-          <span className="text-xl font-extrabold tracking-tight">screenly</span>
-        </div>
+        <Logo tone="dark" size="lg" />
 
         <div className="flex max-w-lg flex-col gap-7">
           <h2 className="text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">{t.auth.brandHeadline}</h2>
@@ -51,12 +47,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <div className="absolute right-4 top-4 sm:right-8 sm:top-6">
           <LanguageToggle />
         </div>
-        <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-          <span className="flex size-9 items-center justify-center rounded-control bg-brand-700 text-white">
-            <CheckSquare className="size-4.5" aria-hidden="true" />
-          </span>
-          <span className="text-xl font-extrabold tracking-tight text-ink">screenly</span>
-        </div>
+        <Logo size="lg" className="mb-8 lg:hidden" />
         <div className="w-full max-w-[400px]">{children}</div>
       </main>
     </div>
