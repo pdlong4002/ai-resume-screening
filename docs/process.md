@@ -17,6 +17,11 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 ## Hàng đợi (đã chọn, chưa làm)
 
+Chọn ngày 2026-11-18 (bạn yêu cầu), nhánh `feat/avatar`:
+
+- [x] **G95** N14a ảnh đại diện: backend
+- [ ] **G96** N14b ảnh đại diện: frontend
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -141,6 +146,19 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: G95 (N14a ảnh đại diện, backend)
+
+- Thời gian: ước lượng ~45 phút / thực tế ~40 phút.
+- Nhánh `feat/avatar` (tách từ `main`; G94 ở nhánh `fix/talent-pool-delete`).
+- Đã làm:
+  - Migration `V10__user_avatar.sql`: `users.avatar_key`, `avatar_visible_to_recruiters BOOLEAN NOT NULL DEFAULT FALSE` (bạn chọn mặc định ẩn).
+  - `storage/AvatarImage` (JPG/PNG/WebP ≤ 2MB, nhận diện bằng magic bytes), `storage/AvatarStorage` (thư mục `uploads/avatars`, tên file UUID do server đặt, chặn key lạ).
+  - `auth/service/AvatarService(Impl)` + `UserAvatarController`: `POST /api/users/me/avatar` (multipart `file`), `DELETE /api/users/me/avatar`, `GET /api/users/{id}/avatar` (Cache-Control private, nosniff). Quyền xem: chính mình, ADMIN, hoặc RECRUITER khi ứng viên bật cho xem **và** có quan hệ thật (`UserRepository.recruiterKnowsCandidate`: ứng tuyển vào JD của recruiter, hoặc CV trong phiên **không ẩn danh** của recruiter).
+  - DTO: `UserResponse.avatarUrl` + `avatarVisibleToRecruiters` (`GET /auth/me`), `PUT /auth/profile` nhận `avatarVisibleToRecruiters` (null = giữ nguyên); `JobApplicationResponse.candidateAvatarUrl`, `ScreeningItemResponse.candidateAvatarUrl` (không bao giờ có khi phiên ẩn danh). URL có `?v=` theo file để trình duyệt tải ảnh mới khi đổi.
+  - Sửa luôn tên lớp đầy đủ `java.util.List` trong `User.java` (quy tắc dự án).
+- Kiểm tra: `./mvnw test` toàn bộ qua (thêm `AvatarImageTest` 4, `AvatarAccessTest` 4 chạy truy vấn quan hệ trên H2). Migration chưa chạy trên MySQL (test tắt Flyway): sẽ chạy khi khởi động backend.
+- Còn lại: G96 (frontend). Ảnh xem qua `<img>` cần token: dùng `?token=` như file CV, hoặc tải blob qua `apiClient`.
 
 ### 2026-11-18: merge G93 vào main, G13 + G14 (A5 chunk section)
 
