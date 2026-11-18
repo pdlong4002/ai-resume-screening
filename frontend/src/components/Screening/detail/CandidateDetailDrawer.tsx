@@ -10,7 +10,8 @@ import {
   ResumeStats,
 } from '../../Resume';
 import { useLanguageStore } from '../../../store';
-import { Badge, Button, Card, CardBody, CardHeader, cn, Drawer, TabPanel, Tabs, Textarea, type BadgeTone } from '../../../ui';
+import { Avatar, Badge, Button, Card, CardBody, CardHeader, cn, Drawer, TabPanel, Tabs, Textarea, type BadgeTone } from '../../../ui';
+import { avatarSrc } from '../../../utils';
 
 export type CandidateDrawerTab = 'match' | 'cv';
 export type CandidateCvSubTab = 'experience' | 'projects' | 'education' | 'skills' | 'raw';
@@ -104,6 +105,7 @@ export const CandidateDetailDrawer: React.FC<CandidateDetailDrawerProps> = ({
       size="xl"
       title={
         <span className="flex flex-wrap items-center gap-2">
+          <Avatar name={c.blinded ? undefined : c.candidateName} src={avatarSrc(c.candidateAvatarUrl)} />
           <span className="truncate">{name}</span>
           <Badge tone={DECISION_TONE[decision]}>{decisionLabel}</Badge>
           {c.score != null && (

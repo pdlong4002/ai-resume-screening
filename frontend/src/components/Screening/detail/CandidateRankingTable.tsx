@@ -2,7 +2,9 @@ import React from 'react';
 import { ChevronLeft, ChevronRight, Loader2, Search, UploadCloud, Users } from 'lucide-react';
 import type { ScreeningDecision, ScreeningItemResponse, ScreeningResponse } from '../../../types';
 import { useLanguageStore } from '../../../store';
+import { avatarSrc } from '../../../utils';
 import {
+  Avatar,
   Badge,
   Button,
   Card,
@@ -194,9 +196,14 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
                       </span>
                     </TD>
                     <TD>
-                      <div className="max-w-56 truncate font-bold text-ink">{name}</div>
-                      <div className="max-w-56 truncate text-xs text-muted">
-                        {c.blinded ? t.blindMode.hiddenInfo : c.candidateEmail || c.originalFilename}
+                      <div className="flex items-center gap-3">
+                        <Avatar name={c.blinded ? undefined : c.candidateName} src={avatarSrc(c.candidateAvatarUrl)} size="sm" />
+                        <div className="min-w-0">
+                          <div className="max-w-56 truncate font-bold text-ink">{name}</div>
+                          <div className="max-w-56 truncate text-xs text-muted">
+                            {c.blinded ? t.blindMode.hiddenInfo : c.candidateEmail || c.originalFilename}
+                          </div>
+                        </div>
                       </div>
                     </TD>
                     <TD className="text-center">

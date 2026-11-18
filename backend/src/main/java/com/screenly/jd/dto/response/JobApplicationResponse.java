@@ -21,6 +21,8 @@ public class JobApplicationResponse {
     private Long candidateId;
     private String candidateName;
     private String candidateEmail;
+    /** N14a: chỉ có khi ứng viên cho nhà tuyển dụng xem ảnh. */
+    private String candidateAvatarUrl;
     private Long resumeId;
     private String resumeFilename;
     private Integer resumeExperienceYears;

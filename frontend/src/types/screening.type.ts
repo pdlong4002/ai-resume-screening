@@ -40,6 +40,8 @@ export interface ScreeningItemResponse {
   originalFilename?: string;
   candidateName?: string;
   candidateEmail?: string;
+  /** N14: chỉ có khi ứng viên cho xem ảnh và phiên không ẩn danh */
+  candidateAvatarUrl?: string | null;
   resumeStatus?: ResumeStatus;
   parsedData?: ResumeStructuredData;
   rawText?: string;

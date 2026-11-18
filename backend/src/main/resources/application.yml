@@ -139,6 +139,8 @@ screenly:
       jitter: ${LLM_RETRY_JITTER:true}
   storage:
     upload-dir: ${STORAGE_UPLOAD_DIR:./uploads/resumes}
+    # N14a: ảnh đại diện, thư mục riêng với CV
+    avatar-dir: ${STORAGE_AVATAR_DIR:./uploads/avatars}
   vector-store:
     # F1b: redis (Redis Stack, index screenly-index, bền qua restart) | simple (RAM). Redis không chạy thì tự dùng simple.
     type: ${VECTOR_STORE_TYPE:redis}

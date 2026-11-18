@@ -143,6 +143,9 @@ public class AuthServiceImpl implements AuthService {
         currentUser.setTitle(request.getTitle() != null ? request.getTitle().trim() : null);
         currentUser.setCompany(request.getCompany() != null ? request.getCompany().trim() : null);
         currentUser.setBio(request.getBio() != null ? request.getBio().trim() : null);
+        if (request.getAvatarVisibleToRecruiters() != null) {
+            currentUser.setAvatarVisibleToRecruiters(request.getAvatarVisibleToRecruiters());
+        }
 
         User savedUser = userRepository.save(currentUser);
         log.info("Profile updated successfully for user ID: {}", savedUser.getId());

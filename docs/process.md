@@ -19,10 +19,10 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 Chọn ngày 2026-11-18 (bạn yêu cầu): sửa lỗi xóa trước, rồi ảnh đại diện.
 
-- [x] **G94** F21 Kho ứng viên: ẩn nút xóa trên CV không thuộc recruiter (nhánh `fix/talent-pool-delete`)
-- [x] **G97** F22 thêm ứng viên từ Kho vào phiên lọc (cùng nhánh)
-- [ ] **G95** N14a ảnh đại diện: backend
-- [ ] **G96** N14b ảnh đại diện: frontend
+- [x] **G94** F21 Kho ứng viên: ẩn nút xóa trên CV không thuộc recruiter
+- [x] **G97** F22 thêm ứng viên từ Kho vào phiên lọc
+- [x] **G95** N14a ảnh đại diện: backend
+- [x] **G96** N14b ảnh đại diện: frontend
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -94,6 +94,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] Công tắc ẩn danh trong screening: tên/email/file bị che, điểm và thứ hạng không đổi
     - [ ] Upload CV mới, chọn "Đây là bản mới của", rồi xem biểu đồ điểm trong trang kết quả match
     - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
+    - [ ] (N14) Ảnh đại diện: tải/đổi/xóa trong Cài đặt (ảnh hiện ở thanh trên); ứng viên bật "Cho nhà tuyển dụng xem ảnh" rồi recruiter (có JD ứng viên đã ứng tuyển) thấy ảnh ở danh sách ứng viên và bảng xếp hạng; tắt đi hoặc phiên bật ẩn danh thì không thấy
     - [ ] (G14) Sau reindex: xóa một CV rồi kiểm tra Redis không còn chunk của nó (`FT.SEARCH screenly-index "@resumeId:[ID ID]"` trả 0). Đã xem bytecode Spring AI 2.0.1 (`LIMIT 0 1000` rồi xóa từng key) nhưng chưa chạy trên Redis thật
   - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
   - Nhóm gợi ý tiếp theo:
@@ -153,6 +154,37 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: N14 sửa Cài đặt: ảnh chỉ lưu khi bấm "Lưu thay đổi" (bạn yêu cầu)
+
+- Thời gian: ~15 phút.
+- Trước: chọn ảnh là tải lên ngay, bật/tắt "cho nhà tuyển dụng xem ảnh" là lưu ngay. Nay: chọn ảnh mới / xóa ảnh / công tắc chỉ là bản nháp (ảnh xem trước bằng URL tạm, có ghi chú "chưa lưu"), tất cả lưu cùng thông tin khi bấm "Lưu thay đổi"; "Hoàn tác" bỏ hết. Lưu: cập nhật hồ sơ (kèm công tắc) rồi tải/xóa ảnh; nếu riêng ảnh lỗi thì thông tin vẫn được lưu và bản nháp ảnh được giữ để thử lại (lỗi hiện dưới khối ảnh).
+- Xóa 6 khóa i18n `avatarSettings.*` không còn dùng. `npm run build` + lint (2 cảnh báo cũ).
+- Ghi chú: ảnh "biến mất" lúc trước là do thư mục làm việc đang ở nhánh `fix/talent-pool-delete` (chưa có N14); ảnh nằm ở `feat/avatar`, cả hai chưa merge.
+
+### 2026-11-18: G96 (N14b ảnh đại diện, frontend)
+
+- Thời gian: ước lượng ~45 phút / thực tế ~25 phút.
+- Đã làm:
+  - `utils/avatar.ts`: `avatarSrc()` gắn access token (`?token=`) vào URL ảnh như file CV; giới hạn 2MB / JPG-PNG-WebP phía trình duyệt. `ui/Avatar`: ảnh lỗi hoặc không có quyền thì quay về chữ cái đầu.
+  - Cài đặt > Hồ sơ: khối ảnh đại diện (tải / đổi / xóa, kết quả và lỗi hiện tại chỗ); ứng viên có `Toggle` "Cho nhà tuyển dụng xem ảnh" (lưu ngay, gửi lại hồ sơ đang lưu chứ không lấy bản đang sửa dở).
+  - Hiện ảnh ở thanh trên, danh sách ứng viên của JD, bảng xếp hạng và ngăn kéo ứng viên (phiên ẩn danh không có URL ảnh từ backend).
+  - Types `User.avatarUrl/avatarVisibleToRecruiters`, `candidateAvatarUrl`; `authService.uploadAvatar/removeAvatar`; i18n `avatarSettings`.
+- Kiểm tra: `npm run build` + lint (vẫn 2 cảnh báo cũ). Chưa xem giao diện bằng mắt.
+- Chưa làm: Kho ứng viên chưa hiện ảnh vì `ResumeResponse` chưa có URL ảnh của chủ CV (cần thêm ở backend, mục nhỏ riêng nếu bạn muốn).
+
+### 2026-11-18: G95 (N14a ảnh đại diện, backend)
+
+- Thời gian: ước lượng ~45 phút / thực tế ~40 phút.
+- Nhánh `feat/avatar` (tách từ `main`; G94 ở nhánh `fix/talent-pool-delete`).
+- Đã làm:
+  - Migration `V10__user_avatar.sql`: `users.avatar_key`, `avatar_visible_to_recruiters BOOLEAN NOT NULL DEFAULT FALSE` (bạn chọn mặc định ẩn).
+  - `storage/AvatarImage` (JPG/PNG/WebP ≤ 2MB, nhận diện bằng magic bytes), `storage/AvatarStorage` (thư mục `uploads/avatars`, tên file UUID do server đặt, chặn key lạ).
+  - `auth/service/AvatarService(Impl)` + `UserAvatarController`: `POST /api/users/me/avatar` (multipart `file`), `DELETE /api/users/me/avatar`, `GET /api/users/{id}/avatar` (Cache-Control private, nosniff). Quyền xem: chính mình, ADMIN, hoặc RECRUITER khi ứng viên bật cho xem **và** có quan hệ thật (`UserRepository.recruiterKnowsCandidate`: ứng tuyển vào JD của recruiter, hoặc CV trong phiên **không ẩn danh** của recruiter).
+  - DTO: `UserResponse.avatarUrl` + `avatarVisibleToRecruiters` (`GET /auth/me`), `PUT /auth/profile` nhận `avatarVisibleToRecruiters` (null = giữ nguyên); `JobApplicationResponse.candidateAvatarUrl`, `ScreeningItemResponse.candidateAvatarUrl` (không bao giờ có khi phiên ẩn danh). URL có `?v=` theo file để trình duyệt tải ảnh mới khi đổi.
+  - Sửa luôn tên lớp đầy đủ `java.util.List` trong `User.java` (quy tắc dự án).
+- Kiểm tra: `./mvnw test` toàn bộ qua (thêm `AvatarImageTest` 4, `AvatarAccessTest` 4 chạy truy vấn quan hệ trên H2). Migration chưa chạy trên MySQL (test tắt Flyway): sẽ chạy khi khởi động backend.
+- Còn lại: G96 (frontend). Ảnh xem qua `<img>` cần token: dùng `?token=` như file CV, hoặc tải blob qua `apiClient`.
 
 ### 2026-11-18: G97 (F22 thêm ứng viên vào phiên lọc không có tác dụng)
 

@@ -1,5 +1,7 @@
 package com.screenly.screening.service;
 
+import com.screenly.auth.service.AvatarUrls;
+import com.screenly.auth.repository.UserRepository;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -85,6 +87,7 @@ public class ScreeningServiceImpl implements ScreeningService {
     private final FindAuthenticatedUser securityUtils;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
+    private final UserRepository userRepository;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -778,6 +781,13 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .createdAt(item.getCreatedAt());
 
         if (resume != null) {
+            // N14a: ảnh của chủ CV (ứng viên) nếu họ cho xem; phiên ẩn danh thì không bao giờ có ảnh
+            if (!blind && resume.getOwnerId() != null) {
+                builder.candidateAvatarUrl(userRepository.findById(resume.getOwnerId())
+                        .filter(owner -> owner.getRole() == Role.CANDIDATE)
+                        .map(owner -> AvatarUrls.forRecruiter(owner, false))
+                        .orElse(null));
+            }
             builder.originalFilename(resume.getOriginalFilename())
                     .resumeStatus(resume.getStatus())
                     .rawText(resume.getRawText());

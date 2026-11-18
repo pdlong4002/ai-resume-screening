@@ -50,6 +50,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.auth.repository.UserRepository;
+import com.screenly.auth.service.AvatarUrls;
 import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.entity.JobApplication;
@@ -602,6 +603,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .candidateId(app.getCandidateId())
                 .candidateName(candidateName)
                 .candidateEmail(candidateEmail)
+                .candidateAvatarUrl(AvatarUrls.forRecruiter(candidate, false))
                 .resumeId(app.getResumeId())
                 .resumeFilename(resumeFilename)
                 .resumeExperienceYears(expYears)

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, LogOut, Menu, Settings } from 'lucide-react';
 import { useAuthStore, useLanguageStore } from '../store';
 import { Avatar, cn, IconButton, Logo } from '../ui';
+import { avatarSrc } from '../utils';
 import { LanguageToggle } from './LanguageToggle';
 
 export type TopbarProps = {
@@ -55,7 +56,7 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
         onClick={() => setOpen((v) => !v)}
         className="flex h-11 cursor-pointer items-center gap-2.5 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-brand-50"
       >
-        <Avatar name={user?.fullName} size="md" />
+        <Avatar name={user?.fullName} src={avatarSrc(user?.avatarUrl)} size="md" />
         <span className="hidden flex-col items-start leading-tight sm:flex">
           <span className="max-w-40 truncate text-sm font-bold text-ink">{user?.fullName}</span>
           <span className="text-xs text-muted">{roleLabel}</span>
