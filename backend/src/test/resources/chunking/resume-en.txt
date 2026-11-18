@@ -1,0 +1,15 @@
+Jane Sample
+jane.sample@example.com
+
+Professional Summary
+Frontend engineer with five years building React and TypeScript applications for e-commerce teams.
+
+Work Experience
+Sample Shop Ltd (2020 - present) - Senior Frontend Engineer
+Led the migration from a legacy jQuery storefront to React 18 with server-side rendering and a shared design system.
+
+Technical Skills
+React, TypeScript, Next.js, Tailwind CSS, Jest, Playwright
+
+Education
+B.Sc. Computer Science, Sample University

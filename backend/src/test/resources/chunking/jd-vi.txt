@@ -1,0 +1,14 @@
+Backend Engineer (Java)
+
+Mô tả công việc
+Thiết kế và phát triển các dịch vụ thanh toán bằng Java, Spring Boot. Phối hợp với đội sản phẩm để ra tính năng mới.
+
+Yêu cầu
+- Tối thiểu 2 năm kinh nghiệm Java, Spring Boot.
+- Thành thạo MySQL, Redis; hiểu về Docker và CI/CD.
+
+Ưu tiên
+Từng làm hệ thống thanh toán hoặc fintech.
+
+Quyền lợi
+Lương cạnh tranh, 13 tháng lương, bảo hiểm đầy đủ.
