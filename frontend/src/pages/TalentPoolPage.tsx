@@ -24,6 +24,7 @@ import { resumeService, screeningService } from '../services';
 import type { ResumeResponse, ScreeningResponse } from '../types';
 import { Skeleton, EmptyState, LoadMoreButton } from '../common';
 import { BulkResumeUploadModal, ParsedResumeModal } from '../components/Resume';
+import { ConfirmDialog } from '../ui';
 import { useLanguageStore } from '../store';
 import { formatYearsExperience } from '../utils';
 
@@ -68,6 +69,8 @@ export const TalentPoolPage: React.FC = () => {
   // Delete candidate state
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  // U6b: xóa từ modal CV thì hỏi xác nhận sau khi modal đã đóng
+  const [modalDeleteId, setModalDeleteId] = useState<number | null>(null);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
@@ -823,7 +826,24 @@ export const TalentPoolPage: React.FC = () => {
         resume={selectedResume}
         defaultTab={modalDefaultTab}
         onClose={() => setSelectedResume(null)}
-        onDelete={(id) => handleDeleteCandidate(id)}
+        onDelete={(id) => {
+          setSelectedResume(null);
+          setModalDeleteId(id);
+        }}
+      />
+      <ConfirmDialog
+        open={modalDeleteId !== null}
+        onClose={() => setModalDeleteId(null)}
+        onConfirm={() => {
+          const id = modalDeleteId;
+          // Đóng hộp thoại trước để toast kết quả không bị nền tối che
+          setModalDeleteId(null);
+          if (id !== null) handleDeleteCandidate(id);
+        }}
+        title={t.resumes.deleteModalTitle}
+        message={t.resumes.deleteModalMessage}
+        confirmLabel={t.common.delete}
+        danger
       />
       {/* N13: tải nhiều CV vào kho, xong thì tải lại danh sách */}
       <BulkResumeUploadModal

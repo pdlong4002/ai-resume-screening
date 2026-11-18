@@ -1,25 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import {
-  X,
-  Briefcase,
-  GraduationCap,
-  Clock,
-  MapPin,
-  Laptop,
-  CheckCircle2,
-  Sparkles,
-  Copy,
-  Check,
-  FileText,
-  Layers,
-  ListChecks,
-  AlertCircle,
-} from 'lucide-react';
-import { toast } from 'sonner';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertCircle, Check, Clock, Copy, GraduationCap, Laptop, MapPin } from 'lucide-react';
 import type { JdResponse } from '../../types';
 import { jdService } from '../../services';
-import { Portal, Skeleton } from '../../common';
 import { useLanguageStore } from '../../store';
+import { Badge, Button, Modal, Skeleton, TabPanel, Tabs } from '../../ui';
 
 export interface JobDescriptionModalProps {
   isOpen: boolean;
@@ -28,70 +13,69 @@ export interface JobDescriptionModalProps {
   jdData?: JdResponse | null;
 }
 
-export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({
-  isOpen,
-  onClose,
-  jdId,
-  jdData,
-}) => {
+type JdTab = 'structured' | 'raw';
+
+function Fact({ icon, label, value, loading }: { icon: React.ReactNode; label: string; value: React.ReactNode; loading: boolean }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 rounded-control border border-line bg-surface p-2.5">
+      <span className="shrink-0 text-brand-700" aria-hidden="true">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-muted">{label}</p>
+        {loading ? <Skeleton className="mt-1 h-4 w-16" /> : <p className="truncate text-sm font-semibold text-ink">{value}</p>}
+      </div>
+    </div>
+  );
+}
+
+function SkillSection({ title, hint, skills, tone, empty }: { title: string; hint: string; skills: string[]; tone: 'brand' | 'info'; empty: string }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="text-sm font-bold text-ink">
+          {title} ({skills.length})
+        </h3>
+        <span className="text-xs text-muted">{hint}</span>
+      </div>
+      {skills.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5">
+          {skills.map((skill) => (
+            <li key={skill}>
+              <Badge tone={tone}>{skill}</Badge>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">{empty}</p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Chi tiết JD (U6c): thông số nhanh, tab "Yêu cầu & kỹ năng" / "Văn bản gốc". Dùng ở trang Việc làm,
+ * Vị trí tuyển dụng và Screening. Không toast khi hộp thoại đang mở (toast bị nền che), lỗi hiện tại chỗ.
+ */
+export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({ isOpen, onClose, jdId, jdData }) => {
   const { t, lang } = useLanguageStore();
-  const [activeTab, setActiveTab] = useState<'structured' | 'raw'>('structured');
-  const [loading, setLoading] = useState(false);
-  const [jd, setJd] = useState<JdResponse | null>(jdData || null);
-  const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<JdTab>('structured');
+  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
 
-  // Sync or fetch JD when modal opens
-  useEffect(() => {
-    if (!isOpen) {
-      setCopied(false);
-      return;
-    }
+  const query = useQuery({
+    queryKey: ['jd', jdId],
+    queryFn: () => jdService.getJobDescriptionById(jdId as number),
+    enabled: isOpen && !jdData && !!jdId,
+  });
 
-    if (jdData) {
-      setJd(jdData);
-      return;
-    }
-
-    if (jdId) {
-      let isMounted = true;
-      setLoading(true);
-      jdService
-        .getJobDescriptionById(jdId)
-        .then((data) => {
-          if (isMounted) setJd(data);
-        })
-        .catch(() => {
-          if (isMounted) {
-            toast.error(t.jdModal.failedLoadJd);
-          }
-        })
-        .finally(() => {
-          if (isMounted) setLoading(false);
-        });
-
-      return () => {
-        isMounted = false;
-      };
-    }
-  }, [isOpen, jdId, jdData, t.jdModal.failedLoadJd]);
-
-  if (!isOpen) return null;
-
+  const jd = jdData ?? query.data ?? null;
+  const loading = !jdData && query.isLoading;
   const parsed = jd?.parsedData;
   const rawText = jd?.rawText || '';
 
-  // Extract skills (supporting both parsedData strings and potential SkillItem array)
-  const requiredSkills: string[] =
-    parsed?.requiredSkills ||
-    jd?.requiredSkills?.map((s) => s.canonicalName) ||
-    [];
-
-  const preferredSkills: string[] =
-    parsed?.preferredSkills ||
-    jd?.preferredSkills?.map((s) => s.canonicalName) ||
-    [];
-
-  const responsibilities: string[] = parsed?.responsibilities || [];
+  const requiredSkills: string[] = parsed?.requiredSkills || jd?.requiredSkills?.map((s) => s.canonicalName) || [];
+  const preferredSkills: string[] = parsed?.preferredSkills || jd?.preferredSkills?.map((s) => s.canonicalName) || [];
+  const responsibilities: string[] = parsed?.responsibilities || jd?.responsibilities || [];
   const minYears = parsed?.minYears ?? jd?.minYears;
   const educationLevel = parsed?.educationLevel ?? jd?.educationLevel;
   const location = parsed?.location || jd?.location;
@@ -104,318 +88,143 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({
     return `${years} ${years === 1 ? 'Year' : 'Years'}`;
   };
 
-  const handleCopyRawText = async () => {
+  const copyRawText = async () => {
     if (!rawText) return;
     try {
       await navigator.clipboard.writeText(rawText);
-      setCopied(true);
-      toast.success(t.jdModal.copiedContent);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied('ok');
     } catch {
-      toast.error('Failed to copy text to clipboard');
+      setCopied('failed');
     }
+    setTimeout(() => setCopied(null), 2000);
   };
 
+  const close = () => {
+    setActiveTab('structured');
+    setCopied(null);
+    onClose();
+  };
+
+  const title = loading ? t.jdModal.loadingJd : jd?.title || parsed?.title || t.jdModal.title;
+
   return (
-    <Portal>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150">
-        {/* Backdrop click */}
-        <div className="absolute inset-0" onClick={onClose} />
-
-        {/* Modal Dialog Card */}
-        <div className="relative w-full max-w-3xl max-h-[90vh] bg-white rounded-3xl shadow-2xl border border-slate-100 flex flex-col z-10 overflow-hidden animate-in zoom-in-95 duration-150">
-          
-          {/* Header Bar */}
-          <div className="p-5 md:p-6 pb-4 border-b border-slate-100 flex items-start justify-between gap-4 bg-slate-50/50">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100/80 text-[#174726] flex items-center justify-center shrink-0 shadow-2xs">
-                <Briefcase className="w-6 h-6" />
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-lg md:text-xl font-bold text-slate-900 truncate">
-                    {loading ? (
-                      <Skeleton className="h-6 w-56 inline-block" />
-                    ) : (
-                      jd?.title || parsed?.title || t.jdModal.title
-                    )}
-                  </h3>
-
-                  {jd?.sourceType && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
-                      {jd.sourceType === 'SAMPLE' ? t.jdModal.sourceSample : t.jdModal.sourceCustom}
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {t.jdModal.title} {jd?.id ? `• #JD-${jd.id}` : ''}
-                </p>
-              </div>
-            </div>
-
-            {/* Close & Action Buttons */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              {rawText && (
-                <button
-                  onClick={handleCopyRawText}
-                  title={t.jdModal.copyContent}
-                  className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-                >
-                  {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                </button>
-              )}
-              <button
-                onClick={onClose}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 md:px-6 bg-slate-50/80 border-b border-slate-100 text-xs">
-            {/* Min Experience */}
-            <div className="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-100 shadow-2xs">
-              <Clock className="w-4 h-4 text-[#1d522e] shrink-0" />
-              <div className="min-w-0">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                  {t.jdModal.minExperience}
-                </span>
-                <span className="font-semibold text-slate-800 truncate block">
-                  {loading ? <Skeleton className="h-4 w-16" /> : formatExperience(minYears)}
-                </span>
-              </div>
-            </div>
-
-            {/* Education Level */}
-            <div className="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-100 shadow-2xs">
-              <GraduationCap className="w-4 h-4 text-indigo-600 shrink-0" />
-              <div className="min-w-0">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                  {t.jdModal.educationLevel}
-                </span>
-                <span className="font-semibold text-slate-800 truncate block">
-                  {loading ? <Skeleton className="h-4 w-20" /> : educationLevel || t.jdModal.notSpecified}
-                </span>
-              </div>
-            </div>
-
-            {/* Location */}
-            <div className="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-100 shadow-2xs">
-              <MapPin className="w-4 h-4 text-amber-600 shrink-0" />
-              <div className="min-w-0">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                  {t.jdModal.location}
-                </span>
-                <span className="font-semibold text-slate-800 truncate block">
-                  {loading ? <Skeleton className="h-4 w-16" /> : location || t.jdModal.notSpecified}
-                </span>
-              </div>
-            </div>
-
-            {/* Work Mode */}
-            <div className="flex items-center gap-2.5 bg-white p-2.5 rounded-xl border border-slate-100 shadow-2xs">
-              <Laptop className="w-4 h-4 text-teal-600 shrink-0" />
-              <div className="min-w-0">
-                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
-                  {t.jdModal.workMode}
-                </span>
-                <span className="font-semibold text-slate-800 truncate block">
-                  {loading ? <Skeleton className="h-4 w-16" /> : workMode || t.jdModal.notSpecified}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-2 px-6 pt-3 border-b border-slate-100">
-            <button
-              onClick={() => setActiveTab('structured')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-                activeTab === 'structured'
-                  ? 'border-[#174726] text-[#174726]'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
+    <Modal
+      open={isOpen}
+      onClose={close}
+      size="xl"
+      title={title}
+      description={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span>
+            {t.jdModal.title}
+            {jd?.id ? ` · #JD-${jd.id}` : ''}
+          </span>
+          {jd?.sourceType && <Badge>{jd.sourceType === 'SAMPLE' ? t.jdModal.sourceSample : t.jdModal.sourceCustom}</Badge>}
+        </span>
+      }
+      footer={
+        <>
+          {rawText && (
+            <Button
+              variant="ghost"
+              className="mr-auto"
+              onClick={copyRawText}
+              leftIcon={copied === 'ok' ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
             >
-              <Layers className="w-3.5 h-3.5" />
-              <span>{t.jdModal.tabStructured}</span>
-              {(requiredSkills.length > 0 || preferredSkills.length > 0) && (
-                <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100/70 text-[#174726]">
-                  {requiredSkills.length + preferredSkills.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('raw')}
-              className={`flex items-center gap-2 px-4 py-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-                activeTab === 'raw'
-                  ? 'border-[#174726] text-[#174726]'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>{t.jdModal.tabRawText}</span>
-            </button>
+              <span aria-live="polite">
+                {copied === 'ok' ? t.jdModal.copiedContent : copied === 'failed' ? t.jdModal.copyFailed : t.jdModal.copyContent}
+              </span>
+            </Button>
+          )}
+          <Button variant="secondary" onClick={close}>
+            {t.common.close}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {query.isError && !jdData && (
+          <div role="alert" className="flex items-start gap-2.5 rounded-control border border-danger-600/30 bg-danger-50 p-3 text-sm text-danger-700">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>{t.jdModal.failedLoadJd}</span>
           </div>
+        )}
 
-          {/* Tab Content Body (Scrollable) */}
-          <div className="p-6 overflow-y-auto space-y-6 flex-1 text-slate-700">
-            {loading ? (
-              <div className="space-y-4 py-4">
-                <Skeleton className="h-8 w-1/3" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-7 w-20 rounded-full" />
-                  <Skeleton className="h-7 w-24 rounded-full" />
-                  <Skeleton className="h-7 w-28 rounded-full" />
-                </div>
-                <Skeleton className="h-24 w-full rounded-xl" />
-              </div>
-            ) : activeTab === 'structured' ? (
-              <>
-                {/* 1. Required Skills Section */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-md bg-emerald-100/80 text-[#174726] flex items-center justify-center">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      </div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                        {t.jdModal.requiredSkills} ({requiredSkills.length})
-                      </h4>
-                    </div>
-                    <span className="text-[11px] text-slate-400">
-                      {t.jdModal.requiredSkillsDesc}
-                    </span>
-                  </div>
-
-                  {requiredSkills.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {requiredSkills.map((skill, index) => (
-                        <span
-                          key={index}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50/80 text-[#174726] border border-emerald-200/80 shadow-2xs hover:bg-emerald-100/60 transition-colors"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#1d522e]" />
-                          <span>{skill}</span>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-400 italic">
-                      {t.jdModal.noSkillsParsed}
-                    </div>
-                  )}
-                </div>
-
-                {/* 2. Preferred Skills Section */}
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center">
-                        <Sparkles className="w-3.5 h-3.5" />
-                      </div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                        {t.jdModal.preferredSkills} ({preferredSkills.length})
-                      </h4>
-                    </div>
-                    <span className="text-[11px] text-slate-400">
-                      {t.jdModal.preferredSkillsDesc}
-                    </span>
-                  </div>
-
-                  {preferredSkills.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {preferredSkills.map((skill, index) => (
-                        <span
-                          key={index}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 shadow-2xs hover:bg-sky-100/60 transition-colors"
-                        >
-                          <Sparkles className="w-3 h-3 text-sky-500" />
-                          <span>{skill}</span>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-400 italic">
-                      {t.jdModal.noSkillsParsed}
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. Responsibilities Section */}
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center">
-                      <ListChecks className="w-3.5 h-3.5" />
-                    </div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                      {t.jdModal.responsibilities}
-                    </h4>
-                  </div>
-
-                  {responsibilities.length > 0 ? (
-                    <ul className="space-y-2 pt-1">
-                      {responsibilities.map((item, index) => (
-                        <li
-                          key={index}
-                          className="text-xs text-slate-700 bg-slate-50/70 p-3 rounded-xl border border-slate-100 flex items-start gap-2.5 leading-relaxed"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-400 italic">
-                      {t.jdModal.noResponsibilities}
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : (
-              /* Raw Text View */
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>{t.jdModal.tabRawText} ({rawText.length} characters)</span>
-                  <button
-                    onClick={handleCopyRawText}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'Copied' : t.jdModal.copyContent}</span>
-                  </button>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap font-sans leading-relaxed selection:bg-emerald-100">
-                  {rawText || (
-                    <div className="flex items-center gap-2 text-slate-400 italic">
-                      <AlertCircle className="w-4 h-4" />
-                      <span>No raw text available</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Footer Bar */}
-          <div className="p-4 md:px-6 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-400 text-[11px]">
-              Screenly AI • Deterministic Matching Engine
-            </span>
-            <button
-              onClick={onClose}
-              className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 font-semibold rounded-xl border border-slate-200 shadow-2xs transition-colors cursor-pointer"
-            >
-              {t.common?.close || 'Close'}
-            </button>
-          </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <Fact icon={<Clock className="size-4" />} label={t.jdModal.minExperience} value={formatExperience(minYears)} loading={loading} />
+          <Fact
+            icon={<GraduationCap className="size-4" />}
+            label={t.jdModal.educationLevel}
+            value={educationLevel || t.jdModal.notSpecified}
+            loading={loading}
+          />
+          <Fact icon={<MapPin className="size-4" />} label={t.jdModal.location} value={location || t.jdModal.notSpecified} loading={loading} />
+          <Fact icon={<Laptop className="size-4" />} label={t.jdModal.workMode} value={workMode || t.jdModal.notSpecified} loading={loading} />
         </div>
+
+        <Tabs<JdTab>
+          ariaLabel={t.jdModal.title}
+          idPrefix="jd-modal"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { id: 'structured', label: t.jdModal.tabStructured, count: requiredSkills.length + preferredSkills.length },
+            { id: 'raw', label: t.jdModal.tabRawText },
+          ]}
+        />
+
+        {loading ? (
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-5 w-1/3" />
+            <div className="flex gap-2">
+              <Skeleton className="h-6 w-20" />
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="h-6 w-28" />
+            </div>
+            <Skeleton className="h-24 w-full" />
+          </div>
+        ) : activeTab === 'structured' ? (
+          <TabPanel tab="structured" idPrefix="jd-modal" className="flex flex-col gap-5">
+            <SkillSection
+              title={t.jdModal.requiredSkills}
+              hint={t.jdModal.requiredSkillsDesc}
+              skills={requiredSkills}
+              tone="brand"
+              empty={t.jdModal.noSkillsParsed}
+            />
+            <SkillSection
+              title={t.jdModal.preferredSkills}
+              hint={t.jdModal.preferredSkillsDesc}
+              skills={preferredSkills}
+              tone="info"
+              empty={t.jdModal.noSkillsParsed}
+            />
+            <section className="flex flex-col gap-2">
+              <h3 className="text-sm font-bold text-ink">{t.jdModal.responsibilities}</h3>
+              {responsibilities.length > 0 ? (
+                <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-ink-soft marker:text-muted">
+                  {responsibilities.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted">{t.jdModal.noResponsibilities}</p>
+              )}
+            </section>
+          </TabPanel>
+        ) : (
+          <TabPanel tab="raw" idPrefix="jd-modal" className="flex flex-col gap-2">
+            <p className="text-xs text-muted">{t.jdModal.rawCharacters.replace('{count}', String(rawText.length))}</p>
+            {rawText ? (
+              <div className="whitespace-pre-wrap rounded-card border border-line bg-surface-muted p-4 text-sm leading-relaxed text-ink">
+                {rawText}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">{t.jdModal.noRawText}</p>
+            )}
+          </TabPanel>
+        )}
       </div>
-    </Portal>
+    </Modal>
   );
 };

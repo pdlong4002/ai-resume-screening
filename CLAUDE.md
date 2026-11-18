@@ -14,9 +14,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Reply to the user in Vietnamese.** Code, identifiers and commit messages stay in English. Code comments and logs already mix Vietnamese and English.
 - **Session start / handoff:** read the "Đang làm" section of `docs/process.md` first (lines ~18–45). It holds the current branch/PR state, local test checklist and suggested next groups. Don't search git history or the whole log to reconstruct state. Before a session ends or context runs out, update that section.
 - **Workflow: propose → user selects → user commands → done.** The full process is in `docs/process.md`.
-  - The backlog lives in `docs/improvements.md`. Item IDs: `F*` = broken features, `N*` = new features, `A*` = AI screening quality, `C*` = RAG assistant, `P*` = performance, `R*` = leftover roadmap.
+  - The backlog lives in `docs/improvements.md`. Item IDs: `F*` = broken features, `N*` = new features, `A*` = AI screening quality, `C*` = RAG assistant, `P*` = performance, `R*` = leftover roadmap, `U*` = UI rebuild.
   - When the user picks items, add them to the "Hàng đợi" section of `process.md`.
-  - Work is assigned in **groups** `G01`–`G93`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
+  - Work is assigned in **groups** `G01`–`G93` and `U1`–`U8`, each ≤45 minutes. They are defined in section 5 of `improvements.md`, and their order is the priority order. Items longer than 45 minutes are split into parts (`F1a`, `F1b`…).
   - Implement only the groups or item IDs the user names (for example "làm G01" or "làm F3"). Check the group's "Cần trước" column first. Don't start other work on your own.
   - When a group is done, tick it in the group table. Tick the parent item only after all of its parts are done.
   - Before starting, give a total time estimate in minutes. Base it on each item's `⏱~Xp` tag, adjusted after reading the code. When finished, report the actual time and log it in `process.md`.
@@ -163,7 +163,10 @@ The frontend uses React 19, TypeScript 6, Vite 8, and Tailwind v4 (through `@tai
   - Forms use react-hook-form with zod schemas in `schemas/`.
 - **Routing (`routes/AppRoutes.tsx`):** `ProtectedRoute` requires login. `RoleRoute` limits the screenings, talent-pool and jobs pages to `RECRUITER`/`ADMIN`.
 - **i18n:** custom, not a library. `useLanguageStore().t` returns the translation object. `locales/en.ts` defines the `Translations` type and `vi.ts` must match it, so every new UI string goes in **both** files.
-- **Barrels:** the `pages`, `components`, `common`, `services`, `types` and other folders have an `index.ts`. Export new modules through it.
+- **Barrels:** the `pages`, `components`, `common`, `services`, `types`, `ui` and other folders have an `index.ts`. Export new modules through it.
+- **UI rebuild (U*, in progress):** design tokens live in `index.css` `@theme` (matcha `brand-50..900`, `canvas`, `surface`, `line`, `ink`, `muted`, radii `rounded-chip|control|card`, `text-title`). New and rebuilt screens use only `src/ui` components (Button, Input, Select, Modal/Drawer on native `<dialog>`, Tabs, Table, Card, Badge, PageHeader…) and these tokens: no hand-written hex colors, `text-[11px]` sizes or glass/blur. Merge classes with `cn()` from `ui`. The shell is `layouts/MainLayout` + `Sidebar` + `Topbar`; menus per role are in `layouts/navigation.ts`. Old pages still carry their own styles until their U6 group.
+  - Modal/Drawer use `showModal()`, so the dialog sits in the browser top layer and everything outside it is inert: a sonner toast fired while one is open renders under the backdrop and cannot be clicked. Convention: inside an open dialog show errors and progress inline; toast only after it closes.
+  - Focus: `:focus-visible` is restored globally and in `src/ui`, but old pages still have `outline-none`/`focus:outline-none` (30 uses in 13 files at U3); remove them in each page's U6 group.
 
 ## Known pitfalls
 

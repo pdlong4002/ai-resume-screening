@@ -26,8 +26,28 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G27** N10a match lại khi upload CV mới + API lịch sử điểm
 - [x] **G28** N10b biểu đồ điểm theo phiên bản CV
 
+Nhánh `feat/ui-rebuild` (tách từ `main`), chọn ngày 2026-11-18:
+
+- [x] **U1** design tokens matcha, nền phẳng, focus bàn phím
+- [x] **U2a** component form
+- [x] **U2b** component hiển thị
+- [x] **U3** khung app mới
+- [x] **U4** Đăng nhập + Đăng ký
+- [x] **U5** Cài đặt
+- [x] **U6a** CV của tôi + modal upload
+- [x] **U6c** Việc làm (khám phá, JD, ứng tuyển, Fit Report)
+- [x] **U6b** modal CV đã phân tích + xem trước PDF
+- [x] **U6d** Kết quả match phần 1: điểm, breakdown, skill + bằng chứng
+
 ## Đang làm
 
+- **Bàn giao 2026-11-18 (UI rebuild):** nhánh `feat/ui-rebuild` (tách từ `main`) đã push, **chưa merge vào `main`** (cần bạn đồng ý). Đã xong U1, U2a, U2b, U3, U4, U5, logo G, U6a, U6b, U6c, U6d. Commit code mới nhất: `ea123ec` (U6d); U6b–U6d chưa push.
+  - Còn lại theo thứ tự bảng nhóm: U6e (đủ điều kiện), U6f (đủ điều kiện), U6g, U6h, U6i (cần U6h), U6j (cần U6i), U6k, rồi U8.
+  - Quy ước giao diện: trang mới chỉ dùng `src/ui` + token trong `index.css`; trong hộp thoại đang mở thì báo lỗi tại chỗ, chỉ toast sau khi đóng; trang gọi modal đặt `key` để mở lại là trạng thái mới; dữ liệu server dùng React Query (key dùng chung: `['resumes','me']`, `['applications','me']`, `['jobs','explore']`, `['jd', id]`).
+  - Chưa đổi giao diện: `JdApplicantsModal` (U6g); trên trang kết quả match còn What-If, lịch sử điểm, giải thích AI (U6e). `CandidateDetailDrawer` cũ đã dùng vòng điểm/breakdown/skill mới bên trong khung cũ. Chuỗi i18n cũ không dùng nữa (`parsedModal.totalExperience`…, `exploreJobsPage.pdfViewerTab*`) để U8 dọn.
+  - Quy ước `ParsedResumeModal.onDelete`: modal chỉ báo "muốn xóa"; trang gọi tự đóng modal rồi mở `ConfirmDialog` (CV của tôi, Kho ứng viên).
+  - Chưa xem giao diện bằng mắt. Bạn test: CV của tôi (tải 1/nhiều CV, bản mới, xóa, xem phân tích); Việc làm ứng viên (lọc, ứng tuyển, Fit Report, rút hồ sơ); Việc làm recruiter (xem ứng viên, đóng/mở tuyển); Chi tiết JD mở từ Screening và Vị trí tuyển dụng; modal CV (5 tab, tải xuống, xóa từ CV của tôi và Kho ứng viên); xem CV từ danh sách ứng viên của JD; trang kết quả match (vòng điểm, breakdown, bấm skill xem bằng chứng, tự xác nhận skill thiếu).
+  - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - **Git (2026-11-17):** `main` có mọi thứ đến G92. Nhánh `feat/metrics-async-jd` (G46, G31, G32) đã merge vào `main`.
 - **formula v3** (F2): match cũ (v2) vẫn giữ; lần match tiếp theo tính lại theo v3 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
 - **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
@@ -76,6 +96,10 @@ Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 
 - [x] **G90** (F18 Redis cache + rate limit), **G07** (P1b + F1c), **G08** (P2), 2026-11-17
 - [x] **G92** (N13 tải nhiều CV vào Kho ứng viên), 2026-11-17
 - [x] **G46** (A9 metrics AI), **G31 + G32** (P3 tạo JD chạy nền, F2 so khớp project bằng id skill, formula v3), 2026-11-17
+- [x] **U1, U2a, U2b, U3** (design tokens matcha, bộ component `src/ui`, khung app mới), 2026-11-18
+- [x] **U4, U5** (đăng nhập/đăng ký chia đôi màn hình, cài đặt mới), 2026-11-18
+- [x] **U6a, U6c** (CV của tôi + upload, trang Việc làm + chi tiết JD + ứng tuyển), 2026-11-18
+- [x] **U6b, U6d** (modal CV + xem CV, kết quả match phần 1), 2026-11-18
 
 ## Cách ghi Nhật ký
 
@@ -93,6 +117,52 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-18: U6b + U6d (modal CV, kết quả match phần 1)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~45 phút.
+- Đã làm:
+  - U6b: `ParsedResumeModal` và `ResumePdfPreviewModal` dựng lại trên `ui/Modal` + `Tabs`, dùng chung phần mới: `useResumeFile` (blob PDF, thu hồi URL khi đóng/đổi CV), `ResumePdfPane` (đang tải / lỗi kèm mở tab mới + tải xuống / iframe), `ResumeSections` (số liệu, nhóm kỹ năng, kinh nghiệm, dự án, học vấn). Props giữ nguyên. Chuỗi viết cứng chuyển vào i18n (`resumeView`). Nút Xóa trong modal giờ chỉ báo lên trang gọi: CV của tôi trước đây bị hỏi xác nhận 2 lần, Kho ứng viên trước đây xóa không hỏi lại; nay cả hai đóng modal rồi mở `ConfirmDialog`.
+  - U6d: `ScoreCircle` (nhãn mức khớp có i18n, `role="img"`), `ScoreBreakdownBars` (`progressbar`, "không áp dụng" giữ nguyên), `SkillsComparisonColumns` (3 cột thẻ, chip bấm xem bằng chứng có `aria-pressed`, tự xác nhận skill thiếu) theo token mới. Trang kết quả match: `PageHeader` + nút quay lại, skeleton, trạng thái không tìm thấy, thẻ điểm + breakdown, hộp xác nhận xóa `ConfirmDialog` (lỗi xóa đóng hộp rồi mới toast).
+- File chính: `components/Resume/{ParsedResumeModal,ResumePdfPreviewModal,ResumeFileViewer,ResumeSections,useResumeFile}`, `components/Match/{ScoreCircle,ScoreBreakdownBars,SkillsComparisonColumns}.tsx`, `pages/MatchResultPage.tsx`, `pages/TalentPoolPage.tsx` (chỉ thêm hộp xác nhận).
+- Kiểm tra: `npm run build` + lint sạch (cảnh báo còn lại thuộc trang cũ). Chưa xem giao diện bằng mắt.
+- Còn lại / lưu ý: What-If, lịch sử điểm, giải thích AI là U6e. Các component điểm/skill cũng hiện trong `CandidateDetailDrawer` và `FitReportCard` nên hai chỗ đó đổi theo.
+
+### 2026-11-18: U6a + U6c (CV của tôi, Việc làm)
+
+- Thời gian: ước lượng ~90 phút / thực tế ~55 phút.
+- Đã làm:
+  - U6a: trang CV của tôi có 3 ô số liệu (CV sẵn sàng, điểm cao nhất, số lần ứng tuyển), thẻ CV có badge trạng thái, kỹ năng, nhãn "Bản mới của…", nút So khớp / Xem phân tích / Tải bản mới / Xóa (hộp xác nhận), khối 5 match gần nhất. Modal tải 1 CV và tải nhiều CV dựng lại trên `ui/Modal`, lỗi và kết quả hiện trong hộp thoại.
+  - U6c: trang Việc làm có 3 ô số liệu, thanh lọc (tìm kiếm, kinh nghiệm, chip kỹ năng, xóa bộ lọc), tab Tất cả / Đã ứng tuyển cho ứng viên, thẻ việc làm mới; rút hồ sơ qua hộp xác nhận; recruiter vẫn xem ứng viên và đóng/mở tuyển. Chi tiết JD (dùng chung cho Vị trí tuyển dụng, Screening) và Ứng tuyển dựng lại trên `ui/Modal` + React Query; chọn CV là radio thật, CV chưa phân tích xong có badge, Fit Report và lỗi hiện trong hộp thoại, nộp xong mới toast. Chuỗi viết cứng `lang === 'vi'` chuyển vào i18n (`applyModal`, `exploreJobsPage`, `jdModal`).
+- File chính: `pages/MyResumePage.tsx`, `pages/ExploreJobsPage.tsx`, `components/Resume/{ResumeUploadModal,BulkResumeUploadModal}.tsx`, `components/JD/{JobDescriptionModal,ApplyJobModal}.tsx`, `components/Match/FitReportCard.tsx` (chỉ khung ngoài).
+- Kiểm tra: `npm run build` + lint sạch (cảnh báo còn lại thuộc trang cũ). Chưa xem giao diện bằng mắt.
+- Còn lại / lưu ý: `JdApplicantsModal` (danh sách ứng viên của recruiter) và phần điểm/breakdown/skill bên trong Fit Report vẫn giao diện cũ, làm ở U6d và nhóm trang recruiter.
+
+### 2026-11-18: Logo mới (phương án G, "đôi mắt")
+
+- Thời gian: ~15 phút (ngoài backlog, bạn yêu cầu trực tiếp).
+- Đã làm: `ui/Logo` dạng đầy đủ (chữ "scr" + đôi mắt thay "ee" + "nly") và dạng thu gọn (đôi mắt trong ô vuông), mỗi dạng có bản nền sáng/nền đậm, `aria-label="Screenly"`. Dùng ở sidebar (thu gọn thì hiện dạng mark), thanh trên mobile, trang đăng nhập/đăng ký. Thay favicon mặc định của Vite (tia sét tím) bằng mark đôi mắt.
+- Kiểm tra: `npm run build` + lint sạch. Các phương án A–G nằm trong mockup (khung "Phương án logo").
+
+### 2026-11-18: U4 + U5 (đăng nhập, đăng ký, cài đặt)
+
+- Thời gian: ước lượng ~60 phút / thực tế ~40 phút.
+- Đã làm:
+  - U4: `AuthShell` chia đôi màn hình (khối xanh rêu giới thiệu 3 điểm mạnh thật, ẩn trên mobile; form rộng bên phải, VI/EN). Đăng nhập/Đăng ký dùng `Input`, `PasswordInput` (nút hiện/ẩn có nhãn), `Button`; chọn vai trò là radio thật. Nút đăng nhập demo chỉ có khi `npm run dev`. Sửa luôn chỗ cũ gọi `navigate()` trong lúc render (đổi sang `<Navigate>`).
+  - U5: Cài đặt có menu con (Hồ sơ / Bảo mật / Tùy chọn), mục đang mở nằm trên URL (`?tab=security`). Lỗi form hiện ngay dưới ô thay vì toast; thông báo lỗi trước đây viết cứng `lang === 'vi' ? …` đã chuyển vào i18n. Bỏ 2 công tắc thông báo email giả và khung số liệu (một số bị gán cứng = 1). "Đăng xuất khỏi tất cả thiết bị" đổi thành "Đăng xuất khỏi thiết bị này" vì nó chỉ đăng xuất phiên hiện tại.
+- Kiểm tra: `npm run build` + lint sạch. Chưa xem giao diện bằng mắt.
+- Còn lại / lưu ý: chuỗi i18n cũ không còn dùng (thông báo email, thẻ kính đăng nhập…) để U8 dọn.
+
+### 2026-11-18: U1 + U2a + U2b + U3 (nền tảng giao diện mới)
+
+- Thời gian: ước lượng ~150 phút / thực tế ~70 phút.
+- Đã làm:
+  - U1: token trong `index.css` `@theme` (thang matcha `brand-50..900`, nền/chữ/viền, màu trạng thái, bo góc `chip/control/card`, cỡ `text-title`); nền app phẳng; bật lại focus bàn phím (`:focus-visible`) cho khung mới và `src/ui`; trang cũ còn 30 chỗ `outline-none` trong 13 file, sửa dần ở U6.
+  - U2a: `src/ui` gồm Button, IconButton, Field, Input, Textarea, Select, Toggle; nhãn/gợi ý/lỗi gắn đúng `htmlFor`, `aria-invalid`, `aria-describedby`; dùng được với react-hook-form.
+  - U2b: Card, Badge, Tabs (phím mũi tên), Modal và Drawer trên `<dialog>` gốc (khóa focus, Esc, nền bị chặn), ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar.
+  - U3: `MainLayout` mới (bỏ khung kính/nền mờ, rộng hết màn hình), `Sidebar` dùng chung có icon cho mọi mục và thu gọn được (nhớ trong localStorage), `Topbar` có VI/EN và menu tài khoản, mobile mở menu dạng ngăn kéo; menu theo U7 trong `layouts/navigation.ts` (recruiter giữ "Khám phá việc làm").
+- Kiểm tra: `npm run build` + `npm run lint` sạch sau mỗi nhóm. Chưa xem giao diện bằng mắt (không có trình duyệt trong phiên).
+- Còn lại / lưu ý: các trang bên trong vẫn là giao diện cũ cho tới nhóm U6 tương ứng; trang đăng nhập vẫn cũ tới U4. "So khớp mới" còn trong menu ứng viên tới U6f.
 
 ### 2026-11-17: G46 + G31 + G32 (metrics AI, tạo JD chạy nền, project relevance theo id skill)
 

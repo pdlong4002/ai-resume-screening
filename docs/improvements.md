@@ -152,6 +152,19 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
 - [ ] **C6 🟢 ⏱~60p Trợ lý cho recruiter:** hỏi đáp trong một screening, so sánh ứng viên (dùng chung logic với N4).
 - [ ] **C7 🟡 ⏱~90p Bộ đánh giá RAG:** khoảng 50 câu hỏi mẫu kèm nguồn đúng. Đo recall@5, tỉ lệ trích dẫn đúng, faithfulness, tỉ lệ từ chối đúng, và số lần lộ dữ liệu (bắt buộc = 0). Dùng chung khung đánh giá với A1.
 
+## 2d. Rebuild giao diện (U*), chốt ngày 2026-11-18
+
+Hướng đã duyệt (mockup: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN): tông matcha của app hiện tại, phẳng, rộng hết màn hình, bỏ khung kính/nền mờ; tự viết component trên Tailwind (không thêm thư viện); làm lại menu (U7) nhưng **giữ "Khám phá việc làm" cho recruiter**. Chỉ thay lớp hiển thị; services, types, store, i18n, routing giữ nguyên.
+
+- [x] **U1 🔴 ⏱~30p Design tokens:** thang matcha 50–900 (`#1d522e` là màu chính, `#c8eac2` là 200), màu nền/chữ/viền, thang chữ (nhỏ nhất 12px), 3 mức bo góc, nền app phẳng; bật lại focus bàn phím (`outline: none !important` đang tắt toàn cục).
+- [x] **U2 🔴 ⏱~90p Bộ component dùng chung** (`src/ui/`): (a) Button, IconButton, Input, Textarea, Select, Field, Toggle; (b) Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar.
+- [x] **U3 🔴 ⏱~45p Khung app:** sidebar dùng chung (icon cho mọi mục, thu gọn được), thanh trên (ngôn ngữ, menu tài khoản), bản mobile (sidebar thành ngăn kéo); bỏ khung kính.
+- [x] **U4 🟡 ⏱~45p Đăng nhập / Đăng ký** chia đôi màn hình; nút đăng nhập demo chỉ ở dev.
+- [x] **U5 🟡 ⏱~40p Cài đặt** có menu con; bỏ công tắc thông báo giả.
+- [ ] **U6 🟡 ⏱~540p Từng trang** (chia a–k trong bảng nhóm).
+- [ ] **U7 🟡 Menu và luồng mới:** ứng viên: CV của tôi · Việc làm · Kết quả match ("So khớp mới" thành nút trên CV/JD); recruiter: Tin tuyển dụng · Lọc hồ sơ · Kho ứng viên · Khám phá việc làm (giữ). Làm trong U3 (menu) và U6f (gộp luồng).
+- [ ] **U8 🟢 ⏱~30p Dọn dẹp:** xóa style cũ, không còn mã màu viết tay, rà i18n và mobile.
+
 ## 3. Hiệu năng
 
 - [x] **P1 🔴 ⏱~60p Gọi LLM/embedding trong `@Transactional`**: xảy ra ở bước tạo JD và `matchResumeWithJdInternal`, làm giữ connection DB nhiều giây (pool chỉ có 10). Cách sửa: gọi AI bên ngoài transaction, chỉ mở transaction ngắn lúc lưu.
@@ -307,6 +320,29 @@ Cách dùng:
 | [ ] | G73 | **R5** đo số liệu cho CV (dùng runner A1) | 45 | G12 |
 | [ ] | G74 | **N12a** endpoint + CORS cho bookmarklet | 15 | |
 | [ ] | G75 | **N12b** script bookmarklet + trang hướng dẫn | 30 | G74 |
+
+### Giai đoạn 8: Rebuild giao diện (U*), ~840p
+
+| ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
+| --- | --- | --- | --- | --- |
+| [x] | U1 | **U1** design tokens matcha, nền phẳng, focus bàn phím | 30 | |
+| [x] | U2a | **U2a** Button, IconButton, Input, Textarea, Select, Field, Toggle | 45 | U1 |
+| [x] | U2b | **U2b** Card, Badge, Tabs, Modal, Drawer, ConfirmDialog, Table, PageHeader, EmptyState, Skeleton, Avatar | 45 | U1 |
+| [x] | U3 | **U3** khung app: sidebar dùng chung + icon, thanh trên, mobile, menu U7 | 45 | U2a, U2b |
+| [x] | U4 | **U4** Đăng nhập + Đăng ký | 45 | U2a |
+| [x] | U5 | **U5** Cài đặt | 40 | U3 |
+| [x] | U6a | **U6a** CV của tôi + modal upload | 45 | U3 |
+| [x] | U6b | **U6b** modal CV đã phân tích + xem trước PDF | 45 | U2b |
+| [x] | U6c | **U6c** Việc làm (khám phá, JD, ứng tuyển, Fit Report) | 45 | U3 |
+| [x] | U6d | **U6d** Kết quả match phần 1: điểm, breakdown, skill + bằng chứng | 45 | U3 |
+| [ ] | U6e | **U6e** Kết quả match phần 2: What-If, lịch sử điểm, giải thích AI | 45 | U6d |
+| [ ] | U6f | **U6f** Lịch sử match + gộp luồng "So khớp mới" (U7) | 45 | U6a, U6c |
+| [ ] | U6g | **U6g** Tin tuyển dụng + danh sách ứng viên | 45 | U3 |
+| [ ] | U6h | **U6h** Lọc hồ sơ: danh sách + tạo phiên | 45 | U3 |
+| [ ] | U6i | **U6i** Chi tiết lọc hồ sơ phần 1: bảng xếp hạng, số liệu, ẩn danh | 45 | U6h |
+| [ ] | U6j | **U6j** Chi tiết lọc hồ sơ phần 2: drawer ứng viên, upload hàng loạt, import | 45 | U6i |
+| [ ] | U6k | **U6k** Kho ứng viên | 45 | U3 |
+| [ ] | U8 | **U8** dọn style cũ, rà i18n + mobile | 30 | U6* |
 
 ### Giai đoạn 7: Tính năng còn lại, ~570p
 

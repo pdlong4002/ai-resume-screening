@@ -1,4 +1,6 @@
 import React from 'react';
+import { useLanguageStore } from '../../store';
+import { Badge, cn, type BadgeTone } from '../../ui';
 
 export interface ScoreCircleProps {
   score: number;
@@ -6,86 +8,63 @@ export interface ScoreCircleProps {
   strokeWidth?: number;
 }
 
-export const ScoreCircle: React.FC<ScoreCircleProps> = ({
-  score,
-  size = 140,
-  strokeWidth = 10,
-}) => {
+type Level = { stroke: string; text: string; tone: BadgeTone; key: 'levelHigh' | 'levelGood' | 'levelModerate' | 'levelLow' };
+
+/** Ngưỡng mức khớp: ≥85 cao, ≥75 tốt, ≥50 trung bình, còn lại thấp. */
+const levelOf = (score: number): Level => {
+  if (score >= 85) return { stroke: 'stroke-brand-700', text: 'text-brand-800', tone: 'success', key: 'levelHigh' };
+  if (score >= 75) return { stroke: 'stroke-brand-500', text: 'text-brand-700', tone: 'brand', key: 'levelGood' };
+  if (score >= 50) return { stroke: 'stroke-warning-700', text: 'text-warning-700', tone: 'warning', key: 'levelModerate' };
+  return { stroke: 'stroke-danger-600', text: 'text-danger-700', tone: 'danger', key: 'levelLow' };
+};
+
+/** Vòng điểm tổng 0–100 kèm nhãn mức khớp (U6d). */
+export const ScoreCircle: React.FC<ScoreCircleProps> = ({ score, size = 140, strokeWidth = 10 }) => {
+  const { t } = useLanguageStore();
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const clampedScore = Math.max(0, Math.min(100, score));
-  const strokeDashoffset = circumference - (clampedScore / 100) * circumference;
-
-  let colorClasses = {
-    stroke: 'stroke-emerald-600',
-    text: 'text-emerald-800',
-    bg: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
-    label: 'High Match',
-  };
-
-  if (clampedScore < 50) {
-    colorClasses = {
-      stroke: 'stroke-rose-500',
-      text: 'text-rose-600',
-      bg: 'bg-rose-50 text-rose-700 border-rose-200/80',
-      label: 'Low Match',
-    };
-  } else if (clampedScore < 75) {
-    colorClasses = {
-      stroke: 'stroke-amber-500',
-      text: 'text-amber-600',
-      bg: 'bg-amber-50 text-amber-700 border-amber-200/80',
-      label: 'Moderate Match',
-    };
-  } else if (clampedScore < 85) {
-    colorClasses = {
-      stroke: 'stroke-teal-600',
-      text: 'text-teal-700',
-      bg: 'bg-teal-50 text-teal-800 border-teal-200/80',
-      label: 'Good Match',
-    };
-  }
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const offset = circumference - (clamped / 100) * circumference;
+  const level = levelOf(clamped);
+  const label = t.matchResult[level.key];
 
   return (
-    <div className="flex flex-col items-center justify-center">
-      <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-        <svg width={size} height={size} className="transform -rotate-90">
+    <div className="flex flex-col items-center gap-3">
+      <div
+        role="img"
+        aria-label={`${clamped}/100 · ${label}`}
+        className="relative flex items-center justify-center"
+        style={{ width: size, height: size }}
+      >
+        <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
           <circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke="currentColor"
             strokeWidth={strokeWidth}
-            className="text-slate-100"
+            className="stroke-brand-100"
             fill="transparent"
           />
           <circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke="currentColor"
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
+            strokeDashoffset={offset}
             strokeLinecap="round"
-            className={`${colorClasses.stroke} transition-all duration-1000 ease-out`}
+            className={cn(level.stroke, 'motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700')}
             fill="transparent"
           />
         </svg>
-
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className={`text-4xl font-extrabold tracking-tight ${colorClasses.text}`}>
-            {clampedScore}
+        <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden="true">
+          <span className={cn('font-extrabold tabular-nums tracking-tight', size >= 120 ? 'text-4xl' : 'text-2xl', level.text)}>
+            {clamped}
           </span>
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            / 100
-          </span>
+          <span className="text-xs font-semibold text-muted">/ 100</span>
         </div>
       </div>
-
-      <span className={`mt-3 px-3.5 py-1 rounded-2xl text-xs font-bold border shadow-2xs ${colorClasses.bg}`}>
-        {colorClasses.label}
-      </span>
+      <Badge tone={level.tone}>{label}</Badge>
     </div>
   );
 };
