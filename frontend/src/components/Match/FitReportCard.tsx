@@ -39,21 +39,21 @@ export const FitReportCard: React.FC<FitReportCardProps> = ({ match, matchId }) 
 
   if (!data) {
     return failed ? (
-      <p className="text-xs text-rose-600">{t.fitReport.failed}</p>
+      <p role="alert" className="text-sm text-danger-700">{t.fitReport.failed}</p>
     ) : (
-      <div className="flex items-center gap-2 text-xs text-slate-500 py-3">
-        <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t.fitReport.loading}
+      <div role="status" className="flex items-center gap-2 py-3 text-sm text-muted">
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" /> {t.fitReport.loading}
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-100 bg-emerald-50/30 p-4 space-y-4">
+    <div className="flex flex-col gap-4 rounded-card border border-line bg-brand-50 p-4">
       <div className="flex items-start gap-2">
-        <ClipboardCheck className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" />
+        <ClipboardCheck className="mt-0.5 size-4 shrink-0 text-brand-700" aria-hidden="true" />
         <div>
-          <h4 className="text-xs font-bold text-slate-900">{t.fitReport.title}</h4>
-          <p className="text-[11px] text-slate-500">{t.fitReport.subtitle}</p>
+          <h4 className="text-sm font-bold text-ink">{t.fitReport.title}</h4>
+          <p className="text-xs text-muted">{t.fitReport.subtitle}</p>
         </div>
       </div>
 
@@ -61,7 +61,7 @@ export const FitReportCard: React.FC<FitReportCardProps> = ({ match, matchId }) 
         <div className="flex flex-col items-center gap-1">
           <ScoreCircle score={data.score} size={96} strokeWidth={8} />
           {data.scoreWithClaims != null && (
-            <span className="text-[11px] text-sky-700 font-semibold text-center">
+            <span className="text-center text-xs font-semibold text-info-700">
               {data.scoreWithClaims}/100 {t.fitReport.withClaims}
             </span>
           )}

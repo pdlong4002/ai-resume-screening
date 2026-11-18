@@ -265,6 +265,9 @@ export const vi: Translations = {
     notSpecified: 'Chưa xác định',
     location: 'ĐỊA ĐIỂM',
     workMode: 'HÌNH THỨC',
+    copyFailed: 'Không chép được nội dung',
+    rawCharacters: '{count} ký tự',
+    noRawText: 'Không có văn bản gốc.',
   },
 
   newMatch: {
@@ -606,6 +609,21 @@ export const vi: Translations = {
     pdfViewerTabAi: 'Phân tích AI',
     downloadPdf: 'Tải file',
     openInNewTab: 'Mở tab mới',
+    withdraw: 'Rút hồ sơ',
+    withdrawTitle: 'Rút hồ sơ ứng tuyển?',
+    withdrawMessage: 'Hồ sơ của bạn ở vị trí "{title}" sẽ bị xóa. Bạn có thể ứng tuyển lại sau.',
+    withdrawSuccess: 'Đã rút hồ sơ ứng tuyển.',
+    withdrawFailed: 'Không rút được hồ sơ',
+    statusUpdated: 'Đã cập nhật trạng thái tuyển dụng.',
+    statusUpdateFailed: 'Không cập nhật được trạng thái tuyển dụng',
+    closeHiring: 'Đóng tuyển',
+    reopenHiring: 'Mở lại tuyển',
+    kpiApplicants: 'Tổng hồ sơ ứng tuyển',
+    kpiTotal: 'Tất cả tin tuyển dụng',
+    experienceFilter: 'Kinh nghiệm',
+    skillFilter: 'Kỹ năng',
+    clearFilters: 'Xóa bộ lọc',
+    loadFailed: 'Không tải được danh sách việc làm',
   },
 
   talentPoolPage: {
@@ -633,6 +651,17 @@ export const vi: Translations = {
     candidatesCount: 'Ứng viên',
     yrsExp: 'năm kinh nghiệm',
     mosExp: 'tháng kinh nghiệm',
+  },
+
+  applyModal: {
+    fileTooLarge: 'File lớn hơn 5 MB.',
+    uploadedParsing: 'Đã tải CV lên. AI đang phân tích, xong là xem được Fit Report.',
+    uploadFailed: 'Không tải được CV lên',
+    selectRequired: 'Hãy chọn 1 CV để ứng tuyển.',
+    applyFailed: 'Không nộp được hồ sơ',
+    loadResumesFailed: 'Không tải được danh sách CV.',
+    noResumes: 'Bạn chưa có CV nào',
+    noResumesDesc: 'Tải CV đầu tiên lên để ứng tuyển.',
   },
 
   settingsPage: {

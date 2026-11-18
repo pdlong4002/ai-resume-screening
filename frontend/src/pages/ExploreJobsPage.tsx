@@ -1,162 +1,92 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Briefcase,
-  Search,
-  Sparkles,
-  RefreshCw,
-  Clock,
-  GraduationCap,
-  CheckCircle2,
-  Send,
-  Eye,
-  SlidersHorizontal,
-  Check,
-  Calendar,
-  UserCheck,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Briefcase, Calendar, Clock, GraduationCap, RefreshCw, Search, Sparkles, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService } from '../services';
 import type { JdResponse, JobApplicationResponse } from '../types';
-import { EmptyState, Skeleton } from '../common';
-import {
-  JobDescriptionModal,
-  ApplyJobModal,
-  JdApplicantsModal,
-} from '../components/JD';
+import { JobDescriptionModal, ApplyJobModal, JdApplicantsModal } from '../components/JD';
 import { useAuthStore, useLanguageStore } from '../store';
+import { Badge, Button, Card, cn, ConfirmDialog, EmptyState, Input, PageHeader, Select, Skeleton, Tabs } from '../ui';
 
-const POPULAR_SKILL_TAGS = [
-  'Java',
-  'Spring Boot',
-  'React',
-  'TypeScript',
-  'Python',
-  'Docker',
-  'Redis',
-  'MySQL',
-  'AWS',
-  'Node.js',
-];
+const POPULAR_SKILL_TAGS = ['Java', 'Spring Boot', 'React', 'TypeScript', 'Python', 'Docker', 'Redis', 'MySQL', 'AWS', 'Node.js'];
 
+type ExpFilter = 'ALL' | 'FRESHER' | 'MID' | 'SENIOR';
+type JobsTab = 'ALL' | 'APPLIED';
+
+const JOBS_KEY = ['jobs', 'explore'];
+const APPS_KEY = ['applications', 'me'];
+
+const apiMessage = (err: unknown) =>
+  (err as { response?: { data?: { message?: string } } }).response?.data?.message ?? '';
+
+const jdSkills = (jd: JdResponse) => ({
+  required: jd.parsedData?.requiredSkills || jd.requiredSkills?.map((s) => s.canonicalName) || [],
+  preferred: jd.parsedData?.preferredSkills || jd.preferredSkills?.map((s) => s.canonicalName) || [],
+});
+
+function Kpi({ label, value, loading }: { label: string; value: React.ReactNode; loading: boolean }) {
+  return (
+    <Card className="flex flex-col gap-1.5 px-5 py-4">
+      <span className="text-sm font-semibold text-muted">{label}</span>
+      {loading ? <Skeleton className="h-8 w-16" /> : <span className="text-3xl font-extrabold tabular-nums text-ink">{value}</span>}
+    </Card>
+  );
+}
+
+/** Trang Việc làm (U6c): ứng viên tìm và ứng tuyển; nhà tuyển dụng xem JD đang mở, ứng viên và đóng/mở tuyển. */
 export const ExploreJobsPage: React.FC = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const { t, lang } = useLanguageStore();
-
   const isRecruiter = user?.role === 'RECRUITER' || user?.role === 'ADMIN';
 
-  const [jobs, setJobs] = useState<JdResponse[]>([]);
-  const [myApplications, setMyApplications] = useState<JobApplicationResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
-  const [expFilter, setExpFilter] = useState<'ALL' | 'FRESHER' | 'MID' | 'SENIOR'>('ALL');
-  const [activeTab, setActiveTab] = useState<'ALL' | 'APPLIED'>('ALL');
+  const [expFilter, setExpFilter] = useState<ExpFilter>('ALL');
+  const [activeTab, setActiveTab] = useState<JobsTab>('ALL');
 
-  // Modals state
   const [viewJdId, setViewJdId] = useState<number | null>(null);
   const [applyJd, setApplyJd] = useState<JdResponse | null>(null);
   const [applicantsJd, setApplicantsJd] = useState<JdResponse | null>(null);
+  const [withdrawApp, setWithdrawApp] = useState<JobApplicationResponse | null>(null);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
-  // Application withdrawal state
-  const [confirmWithdrawId, setConfirmWithdrawId] = useState<number | null>(null);
-  const [isWithdrawing, setIsWithdrawing] = useState<number | null>(null);
+  const jobsQuery = useQuery({ queryKey: JOBS_KEY, queryFn: () => jdService.getExploreJobs() });
+  const appsQuery = useQuery({
+    queryKey: APPS_KEY,
+    queryFn: () => jdService.getMyApplications(),
+    enabled: !isRecruiter,
+  });
 
-  const handleWithdrawApplication = async (jdId: number) => {
-    const app = myApplications.find((a) => a.jdId === jdId);
-    if (!app) return;
+  const jobs = useMemo(() => jobsQuery.data ?? [], [jobsQuery.data]);
+  const applications = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
+  const appByJdId = useMemo(() => new Map(applications.map((a) => [a.jdId, a])), [applications]);
+  const isApplied = (jd: JdResponse) => appByJdId.has(jd.id) || !!jd.hasApplied;
 
-    setIsWithdrawing(jdId);
-    try {
-      await jdService.deleteJobApplication(app.id);
-      setMyApplications((prev) => prev.filter((a) => a.id !== app.id));
-      setJobs((prev) =>
-        prev.map((j) =>
-          j.id === jdId
-            ? {
-                ...j,
-                hasApplied: false,
-                applicationsCount: Math.max(0, (j.applicationsCount || 1) - 1),
-              }
-            : j
-        )
-      );
-      setConfirmWithdrawId(null);
-      toast.success(
-        lang === 'vi'
-          ? 'Đã hủy hồ sơ ứng tuyển khỏi vị trí này!'
-          : 'Application withdrawn successfully!'
-      );
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Không thể hủy hồ sơ ứng tuyển');
-    } finally {
-      setIsWithdrawing(null);
-    }
-  };
-
-  const fetchJobs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [jobsData, appsData] = await Promise.all([
-        jdService.getExploreJobs(),
-        !isRecruiter ? jdService.getMyApplications().catch(() => []) : Promise.resolve([]),
-      ]);
-      setJobs(jobsData || []);
-      setMyApplications(appsData || []);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to load jobs';
-      toast.error(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, [isRecruiter]);
-
-  useEffect(() => {
-    fetchJobs();
-  }, [fetchJobs]);
-
-  const appliedJdIds = useMemo(() => {
-    return new Set(myApplications.map((a) => a.jdId));
-  }, [myApplications]);
+  const openCount = jobs.filter((jd) => jd.status !== 'CLOSED').length;
+  const appliedCount = jobs.filter(isApplied).length;
+  const totalApplicants = jobs.reduce((sum, jd) => sum + (jd.applicationsCount || 0), 0);
 
   const filteredJobs = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    const skill = selectedSkill?.toLowerCase();
     return jobs.filter((jd) => {
-      // Tab filter
-      if (activeTab === 'APPLIED') {
-        if (!appliedJdIds.has(jd.id) && !jd.hasApplied) return false;
+      if (activeTab === 'APPLIED' && !appByJdId.has(jd.id) && !jd.hasApplied) return false;
+      if (q && !jd.title.toLowerCase().includes(q) && !jd.rawText.toLowerCase().includes(q)) return false;
+      if (skill) {
+        const { required, preferred } = jdSkills(jd);
+        if (![...required, ...preferred].some((s) => s.toLowerCase() === skill)) return false;
       }
-
-      // Keyword search
-      const matchesSearch =
-        searchQuery.trim() === '' ||
-        jd.title.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
-        jd.rawText.toLowerCase().includes(searchQuery.toLowerCase().trim());
-
-      // Skill tag filter
-      const parsed = jd.parsedData;
-      const skills = [
-        ...(parsed?.requiredSkills || jd.requiredSkills?.map((s) => s.canonicalName) || []),
-        ...(parsed?.preferredSkills || jd.preferredSkills?.map((s) => s.canonicalName) || []),
-      ].map((s) => s.toLowerCase());
-
-      const matchesSkill =
-        !selectedSkill || skills.includes(selectedSkill.toLowerCase());
-
-      // Experience filter
-      const exp = parsed?.minYears ?? jd.minYears ?? 0;
-      let matchesExp = true;
-      if (expFilter === 'FRESHER') matchesExp = exp < 1;
-      else if (expFilter === 'MID') matchesExp = exp >= 1 && exp < 3;
-      else if (expFilter === 'SENIOR') matchesExp = exp >= 3;
-
-      return matchesSearch && matchesSkill && matchesExp;
+      const exp = jd.parsedData?.minYears ?? jd.minYears ?? 0;
+      if (expFilter === 'FRESHER') return exp < 1;
+      if (expFilter === 'MID') return exp >= 1 && exp < 3;
+      if (expFilter === 'SENIOR') return exp >= 3;
+      return true;
     });
-  }, [jobs, activeTab, appliedJdIds, searchQuery, selectedSkill, expFilter]);
+  }, [jobs, activeTab, appByJdId, searchQuery, selectedSkill, expFilter]);
 
   const formatExperience = (years: number | null | undefined) => {
     if (years == null) return t.common.notSpecified;
@@ -165,513 +95,326 @@ export const ExploreJobsPage: React.FC = () => {
     return `${years} ${years === 1 ? 'Year' : 'Years'}`;
   };
 
-  const handleToggleStatus = async (jd: JdResponse) => {
-    const nextStatus = jd.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: JOBS_KEY });
+    if (!isRecruiter) queryClient.invalidateQueries({ queryKey: APPS_KEY });
+  };
+
+  const withdraw = async () => {
+    if (!withdrawApp) return;
+    setIsWithdrawing(true);
     try {
-      await jdService.updateJdStatus(jd.id, nextStatus);
-      toast.success(
-        lang === 'vi'
-          ? `Đã cập nhật trạng thái tuyển dụng thành công!`
-          : `Job hiring status updated successfully!`
-      );
-      setJobs((prev) =>
-        prev.map((item) => (item.id === jd.id ? { ...item, status: nextStatus } : item))
-      );
-    } catch {
-      toast.error('Failed to update status');
+      await jdService.deleteJobApplication(withdrawApp.id);
+      setWithdrawApp(null);
+      toast.success(t.exploreJobsPage.withdrawSuccess);
+      refresh();
+    } catch (err: unknown) {
+      setWithdrawApp(null);
+      toast.error(apiMessage(err) || t.exploreJobsPage.withdrawFailed);
+    } finally {
+      setIsWithdrawing(false);
     }
   };
 
+  const toggleStatus = async (jd: JdResponse) => {
+    const nextStatus = jd.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
+    setTogglingId(jd.id);
+    try {
+      await jdService.updateJdStatus(jd.id, nextStatus);
+      queryClient.setQueryData<JdResponse[]>(JOBS_KEY, (prev) =>
+        prev?.map((item) => (item.id === jd.id ? { ...item, status: nextStatus } : item)),
+      );
+      toast.success(t.exploreJobsPage.statusUpdated);
+    } catch (err: unknown) {
+      toast.error(apiMessage(err) || t.exploreJobsPage.statusUpdateFailed);
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const loading = jobsQuery.isLoading;
+  const hasFilters = searchQuery.trim() !== '' || selectedSkill !== null || expFilter !== 'ALL';
+
   return (
-    <div className="space-y-6">
-      {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-        <div>
-          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-slate-900">
-            {t.exploreJobsPage.pageTitle}
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            {t.exploreJobsPage.pageSubtitle}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={fetchJobs}
-            disabled={loading}
-            title={t.jobsPage.refreshList}
-            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t.exploreJobsPage.pageTitle}
+        description={t.exploreJobsPage.pageSubtitle}
+        actions={
+          <Button
+            variant="secondary"
+            onClick={refresh}
+            loading={jobsQuery.isFetching && !loading}
+            leftIcon={<RefreshCw className="size-4" aria-hidden="true" />}
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
-      </div>
+            {t.jobsPage.refreshList}
+          </Button>
+        }
+      />
 
-      {/* KPI Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#174726] flex items-center justify-center shrink-0 border border-emerald-100/60">
-            <Briefcase className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              {t.exploreJobsPage.openPositions}
-            </p>
-            <p className="text-lg font-black text-slate-900 leading-tight">
-              {jobs.filter((j) => j.status !== 'CLOSED').length}
-            </p>
-          </div>
-        </div>
-
-        {!isRecruiter ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-100/60">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                {t.exploreJobsPage.appliedCount}
-              </p>
-              <p className="text-lg font-black text-slate-900 leading-tight">
-                {myApplications.length}
-              </p>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Kpi label={t.exploreJobsPage.openPositions} value={openCount} loading={loading} />
+        {isRecruiter ? (
+          <Kpi label={t.exploreJobsPage.kpiApplicants} value={totalApplicants} loading={loading} />
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 border border-purple-100/60">
-              <UserCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                {lang === 'vi' ? 'Tuyển dụng chủ động' : 'Recruitment Portal'}
-              </p>
-              <p className="text-lg font-black text-slate-900 leading-tight">
-                {jobs.length} JDs
-              </p>
-            </div>
-          </div>
+          <Kpi label={t.exploreJobsPage.appliedCount} value={appliedCount} loading={loading || appsQuery.isLoading} />
         )}
-
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 border border-amber-100/60">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              AI Matching
-            </p>
-            <p className="text-lg font-black text-slate-900 leading-tight">
-              1-Click
-            </p>
-          </div>
-        </div>
+        <Kpi label={t.exploreJobsPage.kpiTotal} value={jobs.length} loading={loading} />
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-gradient-to-r from-emerald-50/50 via-teal-50/30 to-slate-50 p-4 sm:p-5 rounded-3xl border border-emerald-100/80 shadow-2xs space-y-3.5">
-        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
-          {/* Search Box */}
-          <div className="relative flex-1 max-w-lg">
-            <Search className="w-4 h-4 text-emerald-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.exploreJobsPage.searchPlaceholder}
-              className="w-full pl-9 pr-4 py-2.5 text-xs rounded-2xl border border-emerald-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-[#1d522e]/20 focus:border-[#1d522e] shadow-2xs"
-            />
-          </div>
-
-          {/* Tab Switcher: All Jobs vs Applied Jobs */}
-          {!isRecruiter && (
-            <div className="flex items-center gap-1 p-1 bg-white rounded-2xl border border-emerald-100 self-start sm:self-auto text-xs shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setActiveTab('ALL')}
-                className={`px-3.5 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  activeTab === 'ALL'
-                    ? 'bg-[#1d522e] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {t.exploreJobsPage.allJobs}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('APPLIED')}
-                className={`px-3.5 py-1.5 rounded-xl font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'APPLIED'
-                    ? 'bg-[#1d522e] text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <span>{t.exploreJobsPage.myApplications}</span>
-                {myApplications.length > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                      activeTab === 'APPLIED'
-                        ? 'bg-white text-[#174726]'
-                        : 'bg-emerald-100 text-[#174726]'
-                    }`}
-                  >
-                    {myApplications.length}
-                  </span>
-                )}
-              </button>
-            </div>
-          )}
+      <Card className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end">
+          <Input
+            containerClassName="flex-1"
+            aria-label={t.common.search}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t.exploreJobsPage.searchPlaceholder}
+            leftIcon={<Search className="size-4" aria-hidden="true" />}
+          />
+          <Select
+            containerClassName="md:w-56"
+            aria-label={t.exploreJobsPage.experienceFilter}
+            value={expFilter}
+            onChange={(e) => setExpFilter(e.target.value as ExpFilter)}
+            options={[
+              { value: 'ALL', label: `${t.exploreJobsPage.experienceFilter}: ${t.common.all}` },
+              { value: 'FRESHER', label: t.talentPoolPage.fresherOnly },
+              { value: 'MID', label: t.talentPoolPage.midLevel },
+              { value: 'SENIOR', label: t.talentPoolPage.seniorLevel },
+            ]}
+          />
         </div>
 
-        {/* Skill Chips & Experience Level Filter */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-            <SlidersHorizontal className="w-3 h-3" />
-            <span>Skills:</span>
-          </span>
-
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.exploreJobsPage.skillFilter}>
+          <span className="mr-1 text-xs font-semibold text-muted">{t.exploreJobsPage.skillFilter}</span>
           {POPULAR_SKILL_TAGS.map((skill) => {
-            const isSelected = selectedSkill?.toLowerCase() === skill.toLowerCase();
+            const active = selectedSkill === skill;
             return (
               <button
                 key={skill}
                 type="button"
-                onClick={() => setSelectedSkill(isSelected ? null : skill)}
-                className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#1d522e] text-white shadow-2xs'
-                    : 'bg-white text-slate-600 hover:bg-emerald-50 hover:text-[#174726] border border-slate-200/80'
-                }`}
+                aria-pressed={active}
+                onClick={() => setSelectedSkill(active ? null : skill)}
+                className={cn(
+                  'rounded-chip border px-2.5 py-1 text-xs font-semibold transition-colors',
+                  active ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-surface text-ink-soft hover:border-brand-300',
+                )}
               >
                 {skill}
               </button>
             );
           })}
-
-          <div className="h-4 w-px bg-slate-200 mx-1 hidden sm:block" />
-
-          {/* Exp Level Filter */}
-          <div className="flex items-center gap-1 p-0.5 bg-white rounded-xl border border-slate-200/80">
-            {(['ALL', 'FRESHER', 'MID', 'SENIOR'] as const).map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setExpFilter(filter)}
-                className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                  expFilter === filter
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {filter === 'ALL'
-                  ? t.common.all
-                  : filter === 'FRESHER'
-                  ? t.talentPoolPage.fresherOnly
-                  : filter === 'MID'
-                  ? t.talentPoolPage.midLevel
-                  : t.talentPoolPage.seniorLevel}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Jobs Grid */}
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div
-              key={i}
-              className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs space-y-3"
+          {hasFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedSkill(null);
+                setExpFilter('ALL');
+              }}
             >
-              <div className="flex justify-between items-center">
-                <Skeleton className="h-5 w-1/2" />
-                <Skeleton className="h-5 w-16 rounded-full" />
-              </div>
-              <Skeleton className="h-4 w-3/4" />
-              <div className="flex gap-2 pt-2">
-                <Skeleton className="h-6 w-16 rounded-lg" />
-                <Skeleton className="h-6 w-20 rounded-lg" />
-              </div>
-            </div>
-          ))}
+              {t.exploreJobsPage.clearFilters}
+            </Button>
+          )}
         </div>
-      ) : filteredJobs.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-xs">
-          <EmptyState
-            icon={<Briefcase className="w-8 h-8 text-[#174726]" />}
-            title={
-              activeTab === 'APPLIED'
-                ? t.exploreJobsPage.noApplicationsYet
-                : t.exploreJobsPage.noJobsFound
-            }
-            description={
-              activeTab === 'APPLIED'
-                ? t.exploreJobsPage.noApplicationsYetDesc
-                : t.exploreJobsPage.noJobsFoundDesc
-            }
-            actionText={
-              activeTab === 'APPLIED'
-                ? t.exploreJobsPage.allJobs
-                : undefined
-            }
-            onAction={
-              activeTab === 'APPLIED'
-                ? () => setActiveTab('ALL')
-                : undefined
-            }
-          />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredJobs.map((jd) => {
-            const parsed = jd.parsedData;
-            const required =
-              parsed?.requiredSkills || jd.requiredSkills?.map((s) => s.canonicalName) || [];
-            const preferred =
-              parsed?.preferredSkills || jd.preferredSkills?.map((s) => s.canonicalName) || [];
-            const minYears = parsed?.minYears ?? jd.minYears;
-            const educationLevel = parsed?.educationLevel ?? jd.educationLevel;
-            const isApplied = appliedJdIds.has(jd.id) || jd.hasApplied;
-            const isClosed = jd.status === 'CLOSED';
+      </Card>
 
-            return (
-              <div
-                key={jd.id}
-                className="group bg-white rounded-2xl border border-slate-200/80 hover:border-[#1d522e]/40 hover:shadow-md transition-all p-5 flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  {/* Top Bar: Title & Status Badge */}
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#174726] transition-colors leading-snug line-clamp-2">
-                      {jd.title}
-                    </h3>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          isClosed
-                            ? 'bg-rose-50 text-rose-700 border border-rose-100'
-                            : 'bg-emerald-50 text-[#174726] border border-emerald-100 flex items-center gap-1'
-                        }`}
-                      >
-                        {!isClosed && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        )}
-                        <span>
-                          {isClosed
-                            ? t.exploreJobsPage.closedHiring
-                            : t.exploreJobsPage.activeHiring}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Criteria: Exp, Education, Date */}
-                  <div className="flex items-center gap-2 flex-wrap text-[11px] text-slate-600">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-100 font-medium">
-                      <Clock className="w-3 h-3 text-[#1d522e]" />
-                      <span>{formatExperience(minYears)}</span>
-                    </span>
-
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-100 font-medium">
-                      <GraduationCap className="w-3 h-3 text-indigo-600" />
-                      <span>{educationLevel || t.common.notSpecified}</span>
-                    </span>
-
-                    <span className="inline-flex items-center gap-1 px-2 py-1 text-slate-400 text-[10px] ml-auto">
-                      <Calendar className="w-3 h-3" />
-                      <span>{new Date(jd.createdAt).toLocaleDateString()}</span>
-                    </span>
-                  </div>
-
-                  {/* Required Skills */}
-                  {required.length > 0 && (
-                    <div className="space-y-1.5 pt-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {t.jobsPage.requiredSkills} ({required.length})
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {required.slice(0, 4).map((skill, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-[#174726] border border-emerald-100"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                        {required.length > 4 && (
-                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-500">
-                            +{required.length - 4}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Preferred Skills */}
-                  {preferred.length > 0 && (
-                    <div className="space-y-1 pt-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {t.jobsPage.preferredSkills}
-                      </p>
-                      <div className="flex flex-wrap gap-1">
-                        {preferred.slice(0, 3).map((skill, idx) => (
-                          <span
-                            key={idx}
-                            className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-sky-50 text-sky-800 border border-sky-100 flex items-center gap-1"
-                          >
-                            <Sparkles className="w-2.5 h-2.5 text-sky-500" />
-                            <span>{skill}</span>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Card Actions */}
-                <div className="pt-4 mt-4 border-t border-slate-100 flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setViewJdId(jd.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-slate-500" />
-                      <span>{t.exploreJobsPage.viewDetails}</span>
-                    </button>
-
-                    {/* Quick AI Match (Navigates to /new-match?jdId=...) */}
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/new-match?jdId=${jd.id}`)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-all cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                      <span>{t.exploreJobsPage.quickMatch}</span>
-                    </button>
-                  </div>
-
-                  {/* Recruiter vs Candidate Action */}
-                  {isRecruiter ? (
-                    <div className="flex items-center justify-between gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setApplicantsJd(jd)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-[#174726] border border-emerald-200 transition-colors cursor-pointer flex-1 justify-center"
-                      >
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>
-                          {t.jobsPage.viewApplicants} ({jd.applicationsCount || 0})
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleToggleStatus(jd)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                          isClosed
-                            ? 'bg-emerald-100 text-[#174726] hover:bg-emerald-200'
-                            : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
-                        }`}
-                      >
-                        {isClosed ? t.exploreJobsPage.activeHiring : t.jobsPage.statusClosed}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="pt-1">
-                      {isApplied ? (
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 py-2 rounded-full text-xs font-bold bg-emerald-50 text-[#174726] border border-emerald-200 flex items-center justify-center gap-1.5">
-                            <Check className="w-4 h-4 stroke-[3]" />
-                            <span>{t.exploreJobsPage.applied}</span>
-                          </div>
-
-                          {confirmWithdrawId === jd.id ? (
-                            <div className="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-full px-2 py-1 animate-in fade-in">
-                              <button
-                                type="button"
-                                disabled={isWithdrawing === jd.id}
-                                onClick={() => handleWithdrawApplication(jd.id)}
-                                className="text-[11px] font-bold text-rose-700 hover:text-rose-900 cursor-pointer"
-                              >
-                                {isWithdrawing === jd.id
-                                  ? 'Đang hủy...'
-                                  : lang === 'vi'
-                                  ? 'Xác nhận hủy'
-                                  : 'Confirm'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmWithdrawId(null)}
-                                className="p-0.5 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer ml-0.5"
-                                title="Đóng"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmWithdrawId(jd.id)}
-                              className="px-3 py-2 rounded-full text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer flex items-center gap-1 shrink-0"
-                              title={lang === 'vi' ? 'Hủy / Rút hồ sơ đã nộp vào vị trí này' : 'Withdraw application'}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">
-                                {lang === 'vi' ? 'Rút hồ sơ' : 'Withdraw'}
-                              </span>
-                            </button>
-                          )}
-                        </div>
-                      ) : isClosed ? (
-                        <button
-                          disabled
-                          className="w-full py-2 rounded-full text-xs font-bold bg-slate-100 text-slate-400 cursor-not-allowed text-center"
-                        >
-                          {t.exploreJobsPage.closedHiring}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setApplyJd(jd)}
-                          className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-full text-xs font-bold bg-[#1d522e] hover:bg-[#174726] text-white shadow-sm hover:shadow transition-all cursor-pointer"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>{t.exploreJobsPage.applyNow}</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      {!isRecruiter && (
+        <Tabs<JobsTab>
+          ariaLabel={t.exploreJobsPage.pageTitle}
+          idPrefix="jobs"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { id: 'ALL', label: t.exploreJobsPage.allJobs, count: jobs.length },
+            { id: 'APPLIED', label: t.exploreJobsPage.myApplications, count: appliedCount },
+          ]}
+        />
       )}
 
-      {/* Full JD Detail Modal */}
-      <JobDescriptionModal
-        isOpen={viewJdId !== null}
-        onClose={() => setViewJdId(null)}
-        jdId={viewJdId}
-      />
+      <div
+        id={!isRecruiter ? `jobs-panel-${activeTab}` : undefined}
+        role={!isRecruiter ? "tabpanel" : undefined}
+        aria-labelledby={!isRecruiter ? `jobs-tab-${activeTab}` : undefined}
+      >
+        {loading ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-56 w-full rounded-card" />
+            ))}
+          </div>
+        ) : jobsQuery.isError ? (
+          <EmptyState
+            icon={<Briefcase className="size-5" />}
+            title={t.exploreJobsPage.loadFailed}
+            action={
+              <Button variant="secondary" onClick={refresh}>
+                {t.jobsPage.refreshList}
+              </Button>
+            }
+          />
+        ) : filteredJobs.length === 0 ? (
+          <EmptyState
+            icon={<Briefcase className="size-5" />}
+            title={activeTab === 'APPLIED' ? t.exploreJobsPage.noApplicationsYet : t.exploreJobsPage.noJobsFound}
+            description={activeTab === 'APPLIED' ? t.exploreJobsPage.noApplicationsYetDesc : t.exploreJobsPage.noJobsFoundDesc}
+            action={
+              activeTab === 'APPLIED' ? (
+                <Button variant="secondary" onClick={() => setActiveTab('ALL')}>
+                  {t.exploreJobsPage.allJobs}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {filteredJobs.map((jd) => {
+              const { required, preferred } = jdSkills(jd);
+              const minYears = jd.parsedData?.minYears ?? jd.minYears;
+              const educationLevel = jd.parsedData?.educationLevel ?? jd.educationLevel;
+              const applied = isApplied(jd);
+              const app = appByJdId.get(jd.id);
+              const isClosed = jd.status === 'CLOSED';
+              return (
+                <li key={jd.id}>
+                  <Card className="flex h-full flex-col gap-4 p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="text-base font-bold text-ink">{jd.title}</h2>
+                        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                          <li className="inline-flex items-center gap-1">
+                            <Clock className="size-3.5" aria-hidden="true" />
+                            {formatExperience(minYears)}
+                          </li>
+                          <li className="inline-flex items-center gap-1">
+                            <GraduationCap className="size-3.5" aria-hidden="true" />
+                            {educationLevel || t.common.notSpecified}
+                          </li>
+                          <li className="inline-flex items-center gap-1">
+                            <Calendar className="size-3.5" aria-hidden="true" />
+                            {new Date(jd.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}
+                          </li>
+                        </ul>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <Badge tone={isClosed ? 'neutral' : 'success'} dot={!isClosed}>
+                          {isClosed ? t.exploreJobsPage.closedHiring : t.exploreJobsPage.activeHiring}
+                        </Badge>
+                        {applied && <Badge tone="brand">{t.exploreJobsPage.applied}</Badge>}
+                      </div>
+                    </div>
 
-      {/* Candidate Apply Modal */}
+                    <div className="flex flex-col gap-2">
+                      <p className="text-xs font-semibold text-muted">
+                        {t.jobsPage.requiredSkills} ({required.length})
+                      </p>
+                      {required.length > 0 ? (
+                        <ul className="flex flex-wrap gap-1.5">
+                          {required.slice(0, 8).map((s) => (
+                            <li key={s}>
+                              <Badge tone="brand">{s}</Badge>
+                            </li>
+                          ))}
+                          {required.length > 8 && (
+                            <li>
+                              <Badge>+{required.length - 8}</Badge>
+                            </li>
+                          )}
+                        </ul>
+                      ) : (
+                        <p className="text-xs text-muted">{t.common.notSpecified}</p>
+                      )}
+                      {preferred.length > 0 && (
+                        <>
+                          <p className="mt-1 text-xs font-semibold text-muted">{t.jobsPage.preferredSkills}</p>
+                          <ul className="flex flex-wrap gap-1.5">
+                            {preferred.slice(0, 6).map((s) => (
+                              <li key={s}>
+                                <Badge tone="info">{s}</Badge>
+                              </li>
+                            ))}
+                            {preferred.length > 6 && (
+                              <li>
+                                <Badge>+{preferred.length - 6}</Badge>
+                              </li>
+                            )}
+                          </ul>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                      <Button variant="ghost" size="sm" onClick={() => setViewJdId(jd.id)}>
+                        {t.exploreJobsPage.viewDetails}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => navigate(`/new-match?jdId=${jd.id}`)}
+                        leftIcon={<Sparkles className="size-4" aria-hidden="true" />}
+                      >
+                        {t.exploreJobsPage.quickMatch}
+                      </Button>
+
+                      <div className="ml-auto flex flex-wrap items-center gap-2">
+                        {isRecruiter ? (
+                          <>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setApplicantsJd(jd)}
+                              leftIcon={<Users className="size-4" aria-hidden="true" />}
+                            >
+                              {t.jobsPage.viewApplicants} ({jd.applicationsCount || 0})
+                            </Button>
+                            <Button variant="secondary" size="sm" loading={togglingId === jd.id} onClick={() => toggleStatus(jd)}>
+                              {isClosed ? t.exploreJobsPage.reopenHiring : t.exploreJobsPage.closeHiring}
+                            </Button>
+                          </>
+                        ) : applied ? (
+                          app && (
+                            <Button variant="secondary" size="sm" onClick={() => setWithdrawApp(app)}>
+                              {t.exploreJobsPage.withdraw}
+                            </Button>
+                          )
+                        ) : (
+                          <Button size="sm" disabled={isClosed} onClick={() => setApplyJd(jd)}>
+                            {isClosed ? t.exploreJobsPage.closedHiring : t.exploreJobsPage.applyNow}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <JobDescriptionModal isOpen={viewJdId !== null} onClose={() => setViewJdId(null)} jdId={viewJdId} />
+
       <ApplyJobModal
+        key={applyJd?.id ?? 'none'}
         isOpen={applyJd !== null}
         onClose={() => setApplyJd(null)}
         jd={applyJd}
-        onSuccess={() => {
-          fetchJobs();
-        }}
+        onSuccess={refresh}
       />
 
-      {/* Recruiter View Applicants Modal */}
-      <JdApplicantsModal
-        isOpen={applicantsJd !== null}
-        onClose={() => setApplicantsJd(null)}
-        jd={applicantsJd}
+      <JdApplicantsModal isOpen={applicantsJd !== null} onClose={() => setApplicantsJd(null)} jd={applicantsJd} />
+
+      <ConfirmDialog
+        open={withdrawApp !== null}
+        onClose={() => !isWithdrawing && setWithdrawApp(null)}
+        onConfirm={withdraw}
+        title={t.exploreJobsPage.withdrawTitle}
+        message={t.exploreJobsPage.withdrawMessage.replace('{title}', withdrawApp?.jdTitle || '')}
+        confirmLabel={t.exploreJobsPage.withdraw}
+        danger
+        loading={isWithdrawing}
       />
     </div>
   );

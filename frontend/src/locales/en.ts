@@ -263,6 +263,9 @@ export const en = {
     notSpecified: 'Not specified',
     location: 'LOCATION',
     workMode: 'WORK MODE',
+    copyFailed: 'Could not copy the text',
+    rawCharacters: '{count} characters',
+    noRawText: 'No original text available.',
   },
 
   newMatch: {
@@ -604,6 +607,21 @@ export const en = {
     pdfViewerTabAi: 'AI Extracted Info',
     downloadPdf: 'Download',
     openInNewTab: 'Open in new tab',
+    withdraw: 'Withdraw',
+    withdrawTitle: 'Withdraw this application?',
+    withdrawMessage: 'Your application to "{title}" will be removed. You can apply again later.',
+    withdrawSuccess: 'Application withdrawn.',
+    withdrawFailed: 'Could not withdraw the application',
+    statusUpdated: 'Hiring status updated.',
+    statusUpdateFailed: 'Could not update the hiring status',
+    closeHiring: 'Close hiring',
+    reopenHiring: 'Reopen hiring',
+    kpiApplicants: 'Total applicants',
+    kpiTotal: 'All postings',
+    experienceFilter: 'Experience',
+    skillFilter: 'Skills',
+    clearFilters: 'Clear filters',
+    loadFailed: 'Could not load jobs',
   },
 
   talentPoolPage: {
@@ -631,6 +649,17 @@ export const en = {
     candidatesCount: 'Candidates',
     yrsExp: 'yrs exp',
     mosExp: 'mos exp',
+  },
+
+  applyModal: {
+    fileTooLarge: 'The file is larger than 5 MB.',
+    uploadedParsing: 'CV uploaded. AI is analysing it; you can preview the fit once it is ready.',
+    uploadFailed: 'Could not upload the CV',
+    selectRequired: 'Choose a CV to apply with.',
+    applyFailed: 'Could not submit the application',
+    loadResumesFailed: 'Could not load your CVs.',
+    noResumes: 'You have no CVs yet',
+    noResumesDesc: 'Upload your first CV to apply.',
   },
 
   settingsPage: {
