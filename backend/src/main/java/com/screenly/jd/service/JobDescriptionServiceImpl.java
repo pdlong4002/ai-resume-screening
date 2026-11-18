@@ -363,7 +363,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         }
 
         // 1. Xóa vector trong VectorStore
-        vectorStoreService.deleteDocument("jd:" + id);
+        vectorStoreService.deleteJobDescription(id);
 
         // 2. Xóa các kỹ năng jd_skills liên quan
         jdSkillRepository.deleteByJdId(id);

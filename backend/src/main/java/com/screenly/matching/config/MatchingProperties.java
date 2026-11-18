@@ -9,11 +9,12 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "screenly.matching")
 public class MatchingProperties {
 
-    private String formulaVersion = "v3";
+    private String formulaVersion = "v4";
     /** N10a: số JD tối đa được tự match lại khi upload bản CV mới (mỗi JD 1 lời gọi LLM cho phần giải thích). */
     private int rematchLimit = 10;
     private Weights weights = new Weights();
     private SemanticCalibration semanticCalibration = new SemanticCalibration();
+    private SemanticAggregation semanticAggregation = new SemanticAggregation();
     private SkillConfig skill = new SkillConfig();
     private ExperienceConfig experience = new ExperienceConfig();
     private EducationConfig education = new EducationConfig();
@@ -30,6 +31,12 @@ public class MatchingProperties {
     public static class SemanticCalibration {
         private double lo = 0.50;
         private double hi = 0.90;
+    }
+
+    /** A5b (G14): điểm semantic = trung bình {@code topChunks} chunk CV giống JD nhất. */
+    @Data
+    public static class SemanticAggregation {
+        private int topChunks = 3;
     }
 
     @Data

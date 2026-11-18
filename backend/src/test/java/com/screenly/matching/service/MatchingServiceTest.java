@@ -171,7 +171,7 @@ public class MatchingServiceTest {
         jdSkillRepository.save(JdSkill.builder().jdId(testJd.getId()).skillId(javaSkill.getId()).type(SkillRequirementType.REQUIRED).build());
         jdSkillRepository.save(JdSkill.builder().jdId(testJd.getId()).skillId(springBootSkill.getId()).type(SkillRequirementType.REQUIRED).build());
 
-        when(vectorStoreService.calculateSimilarity(anyLong(), anyString())).thenReturn(0.85);
+        when(vectorStoreService.calculateSimilarity(anyLong(), anyString(), anyInt())).thenReturn(0.85);
         when(matchExplanationService.generateExplanation(anyString(), any(), any())).thenReturn(
                 new MatchExplanationDto(
                         "Candidate matches 100% of required technical skills.",
@@ -203,7 +203,7 @@ public class MatchingServiceTest {
     void matchResumeWithJd_AiCallsRunOutsideTransaction() {
         AtomicBoolean similarityInTx = new AtomicBoolean(true);
         AtomicBoolean explanationInTx = new AtomicBoolean(true);
-        when(vectorStoreService.calculateSimilarity(anyLong(), anyString())).thenAnswer(inv -> {
+        when(vectorStoreService.calculateSimilarity(anyLong(), anyString(), anyInt())).thenAnswer(inv -> {
             similarityInTx.set(TransactionSynchronizationManager.isActualTransactionActive());
             return 0.85;
         });
@@ -370,7 +370,7 @@ public class MatchingServiceTest {
         assertTrue(response.getMatchedSkills().contains("Java"));
 
         // Verify entity persisted in DB
-        assertTrue(matchResultRepository.existsByResumeIdAndJdIdAndFormulaVersion(readyResume.getId(), testJd.getId(), "v3"));
+        assertTrue(matchResultRepository.existsByResumeIdAndJdIdAndFormulaVersion(readyResume.getId(), testJd.getId(), "v4"));
     }
 
     @Test

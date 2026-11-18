@@ -127,7 +127,8 @@ public class MatchingServiceImpl implements MatchingService {
         }
 
         // 4. Calculate semantic similarity via Spring AI VectorStore
-        Double rawSemanticScore = vectorStoreService.calculateSimilarity(resume.getId(), jd.getRawText());
+        Double rawSemanticScore = vectorStoreService.calculateSimilarity(resume.getId(), jd.getRawText(),
+                properties.getSemanticAggregation().getTopChunks());
 
         // 5. Load normalized candidate / JD skills and build the deterministic scoring input
         ScoringInput input = scoringInputLoader.load(resume, jd, rawSemanticScore);
@@ -270,7 +271,8 @@ public class MatchingServiceImpl implements MatchingService {
         accessPolicy.assertCanAccessPair(securityUtils.getAuthenticatedUser(), resume, jd, "compare this resume");
 
         // null = chưa có vector cho CV/JD: trả về null thay vì điểm giả (F1a)
-        Double rawScore = vectorStoreService.calculateSimilarity(resumeId, jd.getRawText());
+        Double rawScore = vectorStoreService.calculateSimilarity(resumeId, jd.getRawText(),
+                properties.getSemanticAggregation().getTopChunks());
         Integer calibratedScore = rawScore != null ? (int) Math.round(rawScore * 100) : null;
 
         return SemanticSimilarityResponse.builder()

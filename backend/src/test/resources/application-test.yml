@@ -66,7 +66,7 @@ screenly:
     type: simple
   matching:
     # v3 (F2, G32): project relevance so khớp skill bằng id thay vì chuỗi con
-    formula-version: v3
+    formula-version: v4
     weights:
       skill: 0.45
       semantic: 0.25
