@@ -29,6 +29,11 @@ Chọn ngày 2026-11-18 (làm thẳng trên `main`):
 - [x] **G98** N14c ảnh chủ CV ở Kho ứng viên
 - [x] **G99** N15 thống kê cho cả phiên lọc hồ sơ
 
+Chọn ngày 2026-11-19 (làm thẳng trên `main`):
+
+- [x] **G100** N16 trang Tổng quan
+- [x] **G101** N17 nhóm Quản trị (Reindex + Nhật ký)
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -74,10 +79,10 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-18 (cuối ngày):** làm thẳng trên `main` (bạn chọn: không tách nhánh, ít commit, chỉ push khi bạn bảo). `main` trên máy hơn GitHub 12 commit, **chưa push**; commit mới nhất `fa4e04e` (G98, G99). Hai file `template/green.png`, `template/image.png` đang bị xóa chưa commit (chờ bạn quyết).
-  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G99 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên).
-  - Sau khi chạy backend: ADMIN gọi `POST /api/admin/vector-store/reindex` một lần (formula v4).
-  - Việc đề xuất tiếp (chưa vào backlog, chờ bạn chọn): trang **Tổng quan** cho 2 vai trò (~60p), **nhóm Quản trị** cho ADMIN (nút reindex + nhật ký `audit_logs`, ~45p), (đã làm: trang **Đơn ứng tuyển**, trang **Trợ giúp**); kỹ thuật: G38–G39 Testcontainers, dọn 2 cảnh báo lint ở `ScreeningDetailPage`.
+- **Bàn giao 2026-11-19:** làm thẳng trên `main` (không tách nhánh, ít commit, chỉ push khi bạn bảo). `main` chưa push (hơn GitHub 14 commit sau commit G100–G101). Đã xóa thư mục `template/` (bạn đồng ý).
+  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD ở kết quả match, Tổng quan, Quản trị).
+  - Sau khi chạy backend: đăng nhập ADMIN (`admin_e2e@example.com` / `AdminPass123!`) → menu **Quản trị** → **Reindex ngay** (formula v4).
+  - Đề xuất tiếp: G38–G39 Testcontainers, dọn 2 cảnh báo lint ở `ScreeningDetailPage`, G41–G43 quản lý skill (đặt vào nhóm Quản trị), N4 so sánh ứng viên, N5 pipeline, C1+ trợ lý AI.
   - Chưa xem giao diện bằng mắt (kể cả mobile). Checklist test bên dưới.
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6k.
@@ -158,6 +163,17 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19: G100 + G101 (Tổng quan, Quản trị)
+
+- Thời gian: ước lượng ~105 phút / thực tế ~50 phút. Commit chung với nút "Xem JD" (hôm qua) và việc xóa thư mục `template/`.
+- G100 (N16): `pages/DashboardPage` (`/dashboard`, `/` chuyển về đây, mục đầu menu "Tổng quan"). Ứng viên: 4 ô (CV sẵn sàng, điểm cao nhất, số match, đơn ứng tuyển; bấm để mở trang tương ứng), "Kỹ năng nên học tiếp" (đếm skill còn thiếu qua tối đa 50 match gần nhất), match gần đây, đơn gần đây. Recruiter/ADMIN: tin đang mở, ứng viên ứng tuyển, phiên đang chạy, CV trong kho; phiên gần đây (badge trạng thái), tin nhiều ứng viên nhất. Chỉ dùng API có sẵn (React Query, key dùng chung).
+- G101 (N17): backend `GET /api/admin/audit-logs?action=&page=&size=` (`AdminAuditLogController`, `AuditLogService.list`, `AuditLogResponse` kèm email người thực hiện, metadata đọc thành object; gỡ nháy bao ngoài như H2 trả về), test `AuditLogQueryTest`. Frontend `pages/AdminPage` (`/admin`, `RoleRoute` ADMIN): tab Hệ thống (nút Reindex + hộp xác nhận, toast sau khi đóng) và tab Nhật ký (bảng, lọc hành động, phân trang). Sidebar nhận nhiều nhóm menu; ADMIN có thêm nhóm "Quản trị" dưới menu recruiter.
+- Kiểm tra: `./mvnw test` toàn bộ qua; `npm run build` + lint (2 cảnh báo cũ). Chưa xem bằng mắt.
+
+### 2026-11-18: nút "Xem JD" ở trang kết quả match (bạn yêu cầu)
+
+- ~5 phút. `MatchResultPage`: cạnh tên JD có nút mở `JobDescriptionModal` để xem lại JD đã dán / đã chọn khi so khớp (trước đây chỉ hiện tên). `npm run build` + lint (2 cảnh báo cũ). Chưa commit (gộp vào lần commit sau).
 
 ### 2026-11-18: trang Đơn ứng tuyển + trang Trợ giúp (bạn chọn, ngoài backlog)
 

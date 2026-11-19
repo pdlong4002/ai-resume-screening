@@ -8,7 +8,7 @@ import { PageFallback } from '../common';
 import { Drawer, cn } from '../ui';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
-import { candidateNav, recruiterNav } from './navigation';
+import { candidateNav, recruiterNav, adminNav } from './navigation';
 
 const COLLAPSED_KEY = 'screenly.sidebarCollapsed';
 
@@ -41,7 +41,8 @@ export const MainLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const section = user?.role === 'RECRUITER' || user?.role === 'ADMIN' ? recruiterNav : candidateNav;
+  const sections =
+    user?.role === 'ADMIN' ? [recruiterNav, adminNav] : user?.role === 'RECRUITER' ? [recruiterNav] : [candidateNav];
 
   // Kéo cửa sổ rộng ra (≥ lg) khi ngăn kéo mobile đang mở: đóng nó, nếu không <dialog> bị ẩn nhưng vẫn chặn trang
   useEffect(() => {
@@ -80,12 +81,12 @@ export const MainLayout: React.FC = () => {
           collapsed ? 'w-[76px]' : 'w-64',
         )}
       >
-        <Sidebar section={section} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+        <Sidebar sections={sections} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       </aside>
 
       {/* Sidebar mobile */}
       <Drawer open={mobileOpen} onClose={() => setMobileOpen(false)} title={t.ui.mainNavigation} side="left" size="sm" className="lg:hidden">
-        <Sidebar section={section} onNavigate={() => setMobileOpen(false)} className="-mx-5 -my-4 h-auto min-h-full px-3 py-2" />
+        <Sidebar sections={sections} onNavigate={() => setMobileOpen(false)} className="-mx-5 -my-4 h-auto min-h-full px-3 py-2" />
       </Drawer>
 
       <div className="flex min-w-0 flex-1 flex-col">

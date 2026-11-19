@@ -6,7 +6,8 @@ import { cn, IconButton, Logo } from '../ui';
 import type { NavSection } from './navigation';
 
 export type SidebarProps = {
-  section: NavSection;
+  /** Các nhóm menu theo vai trò (ADMIN: recruiter + Quản trị). */
+  sections: NavSection[];
   /** Thu gọn chỉ còn icon (desktop). */
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
@@ -48,7 +49,7 @@ function Item({
 }
 
 /** Thanh bên dùng chung cho mọi vai trò (U3): trắng, viền phải, mục đang chọn nền matcha. */
-export function Sidebar({ section, collapsed = false, onToggleCollapsed, onNavigate, className }: SidebarProps) {
+export function Sidebar({ sections, collapsed = false, onToggleCollapsed, onNavigate, className }: SidebarProps) {
   const { t } = useLanguageStore();
 
   return (
@@ -58,17 +59,21 @@ export function Sidebar({ section, collapsed = false, onToggleCollapsed, onNavig
           {collapsed ? <Logo variant="mark" size="md" /> : <Logo size="lg" />}
         </div>
 
-        <nav aria-label={t.ui.mainNavigation} className="flex flex-col gap-0.5">
-          {!collapsed && <span className="px-3 pb-1.5 text-xs font-semibold text-muted">{section.title(t)}</span>}
-          {section.items.map((item) => (
-            <Item
-              key={item.to}
-              to={item.to}
-              label={item.label(t)}
-              icon={item.icon}
-              collapsed={collapsed}
-              onNavigate={onNavigate}
-            />
+        <nav aria-label={t.ui.mainNavigation} className="flex flex-col gap-4">
+          {sections.map((section) => (
+            <div key={section.title(t)} className="flex flex-col gap-0.5">
+              {!collapsed && <span className="px-3 pb-1.5 text-xs font-semibold text-muted">{section.title(t)}</span>}
+              {section.items.map((item) => (
+                <Item
+                  key={item.to}
+                  to={item.to}
+                  label={item.label(t)}
+                  icon={item.icon}
+                  collapsed={collapsed}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </div>
           ))}
         </nav>
       </div>

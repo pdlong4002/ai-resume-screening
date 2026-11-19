@@ -5,3 +5,4 @@ export * from './jd.type';
 export * from './match.type';
 export * from './task.type';
 export * from './screening.type';
+export * from './admin.type';

@@ -12,3 +12,5 @@ export * from './ExploreJobsPage';
 export * from './SettingsPage';
 export * from './ApplicationsPage';
 export * from './HelpPage';
+export * from './DashboardPage';
+export * from './AdminPage';

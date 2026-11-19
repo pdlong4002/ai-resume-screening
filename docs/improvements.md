@@ -125,6 +125,8 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **N15 🟡 ⏱~45p Thống kê cho cả phiên lọc hồ sơ** (bạn chọn 2026-11-18)
   - Vấn đề: 4 ô số liệu (điểm TB, cao nhất) và thẻ Thống kê của trang chi tiết phiên chỉ tính trên 15 ứng viên của trang đang xem.
   - Cách làm: `GET /api/screenings/{id}/stats` tính trên cả phiên (match mới nhất của mỗi CV, bỏ CV chưa có điểm): điểm TB/cao/thấp, 5 khoảng điểm, TB từng thành phần (chỉ tính CV có thành phần đó), số quyết định. Không có tên/email nên dùng được cả khi ẩn danh.
+- [x] **N16 🟡 ⏱~60p Trang Tổng quan** (bạn chọn 2026-11-19): trang đầu tiên sau đăng nhập (`/dashboard`, `/` chuyển về đây). Ứng viên: CV sẵn sàng, điểm cao nhất, số match, đơn ứng tuyển, kỹ năng nên học (gộp skill thiếu qua các match), match / đơn gần đây. Recruiter: tin đang mở, ứng viên ứng tuyển, phiên đang chạy, CV trong kho, phiên gần đây, tin nhiều ứng viên nhất. Chỉ dùng API có sẵn.
+- [x] **N17 🟡 ⏱~45p Nhóm Quản trị cho ADMIN** (bạn chọn 2026-11-19): menu "Quản trị" (`/admin`, chỉ ADMIN): nút Reindex vector (trước phải gọi API qua Swagger) và Nhật ký hoạt động (API mới `GET /api/admin/audit-logs`, lọc theo hành động, phân trang, kèm email người thực hiện).
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -291,6 +293,8 @@ Cách dùng:
 | [x] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |
 | [x] | G93 | **F20** khóa `/actuator/**`: health công khai không kèm chi tiết, metrics/info chỉ ADMIN | 20 | |
+| [x] | G100 | **N16** trang Tổng quan cho ứng viên và recruiter | 60 | |
+| [x] | G101 | **N17** nhóm Quản trị: nút Reindex + Nhật ký hoạt động (API mới) | 45 | |
 | [x] | G98 | **N14c** ảnh chủ CV ở Kho ứng viên (và hộp thêm từ Kho trong phiên) | 15 | G95 |
 | [x] | G99 | **N15** API thống kê cả phiên lọc + 4 ô số liệu và thẻ Thống kê dùng số cả phiên | 45 | |
 | [x] | G97 | **F22** thêm ứng viên từ Kho vào phiên: nhận CV đã ứng tuyển, báo đúng số CV được thêm | 20 | |

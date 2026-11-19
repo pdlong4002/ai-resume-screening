@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Briefcase, ClipboardList, Compass, FileText, LineChart, Layers, Users } from 'lucide-react';
+import { Briefcase, ClipboardList, Compass, FileText, LayoutDashboard, LineChart, Layers, ShieldCheck, Users } from 'lucide-react';
 import type { Translations } from '../locales/en';
 
 export type NavItem = {
@@ -20,6 +20,7 @@ export type NavSection = {
 export const candidateNav: NavSection = {
   title: (t) => t.nav.candidateRole,
   items: [
+    { to: '/dashboard', label: (t) => t.nav.dashboard, icon: LayoutDashboard },
     { to: '/my-resume', label: (t) => t.nav.myResumes, icon: FileText },
     { to: '/explore-jobs', label: (t) => t.nav.jobs, icon: Briefcase },
     { to: '/applications', label: (t) => t.nav.applications, icon: ClipboardList },
@@ -31,9 +32,16 @@ export const candidateNav: NavSection = {
 export const recruiterNav: NavSection = {
   title: (t) => t.nav.recruiterRole,
   items: [
+    { to: '/dashboard', label: (t) => t.nav.dashboard, icon: LayoutDashboard },
     { to: '/jobs', label: (t) => t.nav.jobPostings, icon: Briefcase },
     { to: '/screenings', label: (t) => t.nav.screenings, icon: Layers },
     { to: '/talent-pool', label: (t) => t.nav.talentPool, icon: Users },
     { to: '/explore-jobs', label: (t) => t.nav.exploreJobs, icon: Compass },
   ],
+};
+
+/** N17: nhóm Quản trị, chỉ ADMIN (hiện bên dưới menu recruiter). */
+export const adminNav: NavSection = {
+  title: (t) => t.nav.adminRole,
+  items: [{ to: '/admin', label: (t) => t.nav.admin, icon: ShieldCheck }],
 };

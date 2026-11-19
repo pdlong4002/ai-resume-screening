@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
+  Eye,
   ArrowLeft,
   Sparkles,
   Printer,
@@ -25,6 +26,7 @@ import {
 } from '../components/Match';
 import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, EmptyState, PageHeader, Skeleton } from '../ui';
 import { useAuthStore, useLanguageStore } from '../store';
+import { JobDescriptionModal } from '../components/JD';
 
 export const MatchResultPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -39,6 +41,8 @@ export const MatchResultPage: React.FC = () => {
   const [simulatorRefreshKey, setSimulatorRefreshKey] = useState(0);
   const [isSavingClaim, setIsSavingClaim] = useState(false);
   const [matchDialog, setMatchDialog] = useState({ open: false, nonce: 0 });
+  // Xem lại JD đã dán / đã chọn khi so khớp
+  const [viewJd, setViewJd] = useState(false);
   const { user } = useAuthStore();
   // Chỉ ứng viên (chủ CV) mới tự xác nhận skill; backend vẫn kiểm tra quyền
   const canClaim = user?.role === 'CANDIDATE';
@@ -160,6 +164,15 @@ export const MatchResultPage: React.FC = () => {
               <Briefcase className="size-4 text-brand-700" aria-hidden="true" />
               <span className="sr-only">{t.matchResult.targetJd}:</span>
               <strong className="font-semibold text-ink">{match.jdTitle}</strong>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2"
+                leftIcon={<Eye className="size-3.5" aria-hidden="true" />}
+                onClick={() => setViewJd(true)}
+              >
+                {t.jdModal.quickView}
+              </Button>
             </span>
             <span className="inline-flex items-center gap-1.5">
               <FileText className="size-4" aria-hidden="true" />
@@ -260,6 +273,8 @@ export const MatchResultPage: React.FC = () => {
         initialResumeId={match.resumeId}
         onClose={() => setMatchDialog((m) => ({ ...m, open: false }))}
       />
+
+      <JobDescriptionModal isOpen={viewJd} onClose={() => setViewJd(false)} jdId={match.jdId} />
 
       <ConfirmDialog
         open={isDeleteModalOpen}
