@@ -38,6 +38,13 @@ Chọn ngày 2026-11-19 (làm thẳng trên `main`):
 - [x] **G42** N6b + A6b hàng chờ duyệt skill Unmapped (duyệt / gộp)
 - [x] **G43** N6c tab Từ điển skill trong trang Quản trị
 
+Chọn ngày 2026-11-19, đợt 2 (làm thẳng trên `main`; đã push 15 commit trước đó):
+
+- [x] **G38** F11a Testcontainers (MySQL + Redis) + test chạy Flyway migration
+- [x] **G39** F11b integration test upload → task → READY
+- [x] **G81** N4a API so sánh 2–3 ứng viên
+- [x] **G82** N4b FE màn so sánh ứng viên
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -83,20 +90,21 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19:** làm thẳng trên `main` (không tách nhánh, ít commit, chỉ push khi bạn bảo). `main` chưa push (hơn GitHub 15 commit sau commit G41–G43). Đã xóa thư mục `template/` (bạn đồng ý).
-  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD ở kết quả match, Tổng quan, Quản trị), G41–G43 (từ điển skill trong Quản trị). Lint frontend 0 cảnh báo.
-  - Sau khi chạy backend: đăng nhập ADMIN (`admin_e2e@example.com` / `AdminPass123!`) → menu **Quản trị** → **Reindex ngay** (formula v4).
-  - Đề xuất tiếp: G38–G39 Testcontainers, N4 so sánh ứng viên, N5 pipeline, C1+ trợ lý AI.
+- **Bàn giao 2026-11-19 (đợt 2):** làm thẳng trên `main` (không tách nhánh, ít commit, chỉ push khi bạn bảo). Đã push lên GitHub đến `5311348` (G41–G43). Sau đó có thêm 1 commit local chưa push: G38, G39, G81, G82.
+  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD, Tổng quan, Quản trị: Reindex + Nhật ký), G41–G43 (Từ điển skill), G38–G39 (Testcontainers), G81–G82 (so sánh ứng viên). Lint frontend 0 cảnh báo; backend 295 test qua (gồm 5 integration test chạy trên Docker).
+  - Đề xuất tiếp (chờ bạn chọn): N5 pipeline ứng tuyển + thông báo (G83–G85); C1+ trợ lý AI; G10–G12 bộ đánh giá AI để chỉnh khoảng điểm semantic; F9 README + bỏ mount `data/init.sql`.
   - Chưa xem giao diện bằng mắt (kể cả mobile). Checklist test bên dưới.
-  - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
-- **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6k.
-- **formula v4** (A5b, G14): semantic tính trên chunk section (TB top-3). Match cũ (v2, v3) vẫn giữ; lần match tiếp theo tính lại theo v4 (tốn 1 lời gọi Gemini cho explanation mỗi cặp). **Sau khi merge G14: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` trước khi match**, để CV/JD cũ được chia chunk (trước đó CV cũ vẫn dùng vector cả-CV như một chunk).
-- **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore). **Restart backend đang chạy ở 8080** để dùng cấu hình mới.
+  - Mockup đã duyệt: <https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN>
+- **formula v4** (A5b, G14): semantic tính trên chunk section (TB top-3). Match cũ (v2, v3) vẫn giữ; lần match tiếp theo tính lại theo v4 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
+- **Reindex (làm một lần sau khi chạy backend):** đăng nhập ADMIN (`admin_e2e@example.com` / `AdminPass123!`) → menu **Quản trị** → **Reindex ngay**, để CV/JD cũ được chia chunk và có semantic score.
+- **Integration test (G38–G39):** `ContainersIntegrationTest` khởi động MySQL 8.4 + Redis Stack bằng Testcontainers, cần Docker Desktop đang chạy; không có Docker thì các test này tự bỏ qua. Lần đầu tải image mất ~1–2 phút.
+- **`.env`:** backend chỉ đọc `.env` ở thư mục gốc. `backend/.env` cũ đã đổi thành `backend/.env.old` (git ignore).
 - Tài khoản dev: `recruiter@screenly.ai` / `candidate@screenly.ai`, mật khẩu `password123`; admin test `admin_e2e@example.com` / `AdminPass123!`.
 - File CV: luôn lưu ở `uploads/resumes` của gốc repo. Trong đó có 12 file của DB cũ (đã xóa ở G03), không còn bản ghi nào trỏ tới; xóa được nếu không cần.
 - **Test app trên máy local** (bạn tự chạy). Môi trường: Redis chạy trong Docker (`redis/redis-stack`), MySQL là bản cài trên Windows (service `MySQL90`, cổng 3306).
   - Checklist:
     - [x] Backend khởi động, Flyway chạy V1–V9 trên MySQL 9.0 (Claude đã kiểm tra)
+    - [x] Flyway V1–V10 + `ddl-auto: validate` trên MySQL 8.4, upload → READY trên Redis Stack thật (G38–G39, test tự động)
     - [ ] Upload CV và xem panel bằng chứng skill
     - [ ] What-If simulator và claim skill
     - [ ] Fit Report trước khi ứng tuyển và trong danh sách ứng viên của recruiter
@@ -109,10 +117,8 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] Kho ứng viên (recruiter): "Tải CV lên" nhiều file, xem trạng thái từng file và danh sách tự cập nhật
     - [ ] (N14) Ảnh đại diện: tải/đổi/xóa trong Cài đặt (ảnh hiện ở thanh trên); ứng viên bật "Cho nhà tuyển dụng xem ảnh" rồi recruiter (có JD ứng viên đã ứng tuyển) thấy ảnh ở danh sách ứng viên và bảng xếp hạng; tắt đi hoặc phiên bật ẩn danh thì không thấy
     - [ ] (G14) Sau reindex: xóa một CV rồi kiểm tra Redis không còn chunk của nó (`FT.SEARCH screenly-index "@resumeId:[ID ID]"` trả 0). Đã xem bytecode Spring AI 2.0.1 (`LIMIT 0 1000` rồi xóa từng key) nhưng chưa chạy trên Redis thật
-  - Sau khi chạy app: đăng nhập ADMIN, gọi `POST /api/admin/vector-store/reindex` một lần để CV/JD cũ có semantic score.
-  - Nhóm gợi ý tiếp theo:
-    - G13 + G14 (A5 chia CV/JD theo section trước khi embed)
-    - G41–G43 (admin quản lý skill), G45 (Gemini đọc PDF scan)
+    - [ ] Tổng quan, Quản trị (Reindex / Nhật ký / Từ điển skill), Đơn ứng tuyển, Trợ giúp
+    - [ ] (N4) Chi tiết phiên lọc: tick 2–3 ứng viên → thanh "So sánh" ở đáy → hộp thoại so sánh (điểm, thành phần, năm KN, học vấn, bảng skill JD); bật ẩn danh rồi mở lại thì không thấy tên
 
 ## Đã xong
 
@@ -150,6 +156,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G93** (F20 khóa actuator), 2026-11-18
 - [x] **G13, G14** (A5 chunk section + semantic top-3, formula v4), 2026-11-18
 - [x] **G45** (A8b Gemini đọc PDF scan), 2026-11-18
+- [x] **G38, G39** (F11 Testcontainers: migration MySQL 8.4 + luồng upload → READY), **G81, G82** (N4 so sánh ứng viên), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -167,6 +174,22 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19: push + G38–G39 (Testcontainers) + G81–G82 (so sánh ứng viên) + dọn process.md
+- Thời gian: ước lượng ~190 phút / thực tế ~150 phút
+- Đã làm:
+  - Push 15 commit lên `origin/main` (đến `5311348`).
+  - G38 (F11a): thêm `testcontainers-junit-jupiter`, `testcontainers-mysql`, `awaitility` (test scope, version do Boot 4.1.1 quản lý: Testcontainers 2.0.5). `ContainersIntegrationTest` khởi động MySQL 8.4 + `redis/redis-stack-server` một lần cho cả JVM, đặt datasource và `spring.data.redis.*` từ container (để `VectorStoreConfig` không ghi vào Redis dev ở 6379), profile `test` + `it` (`application-it.yml`: bật Flyway, `ddl-auto: validate`, bỏ exclude Redis, vector store `redis`). `@Testcontainers(disabledWithoutDocker = true)`: máy không có Docker thì bỏ qua. `FlywayMigrationIntegrationTest`: mọi migration SUCCESS, không còn pending, seed skill có dữ liệu, unique key `uq_resume_jd_formula` đúng cột, VectorStore là `RedisVectorStore`, Redis trả PONG.
+  - G39 (F11b): `ResumePipelineIntegrationTest` tạo PDF có chữ bằng PDFBox ngay trong test (không có file fixture), upload qua `ResumeService`, chờ task DONE bằng Awaitility, kiểm tra CV `READY`, raw text, parsed JSON, 4 skill vào `resume_skills` (từ điển seed V2) và chunk tìm được trong Redis theo `resumeId`. LLM và embedding thay bằng `@TestBean` (`FakeLlmClient`, embedding băm từ tất định 768 chiều), không gọi Gemini.
+  - G81 (N4a): `GET /api/screenings/{id}/compare?itemIds=…` (`ScreeningService.compareItems`): 2–3 item khác nhau của đúng phiên (không thì `INVALID_INPUT` / `SCREENING_ITEM_NOT_FOUND`), kiểm tra quyền như các API phiên khác, chỉ đọc điểm/breakdown đã lưu, tái dùng `toItemResponse` nên phiên ẩn danh vẫn che (không ảnh), bỏ `rawText`. Kèm bảng skill của JD (bắt buộc trước): MATCHED / PARTIAL (+ skill liên quan) / MISSING, `null` khi ứng viên chưa có match.
+  - G82 (N4b): cột checkbox trong bảng xếp hạng (tối đa 3, giữ khi đổi trang), thanh "So sánh" dính đáy, `CandidateCompareModal` (điểm, 4 thành phần, năm KN, học vấn, quyết định, đánh dấu "Cao nhất"; bảng skill có icon + chữ, không chỉ màu). Lỗi hiện trong hộp thoại kèm nút Thử lại. Xóa cache so sánh khi đổi ẩn danh, làm mới khi đổi quyết định. i18n en + vi.
+  - Dọn mục "Đang làm": bỏ "Nhóm gợi ý tiếp theo" cũ, dòng Git 2026-11-18, gộp 2 dòng nhắc reindex, cập nhật trạng thái push, thêm mục checklist.
+- File chính: `backend/pom.xml`, `src/test/java/com/screenly/support/*IntegrationTest.java`, `src/test/resources/application-it.yml`, `screening/dto/response/ScreeningCompareResponse.java`, `ScreeningServiceImpl`, `ScreeningController`, `ScreeningCompareTest`; FE `CandidateCompareModal.tsx`, `CandidateRankingTable.tsx`, `ScreeningDetailPage.tsx`, `screening.type.ts`, `screening.service.ts`, `locales/en.ts`, `vi.ts`; SPEC §3 (Test) và §8 (API).
+- Kiểm tra: `./mvnw test` 295 test qua (5 integration test chạy thật trên Docker); `npm run build` OK; `npm run lint` 0 cảnh báo.
+- Còn lại / lưu ý:
+  - `toItemResponse` trước đây không bóc chuỗi JSON có nháy bao ngoài (H2 trả cột JSON như vậy), nên trên H2 tên/breakdown luôn null. Đã gom vào helper `unwrapJson` dùng chung với `readBreakdown`; trên MySQL hành vi không đổi.
+  - CI (ubuntu-latest có Docker) sẽ chạy cả integration test, mỗi lần tốn thêm ~1–2 phút tải image.
+  - Chưa xem màn so sánh bằng mắt.
 
 ### 2026-11-19: dọn lint + G41–G43 (từ điển skill cho ADMIN)
 

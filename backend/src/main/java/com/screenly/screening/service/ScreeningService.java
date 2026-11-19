@@ -4,6 +4,7 @@ import com.screenly.common.dto.PageResponse;
 import com.screenly.screening.dto.request.CreateScreeningRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchUploadResponse;
+import com.screenly.screening.dto.response.ScreeningCompareResponse;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
 import com.screenly.screening.dto.response.ScreeningResponse;
 import com.screenly.screening.dto.response.ScreeningStatsResponse;
@@ -66,6 +67,12 @@ public interface ScreeningService {
      * Cập nhật quyết định (Shortlist / Reject) và ghi chú của nhà tuyển dụng cho một ứng viên.
      */
     ScreeningItemResponse updateItemDecision(Long screeningId, Long itemId, UpdateScreeningItemRequest request);
+
+    /**
+     * N4a: so sánh 2–3 ứng viên (theo id screening item) trong cùng phiên, kèm bảng skill của JD theo từng người.
+     * Chỉ đọc kết quả đã lưu; phiên ẩn danh thì che thông tin như bảng xếp hạng.
+     */
+    ScreeningCompareResponse compareItems(Long screeningId, List<Long> itemIds);
 
     /**
      * Xuất báo cáo kết quả sàng lọc ứng viên ra file CSV chuẩn OpenCSV hỗ trợ Unicode/UTF-8 tiếng Việt.

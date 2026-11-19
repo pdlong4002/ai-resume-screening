@@ -1,0 +1,16 @@
+# F11 (G38): dùng cùng profile test, chỉ đổi những gì profile test tắt đi.
+# Datasource và host/port Redis do ContainersIntegrationTest đặt từ container.
+spring:
+  jpa:
+    hibernate:
+      # Giống prod: schema do Flyway tạo, Hibernate chỉ kiểm tra entity khớp bảng
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  autoconfigure:
+    # Bỏ danh sách exclude Redis của profile test
+    exclude: ""
+
+screenly:
+  vector-store:
+    type: redis

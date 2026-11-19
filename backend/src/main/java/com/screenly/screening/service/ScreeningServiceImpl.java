@@ -5,6 +5,7 @@ import com.screenly.auth.service.AvatarUrls;
 import com.screenly.auth.repository.UserRepository;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.opencsv.CSVWriter;
 import com.screenly.ai.dto.MatchExplanationDto;
@@ -17,10 +18,14 @@ import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
 import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.dto.response.JdResponse;
+import com.screenly.jd.entity.JdSkill;
 import com.screenly.jd.entity.JobDescription;
+import com.screenly.jd.enums.SkillRequirementType;
+import com.screenly.jd.repository.JdSkillRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.jd.service.JobDescriptionService;
 import com.screenly.matching.dto.response.MatchBreakdownDto;
+import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.matching.dto.response.ScoreBreakdown;
 import com.screenly.matching.entity.MatchResult;
 import com.screenly.matching.repository.MatchResultRepository;
@@ -31,6 +36,7 @@ import com.screenly.screening.dto.request.CreateScreeningRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchResumeItemDto;
 import com.screenly.screening.dto.response.BatchUploadResponse;
+import com.screenly.screening.dto.response.ScreeningCompareResponse;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
 import com.screenly.screening.dto.response.ScreeningResponse;
 import com.screenly.screening.entity.Screening;
@@ -39,6 +45,8 @@ import com.screenly.screening.enums.ScreeningDecision;
 import com.screenly.screening.enums.ScreeningStatus;
 import com.screenly.screening.repository.ScreeningItemRepository;
 import com.screenly.screening.repository.ScreeningRepository;
+import com.screenly.skill.entity.Skill;
+import com.screenly.skill.repository.SkillRepository;
 import com.screenly.storage.FileStorage;
 import com.screenly.storage.FileValidator;
 import com.screenly.task.entity.ProcessingTask;
@@ -89,6 +97,12 @@ public class ScreeningServiceImpl implements ScreeningService {
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
     private final UserRepository userRepository;
+    private final JdSkillRepository jdSkillRepository;
+    private final SkillRepository skillRepository;
+
+    /** N4a: số ứng viên so sánh cùng lúc. */
+    static final int MIN_COMPARE_ITEMS = 2;
+    static final int MAX_COMPARE_ITEMS = 3;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
             .withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
@@ -576,6 +590,91 @@ public class ScreeningServiceImpl implements ScreeningService {
 
     @Override
     @Transactional(readOnly = true)
+    public ScreeningCompareResponse compareItems(Long screeningId, List<Long> itemIds) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+
+        List<Long> ids = itemIds == null ? List.of() : itemIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.size() < MIN_COMPARE_ITEMS || ids.size() > MAX_COMPARE_ITEMS) {
+            throw new AppException(ErrorCode.INVALID_INPUT,
+                    "Select " + MIN_COMPARE_ITEMS + " to " + MAX_COMPARE_ITEMS + " different candidates to compare");
+        }
+
+        // Mọi item phải thuộc đúng phiên này (không so sánh chéo phiên, không dò id của phiên khác)
+        List<ScreeningItem> items = new ArrayList<>(ids.size());
+        for (Long id : ids) {
+            items.add(screeningItemRepository.findByIdAndScreeningId(id, screening.getId())
+                    .orElseThrow(() -> new AppException(ErrorCode.SCREENING_ITEM_NOT_FOUND, "Screening item not found")));
+        }
+
+        List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
+        Map<Long, Resume> resumeMap = resumeRepository.findAllById(resumeIds).stream()
+                .collect(Collectors.toMap(Resume::getId, Function.identity()));
+        Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
+
+        List<ScreeningItemResponse> candidates = items.stream()
+                .map(item -> {
+                    ScreeningItemResponse response = toItemResponse(item, resumeMap.get(item.getResumeId()),
+                            matchMap.get(item.getResumeId()), screening.isBlindMode());
+                    // Màn so sánh không cần text CV gốc (nặng, và là dữ liệu cá nhân)
+                    response.setRawText(null);
+                    return response;
+                })
+                .toList();
+
+        return ScreeningCompareResponse.builder()
+                .screeningId(screening.getId())
+                .blindMode(screening.isBlindMode())
+                .candidates(candidates)
+                .skills(buildSkillRows(screening.getJdId(), candidates))
+                .build();
+    }
+
+    /** Một dòng cho mỗi skill của JD (bắt buộc trước, rồi theo tên); trạng thái lấy từ breakdown đã lưu của từng người. */
+    private List<ScreeningCompareResponse.SkillRow> buildSkillRows(Long jdId, List<ScreeningItemResponse> candidates) {
+        List<JdSkill> jdSkills = jdSkillRepository.findByJdId(jdId);
+        Map<Long, String> names = skillRepository.findAllById(jdSkills.stream().map(JdSkill::getSkillId).toList()).stream()
+                .collect(Collectors.toMap(Skill::getId, Skill::getCanonicalName));
+
+        return jdSkills.stream()
+                .filter(js -> names.containsKey(js.getSkillId()))
+                .sorted(Comparator.comparing((JdSkill js) -> js.getType() == SkillRequirementType.REQUIRED ? 0 : 1)
+                        .thenComparing(js -> names.get(js.getSkillId()), String.CASE_INSENSITIVE_ORDER))
+                .map(js -> {
+                    String skill = names.get(js.getSkillId());
+                    List<ScreeningCompareResponse.SkillCell> cells = candidates.stream()
+                            .map(c -> skillCell(skill, c))
+                            .toList();
+                    return ScreeningCompareResponse.SkillRow.builder()
+                            .skill(skill)
+                            .type(js.getType())
+                            .cells(cells)
+                            .build();
+                })
+                .toList();
+    }
+
+    private static ScreeningCompareResponse.SkillCell skillCell(String skill, ScreeningItemResponse candidate) {
+        if (candidate.getBreakdown() == null) {
+            return null;
+        }
+        if (candidate.getMatchedSkills() != null
+                && candidate.getMatchedSkills().stream().anyMatch(skill::equalsIgnoreCase)) {
+            return new ScreeningCompareResponse.SkillCell(ScreeningCompareResponse.SkillStatus.MATCHED, null);
+        }
+        if (candidate.getPartialSkills() != null) {
+            for (PartialMatch partial : candidate.getPartialSkills()) {
+                if (skill.equalsIgnoreCase(partial.getJd())) {
+                    return new ScreeningCompareResponse.SkillCell(
+                            ScreeningCompareResponse.SkillStatus.PARTIAL, partial.getCandidateHas());
+                }
+            }
+        }
+        return new ScreeningCompareResponse.SkillCell(ScreeningCompareResponse.SkillStatus.MISSING, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public byte[] exportScreeningCsv(Long screeningId) {
         Screening screening = getScreeningAndCheckOwnership(screeningId);
 
@@ -795,7 +894,7 @@ public class ScreeningServiceImpl implements ScreeningService {
 
             if (StringUtils.hasText(resume.getParsedJson())) {
                 try {
-                    ResumeStructuredData data = objectMapper.readValue(resume.getParsedJson(), ResumeStructuredData.class);
+                    ResumeStructuredData data = objectMapper.readValue(unwrapJson(resume.getParsedJson()), ResumeStructuredData.class);
                     builder.candidateName(data.fullName());
                     builder.candidateEmail(data.email());
                     builder.parsedData(data);
@@ -811,7 +910,7 @@ public class ScreeningServiceImpl implements ScreeningService {
 
             if (StringUtils.hasText(match.getBreakdown())) {
                 try {
-                    MatchBreakdownDto breakdownDto = objectMapper.readValue(match.getBreakdown(), MatchBreakdownDto.class);
+                    MatchBreakdownDto breakdownDto = objectMapper.readValue(unwrapJson(match.getBreakdown()), MatchBreakdownDto.class);
                     builder.breakdown(breakdownDto);
                     builder.matchedSkills(breakdownDto.getMatched());
                     builder.missingSkills(breakdownDto.getMissing());
@@ -822,7 +921,7 @@ public class ScreeningServiceImpl implements ScreeningService {
 
             if (StringUtils.hasText(match.getExplanation())) {
                 try {
-                    MatchExplanationDto explanation = objectMapper.readValue(match.getExplanation(), MatchExplanationDto.class);
+                    MatchExplanationDto explanation = objectMapper.readValue(unwrapJson(match.getExplanation()), MatchExplanationDto.class);
                     builder.summary(explanation.summary());
                 } catch (Exception ignored) {
                 }
@@ -934,17 +1033,18 @@ public class ScreeningServiceImpl implements ScreeningService {
             return null;
         }
         try {
-            String json = match.getBreakdown().trim();
-            // Cột kiểu JSON map vào String: một số DB (H2 trong test) trả về chuỗi JSON có nháy bao ngoài
-            if (json.startsWith("\"")) {
-                json = objectMapper.readValue(json, String.class);
-            }
-            MatchBreakdownDto dto = objectMapper.readValue(json, MatchBreakdownDto.class);
+            MatchBreakdownDto dto = objectMapper.readValue(unwrapJson(match.getBreakdown()), MatchBreakdownDto.class);
             return dto != null ? dto.getScoreBreakdown() : null;
         } catch (Exception e) {
             log.warn("Failed to parse breakdown of match id={}", match.getId());
             return null;
         }
+    }
+
+    /** Cột kiểu JSON map vào String: một số DB (H2 trong test) trả về chuỗi JSON có nháy bao ngoài. */
+    private String unwrapJson(String json) throws JsonProcessingException {
+        String trimmed = json.trim();
+        return trimmed.startsWith("\"") ? objectMapper.readValue(trimmed, String.class) : trimmed;
     }
 
     private static void addIfPresent(List<Integer> values, Integer value) {

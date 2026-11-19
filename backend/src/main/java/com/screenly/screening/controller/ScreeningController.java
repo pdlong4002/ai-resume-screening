@@ -9,6 +9,7 @@ import com.screenly.screening.dto.request.ImportTalentRequest;
 import com.screenly.screening.dto.request.UpdateBlindModeRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchUploadResponse;
+import com.screenly.screening.dto.response.ScreeningCompareResponse;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
 import com.screenly.screening.dto.response.ScreeningResponse;
 import com.screenly.screening.enums.ScreeningDecision;
@@ -113,6 +114,15 @@ public class ScreeningController {
                 id, page, size, sort, direction, decision, minScore, maxScore
         );
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/{id}/compare")
+    @Operation(summary = "So sánh 2–3 ứng viên trong phiên: điểm, thành phần điểm và từng skill của JD (N4)")
+    public ResponseEntity<ApiResponse<ScreeningCompareResponse>> compareItems(
+            @PathVariable("id") Long id,
+            @RequestParam("itemIds") List<Long> itemIds) {
+        log.info("REST request to compare screening items: screeningId={}, itemIds={}", id, itemIds);
+        return ResponseEntity.ok(ApiResponse.success(screeningService.compareItems(id, itemIds)));
     }
 
     @PatchMapping("/{id}/items/{itemId}")

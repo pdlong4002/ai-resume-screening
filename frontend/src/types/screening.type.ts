@@ -120,3 +120,27 @@ export interface ScreeningStatsResponse {
   rejected: number;
   pending: number;
 }
+
+/** N4: trạng thái một skill của JD ở một ứng viên (theo breakdown đã lưu). */
+export type CompareSkillStatus = 'MATCHED' | 'PARTIAL' | 'MISSING';
+
+export interface CompareSkillCell {
+  status: CompareSkillStatus;
+  /** Khi PARTIAL: skill liên quan ứng viên có */
+  candidateHas?: string | null;
+}
+
+export interface CompareSkillRow {
+  skill: string;
+  type: 'REQUIRED' | 'PREFERRED';
+  /** Cùng thứ tự với candidates; null = ứng viên chưa có kết quả match */
+  cells: (CompareSkillCell | null)[];
+}
+
+/** N4: so sánh 2–3 ứng viên trong một phiên (GET /api/screenings/{id}/compare). */
+export interface ScreeningCompareResponse {
+  screeningId: number;
+  blindMode: boolean;
+  candidates: ScreeningItemResponse[];
+  skills: CompareSkillRow[];
+}

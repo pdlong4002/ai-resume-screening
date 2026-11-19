@@ -47,7 +47,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F10 🔴 ⏱~20p Bí mật trong repo**
   - Vấn đề: `db/seed/admin.sql` chứa email thật và mật khẩu `123456`, JWT secret có giá trị mặc định trong `application.yml`.
   - Cách sửa: chuyển sang biến môi trường, prod không có giá trị mặc định.
-- [ ] **F11 🟡 ⏱~90p Migration không được test**
+- [x] **F11 🟡 ⏱~90p Migration không được test**
   - Vấn đề: test chạy H2 và tắt Flyway.
   - Cách sửa: thêm integration test với Testcontainers (MySQL + Redis).
 - [x] **F13 🔴 ⏱~20p `GET /api/matches/similarity` không kiểm tra quyền** (phát hiện khi làm G01)
@@ -98,7 +98,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Frontend: sửa `SkillsComparisonColumns.tsx`, thêm widget hoặc drawer vào `MatchResultPage.tsx`.
 - [ ] **N2 🟡 ⏱~90p Gợi ý viết lại CV theo JD**: LLM viết lại từng bullet dựa trên danh sách kỹ năng còn thiếu mà engine đã tính.
 - [ ] **N3 🟡 ⏱~120p Recruiter tự chỉnh trọng số theo từng JD**: lưu weights riêng cho mỗi JD và đưa vào formula version.
-- [ ] **N4 🟡 ⏱~90p So sánh 2–3 ứng viên cạnh nhau** trong một screening.
+- [x] **N4 🟡 ⏱~90p So sánh 2–3 ứng viên cạnh nhau** trong một screening.
 - [ ] **N5 🟡 ⏱~120p Pipeline ứng tuyển**: mở rộng `job_applications` hiện có (APPLIED/REVIEWING/SHORTLISTED/REJECTED) thêm INTERVIEW và OFFER, kèm thông báo cho ứng viên. Thông báo chỉ làm dạng in-app hoặc email, vì real-time nằm ngoài phạm vi (mục 2 của spec).
 - [x] **N6 🟢 ⏱~120p ADMIN quản lý từ điển kỹ năng và alias**: `/api/admin/**` hiện chưa có endpoint nào.
 - [ ] **N7 🟢 ⏱~150p Đăng nhập Google OAuth và quên mật khẩu.**
@@ -283,8 +283,8 @@ Cách dùng:
 | [x] | G35 | **P4b** phân trang talent pool và `/matches/me` · **F5b** chỉnh FE talent pool | 45 | G34 |
 | [x] | G36 | **F7a** entity/service `AuditLog` | 15 | |
 | [x] | G37 | **F7b** ghi audit cho upload, xóa, shortlist/reject, export, bật ẩn danh | 15 | G36 |
-| [ ] | G38 | **F11a** cài Testcontainers (MySQL + Redis) + test chạy Flyway migration | 45 | |
-| [ ] | G39 | **F11b** integration test upload → task → READY | 45 | G38 |
+| [x] | G38 | **F11a** cài Testcontainers (MySQL + Redis) + test chạy Flyway migration | 45 | |
+| [x] | G39 | **F11b** integration test upload → task → READY | 45 | G38 |
 | [x] | G40 | **A6a** fuzzy match skill trước khi tạo skill unmapped | 20 | |
 | [x] | G41 | **N6a** API admin: CRUD skill, alias, relation | 25 | |
 | [x] | G42 | **N6b + A6b** hàng chờ duyệt skill unmapped (API) | 20 | G40, G41 |
@@ -378,8 +378,8 @@ Cách dùng:
 | [ ] | G78 | **N3a** migration lưu trọng số riêng cho từng JD + validate | 45 | |
 | [ ] | G79 | **N3b** ScoringEngine dùng trọng số theo JD + formula version | 45 | G78 |
 | [ ] | G80 | **N3c** FE chỉnh trọng số khi tạo JD | 30 | G79 |
-| [ ] | G81 | **N4a** API so sánh 2–3 ứng viên | 45 | |
-| [ ] | G82 | **N4b** FE màn so sánh ứng viên | 45 | G81 |
+| [x] | G81 | **N4a** API so sánh 2–3 ứng viên | 45 | |
+| [x] | G82 | **N4b** FE màn so sánh ứng viên | 45 | G81 |
 | [ ] | G83 | **N5a** thêm trạng thái INTERVIEW/OFFER + API đổi trạng thái | 45 | |
 | [ ] | G84 | **N5b** thông báo in-app (bảng + API) | 45 | G83 |
 | [ ] | G85 | **N5c** FE pipeline ứng tuyển + chuông thông báo | 30 | G84 |

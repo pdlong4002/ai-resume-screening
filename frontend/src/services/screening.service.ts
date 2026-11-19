@@ -10,6 +10,7 @@ import type {
   CreateScreeningRequest,
   UpdateScreeningItemRequest,
   ScreeningFilterParams,
+  ScreeningCompareResponse,
 } from '../types';
 
 export const screeningService = {
@@ -150,6 +151,19 @@ export const screeningService = {
     const response = await apiClient.patch<ApiResponse<ScreeningResponse>>(
       API_ENDPOINTS.SCREENINGS.BLIND_MODE(id),
       { enabled }
+    );
+    return response.data.result;
+  },
+
+  /**
+   * N4: so sánh 2–3 ứng viên (id screening item) trong phiên
+   * Endpoint: GET /api/screenings/{id}/compare?itemIds=1,2,3
+   */
+  compareItems: async (id: number | string, itemIds: number[]): Promise<ScreeningCompareResponse> => {
+    const response = await apiClient.get<ApiResponse<ScreeningCompareResponse>>(
+      API_ENDPOINTS.SCREENINGS.COMPARE(id),
+      // Nối bằng dấu phẩy: axios mặc định gửi itemIds[]=…, Spring không đọc được
+      { params: { itemIds: itemIds.join(',') } }
     );
     return response.data.result;
   },

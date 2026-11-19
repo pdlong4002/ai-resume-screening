@@ -52,5 +52,6 @@ export const API_ENDPOINTS = {
     IMPORT: (id: number | string) => `/screenings/${id}/import-resumes`,
     EXPORT: (id: number | string) => `/screenings/${id}/export.csv`,
     BLIND_MODE: (id: number | string) => `/screenings/${id}/blind-mode`,
+    COMPARE: (id: number | string) => `/screenings/${id}/compare`,
   },
 } as const;

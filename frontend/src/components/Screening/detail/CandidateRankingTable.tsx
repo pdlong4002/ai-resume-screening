@@ -47,7 +47,13 @@ export interface CandidateRankingTableProps {
   setShowUploadZone: React.Dispatch<React.SetStateAction<boolean>>;
   openCandidateDrawer: (candidate: ScreeningItemResponse, defaultTab?: 'match' | 'cv') => void;
   handleUpdateDecision: (candidateId: number, newDecision: ScreeningDecision) => void;
+  /** N4: id các ứng viên đang chọn để so sánh (tối đa {@link MAX_COMPARE}) */
+  compareIds: number[];
+  toggleCompare: (candidateId: number) => void;
 }
+
+/** N4: số ứng viên so sánh cùng lúc (khớp giới hạn của backend). */
+export const MAX_COMPARE = 3;
 
 type DecisionTab = ScreeningDecision | 'ALL';
 
@@ -77,9 +83,12 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
   setShowUploadZone,
   openCandidateDrawer,
   handleUpdateDecision,
+  compareIds,
+  toggleCompare,
 }) => {
   const { t } = useLanguageStore();
   const blind = screening?.blindMode ?? false;
+  const compareFull = compareIds.length >= MAX_COMPARE;
 
   const nameOf = (c: ScreeningItemResponse) =>
     c.blinded ? t.blindMode.candidateAlias.replace('{id}', String(c.id)) : c.candidateName || t.screening.unnamedCandidate;
@@ -170,6 +179,9 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
             <caption className="sr-only">{t.screeningTable.caption}</caption>
             <THead>
               <tr>
+                <TH className="w-12 text-center">
+                  <span className="sr-only">{t.candidateCompare.selectColumn}</span>
+                </TH>
                 <TH className="w-14 text-center">{t.screening.rank}</TH>
                 <TH>{t.screening.candidate}</TH>
                 <TH className="text-center">{t.screening.matchScore}</TH>
@@ -183,8 +195,20 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
                 const rank = (page - 1) * pageSize + idx + 1;
                 const name = nameOf(c);
                 const skills = c.matchedSkills ?? [];
+                const checked = compareIds.includes(c.id);
                 return (
-                  <TR key={c.id} className="cursor-pointer" onClick={() => openCandidateDrawer(c, 'cv')}>
+                  <TR key={c.id} className="cursor-pointer" selected={checked} onClick={() => openCandidateDrawer(c, 'cv')}>
+                    <TD className="text-center" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        className="size-4 cursor-pointer accent-brand-700 disabled:cursor-not-allowed"
+                        checked={checked}
+                        disabled={!checked && compareFull}
+                        title={!checked && compareFull ? t.candidateCompare.limitHint : undefined}
+                        aria-label={t.candidateCompare.selectLabel.replace('{name}', name)}
+                        onChange={() => toggleCompare(c.id)}
+                      />
+                    </TD>
                     <TD className="text-center">
                       <span
                         className={cn(

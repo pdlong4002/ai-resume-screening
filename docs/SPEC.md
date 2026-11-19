@@ -114,7 +114,7 @@ Phiên bản chính xác xem trong `backend/pom.xml` và `frontend/package.json`
 | AI | Spring AI (`ChatClient`, `EmbeddingModel`, `VectorStore`), chat Gemini qua `https://generativelanguage.googleapis.com/v1beta/openai`, embedding qua Spring AI Google GenAI (`gemini-embedding-001`, 768 chiều), bọc sau interface `LlmClient` để mock khi test |
 | Auth | JWT (access + refresh), BCrypt |
 | Export | OpenCSV |
-| Test | JUnit 5, Mockito, MockMvc, H2. Testcontainers là mục tiêu (F11) |
+| Test | JUnit 5, Mockito, MockMvc, H2; Testcontainers (MySQL 8.4 + Redis Stack) cho integration test (F11), tự bỏ qua khi máy không có Docker |
 | Docs / ops | springdoc-openapi (Swagger tại `/docs`), Actuator |
 | Frontend | React 19, TypeScript, Vite, Tailwind v4, React Router, TanStack Query, Zustand, React Hook Form + Zod, Axios, Sonner, Lucide, Recharts |
 | DevOps | Docker Compose, GitHub Actions |
@@ -373,6 +373,7 @@ POST   /screenings/{id}/resumes             multipart nhiều file   [rate limit
 POST   /screenings/{id}/import-resumes      {resumeIds}
 GET    /screenings/{id}/results?page=&size=&sort=&direction=&decision=&minScore=&maxScore=
 PATCH  /screenings/{id}/items/{itemId}      {decision, note}
+GET    /screenings/{id}/compare?itemIds=1,2,3  so sánh 2–3 ứng viên (N4): điểm đã lưu + bảng skill JD theo từng người; phiên ẩn danh vẫn che
 GET    /screenings/{id}/export.csv
 PATCH  /screenings/{id}/blind-mode          {enabled} → bật/tắt ẩn danh (N11): kết quả + CSV che tên, email, file, trường, text CV; ghi audit
 DELETE /screenings/{id}

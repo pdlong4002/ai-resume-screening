@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Eye,
   EyeOff,
+  Columns3,
 } from 'lucide-react';
 
 import { toast } from 'sonner';
@@ -34,6 +35,8 @@ import {
   ScreeningKpiSection,
   CandidateRankingTable,
   CandidateDetailDrawer,
+  CandidateCompareModal,
+  MAX_COMPARE,
 } from '../components/Screening';
 import type { CandidateCvSubTab, CandidateDrawerTab, RankingSortOption } from '../components/Screening';
 
@@ -77,6 +80,19 @@ export const ScreeningDetailPage: React.FC = () => {
 
   // Job Description Modal state
   const [isJdModalOpen, setIsJdModalOpen] = useState(false);
+
+  // N4: chọn 2–3 ứng viên để so sánh (giữ khi đổi trang/bộ lọc)
+  const [compareIds, setCompareIds] = useState<number[]>([]);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const toggleCompare = useCallback((candidateId: number) => {
+    setCompareIds((prev) =>
+      prev.includes(candidateId)
+        ? prev.filter((x) => x !== candidateId)
+        : prev.length >= MAX_COMPARE
+          ? prev
+          : [...prev, candidateId],
+    );
+  }, []);
 
   // Import from Talent Pool Modal state
   const [isImportTalentModalOpen, setIsImportTalentModalOpen] = useState(false);
@@ -226,6 +242,8 @@ export const ScreeningDetailPage: React.FC = () => {
       );
       setSelectedCandidate(null);
       setIsResumeModalOpen(false);
+      // N4: bỏ dữ liệu so sánh cũ để không hiện lại tên thật (dù chỉ trong lúc tải lại) sau khi bật ẩn danh
+      queryClient.removeQueries({ queryKey: ['screenings', screeningId, 'compare'] });
       if (enabled && sortOption === 'name_asc') setSortOption('score_desc');
       await fetchResults();
       toast.success(enabled ? t.blindMode.enabledToast : t.blindMode.disabledToast);
@@ -320,6 +338,7 @@ export const ScreeningDetailPage: React.FC = () => {
       );
 
       patchItem(candidateId, { decision: updated.decision });
+      queryClient.invalidateQueries({ queryKey: ['screenings', screeningId, 'compare'] });
 
       // Cập nhật drawer nếu đang mở đúng ứng viên này (functional update: không phụ thuộc selectedCandidate)
       setSelectedCandidate((prev) =>
@@ -331,7 +350,7 @@ export const ScreeningDetailPage: React.FC = () => {
     } catch {
       return false;
     }
-  }, [screeningId, fetchScreeningInfo, patchItem]);
+  }, [screeningId, fetchScreeningInfo, patchItem, queryClient]);
 
   // Bảng xếp hạng không nằm trong hộp thoại nên báo lỗi bằng toast
   const handleTableDecision = useCallback(async (candidateId: number, newDecision: ScreeningDecision) => {
@@ -541,6 +560,45 @@ export const ScreeningDetailPage: React.FC = () => {
         setShowUploadZone={setShowUploadZone}
         openCandidateDrawer={openCandidateDrawer}
         handleUpdateDecision={handleTableDecision}
+        compareIds={compareIds}
+        toggleCompare={toggleCompare}
+      />
+
+      {/* N4: thanh so sánh, dính đáy màn hình khi đã chọn ứng viên */}
+      {compareIds.length > 0 && (
+        <Card
+          role="region"
+          aria-label={t.candidateCompare.title}
+          className="sticky bottom-4 z-10 flex flex-col gap-2 border-brand-300 bg-brand-50 px-4 py-3 shadow-popover sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-col">
+            <span className="text-sm font-bold text-ink" aria-live="polite">
+              {t.candidateCompare.selected.replace('{count}', String(compareIds.length))}
+            </span>
+            {compareIds.length < 2 && <span className="text-xs text-ink-soft">{t.candidateCompare.needTwo}</span>}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setCompareIds([])}>
+              {t.candidateCompare.clear}
+            </Button>
+            <Button
+              size="sm"
+              leftIcon={<Columns3 className="size-4" aria-hidden="true" />}
+              disabled={compareIds.length < 2}
+              onClick={() => setIsCompareOpen(true)}
+            >
+              {t.candidateCompare.compare}
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      <CandidateCompareModal
+        key={compareIds.join(',')}
+        open={isCompareOpen && compareIds.length >= 2}
+        onClose={() => setIsCompareOpen(false)}
+        screeningId={screeningId}
+        itemIds={compareIds}
       />
 
       {/* Candidate Detail Modal - Horizontal Card (Thẻ chiều ngang, không mờ background) */}
