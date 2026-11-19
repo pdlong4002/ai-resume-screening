@@ -1,5 +1,6 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.event.JobApplicationStatusChangedEvent;
 import com.screenly.jd.event.JobApplicationSubmittedEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import com.screenly.audit.service.AuditLogService;
@@ -554,6 +555,36 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         jobApplicationRepository.delete(app);
         log.info("Deleted job application id={} for jd id={} by user id={}", applicationId, app.getJdId(), currentUser.getId());
+    }
+
+    @Override
+    @Transactional
+    public JobApplicationResponse updateApplicationStatus(Long applicationId, JobApplicationStatus status) {
+        JobApplication app = jobApplicationRepository.findById(applicationId)
+                .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển với id: " + applicationId));
+        JobDescription jd = jdRepository.findById(app.getJdId())
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + app.getJdId()));
+
+        // Chỉ bên tuyển dụng đổi trạng thái; ứng viên chỉ xem (và rút hồ sơ bằng API xóa)
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!Objects.equals(jd.getOwnerId(), currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền đổi trạng thái hồ sơ ứng tuyển này.");
+        }
+
+        JobApplicationStatus previous = app.getStatus();
+        if (previous != status) {
+            app.setStatus(status);
+            jobApplicationRepository.save(app);
+            auditLogService.record(AuditAction.APPLICATION_STATUS_CHANGED, "JOB_APPLICATION", app.getId(),
+                    Map.of("jdId", jd.getId(), "from", String.valueOf(previous), "to", status.name()));
+            eventPublisher.publishEvent(new JobApplicationStatusChangedEvent(
+                    app.getId(), app.getCandidateId(), jd.getId(), jd.getTitle(), previous, status));
+            log.info("Job application id={} status {} -> {} by user id={}", app.getId(), previous, status, currentUser.getId());
+        }
+
+        User candidate = userRepository.findById(app.getCandidateId()).orElse(null);
+        Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
+        return toJobApplicationResponse(app, jd, candidate, resume);
     }
 
     private JobApplicationResponse toJobApplicationResponse(

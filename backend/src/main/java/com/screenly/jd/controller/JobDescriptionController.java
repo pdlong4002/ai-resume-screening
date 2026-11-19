@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.request.JdStatusUpdateRequest;
+import com.screenly.jd.dto.request.JobApplicationStatusUpdateRequest;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import jakarta.validation.Valid;
 
@@ -135,6 +136,16 @@ public class JobDescriptionController {
             @PathVariable("applicationId") Long applicationId) {
         jdService.deleteJobApplication(applicationId);
         return ResponseEntity.ok(ApiResponse.success("Hồ sơ ứng tuyển đã được xóa thành công", null));
+    }
+
+    @PatchMapping("/applications/{applicationId}/status")
+    @Operation(summary = "Đổi trạng thái hồ sơ ứng tuyển trong pipeline (Recruiter sở hữu JD / Admin), báo cho ứng viên (N5)")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> updateApplicationStatus(
+            @PathVariable("applicationId") Long applicationId,
+            @RequestBody @Valid JobApplicationStatusUpdateRequest request) {
+        JobApplicationResponse response = jdService.updateApplicationStatus(applicationId, request.getStatus());
+        withFit(response.getJdId(), List.of(response));
+        return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     /** Gắn tóm tắt Fit Report (N8) vào từng hồ sơ ứng tuyển của cùng một JD. */

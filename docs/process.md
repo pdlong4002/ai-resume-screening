@@ -45,6 +45,12 @@ Chọn ngày 2026-11-19, đợt 2 (làm thẳng trên `main`; đã push 15 commi
 - [x] **G81** N4a API so sánh 2–3 ứng viên
 - [x] **G82** N4b FE màn so sánh ứng viên
 
+Chọn ngày 2026-11-19, đợt 3 (làm thẳng trên `main`):
+
+- [x] **G83** N5a thêm trạng thái INTERVIEW/OFFER + API đổi trạng thái
+- [x] **G84** N5b thông báo in-app (bảng + API)
+- [x] **G85** N5c FE pipeline ứng tuyển + chuông thông báo
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -90,9 +96,10 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19 (đợt 2):** làm thẳng trên `main` (không tách nhánh, ít commit, chỉ push khi bạn bảo). Đã push lên GitHub đến `5311348` (G41–G43). Sau đó có thêm 1 commit local chưa push: G38, G39, G81, G82.
-  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD, Tổng quan, Quản trị: Reindex + Nhật ký), G41–G43 (Từ điển skill), G38–G39 (Testcontainers), G81–G82 (so sánh ứng viên). Lint frontend 0 cảnh báo; backend 295 test qua (gồm 5 integration test chạy trên Docker).
-  - Đề xuất tiếp (chờ bạn chọn): N5 pipeline ứng tuyển + thông báo (G83–G85); C1+ trợ lý AI; G10–G12 bộ đánh giá AI để chỉnh khoảng điểm semantic; F9 README + bỏ mount `data/init.sql`.
+- **Bàn giao 2026-11-19 (đợt 3):** làm thẳng trên `main` (không tách nhánh, ít commit). Đã push lên GitHub toàn bộ, gồm G38–G39, G81–G82 và G83–G85 (bạn để Claude quyết việc push sau N5).
+  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD, Tổng quan, Quản trị: Reindex + Nhật ký), G41–G43 (Từ điển skill), G38–G39 (Testcontainers), G81–G82 (so sánh ứng viên), G83–G85 (pipeline ứng tuyển INTERVIEW/OFFER V11 + thông báo in-app V12). Lint frontend 0 cảnh báo; backend 304 test qua (5 integration test chạy trên Docker, V1–V12 trên MySQL 8.4).
+  - **Migration mới V11, V12:** lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng.
+  - Đề xuất tiếp (chờ bạn chọn): G71–G72 README (R4 + F9); G10–G12 bộ đánh giá AI (cần ~30 CV + 10 JD mẫu); C1+ trợ lý AI; G66–G70 đóng gói Docker + deploy.
   - Chưa xem giao diện bằng mắt (kể cả mobile). Checklist test bên dưới.
   - Mockup đã duyệt: <https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN>
 - **formula v4** (A5b, G14): semantic tính trên chunk section (TB top-3). Match cũ (v2, v3) vẫn giữ; lần match tiếp theo tính lại theo v4 (tốn 1 lời gọi Gemini cho explanation mỗi cặp).
@@ -119,6 +126,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] (G14) Sau reindex: xóa một CV rồi kiểm tra Redis không còn chunk của nó (`FT.SEARCH screenly-index "@resumeId:[ID ID]"` trả 0). Đã xem bytecode Spring AI 2.0.1 (`LIMIT 0 1000` rồi xóa từng key) nhưng chưa chạy trên Redis thật
     - [ ] Tổng quan, Quản trị (Reindex / Nhật ký / Từ điển skill), Đơn ứng tuyển, Trợ giúp
     - [ ] (N4) Chi tiết phiên lọc: tick 2–3 ứng viên → thanh "So sánh" ở đáy → hộp thoại so sánh (điểm, thành phần, năm KN, học vấn, bảng skill JD); bật ẩn danh rồi mở lại thì không thấy tên
+    - [ ] (N5) Recruiter mở danh sách ứng viên của tin tuyển dụng, đổi trạng thái (Phỏng vấn, Nhận offer…); ứng viên thấy chấm đỏ trên chuông (tối đa ~1 phút), bấm vào mở Đơn ứng tuyển và thấy thanh tiến trình đúng bước
 
 ## Đã xong
 
@@ -156,7 +164,12 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G93** (F20 khóa actuator), 2026-11-18
 - [x] **G13, G14** (A5 chunk section + semantic top-3, formula v4), 2026-11-18
 - [x] **G45** (A8b Gemini đọc PDF scan), 2026-11-18
+- [x] **G94** (F21 xóa CV ở Kho ứng viên), **G97** (F22 thêm ứng viên từ Kho vào phiên), **G95, G96** (N14a–b ảnh đại diện), 2026-11-18
+- [x] **G98** (N14c ảnh ở Kho ứng viên), **G99** (N15 thống kê cả phiên lọc), 2026-11-18
+- [x] **G100** (N16 Tổng quan), **G101** (N17 Quản trị: Reindex + Nhật ký), 2026-11-19
+- [x] **G41, G42, G43** (N6 + A6b từ điển skill cho ADMIN), 2026-11-19
 - [x] **G38, G39** (F11 Testcontainers: migration MySQL 8.4 + luồng upload → READY), **G81, G82** (N4 so sánh ứng viên), 2026-11-19
+- [x] **G83, G84, G85** (N5 pipeline ứng tuyển INTERVIEW/OFFER + thông báo in-app), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -175,8 +188,22 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 
 ## Nhật ký
 
+### 2026-11-19: G83–G85 (N5 pipeline ứng tuyển + thông báo in-app) + việc nhỏ
+- Thời gian: ước lượng ~120 phút / thực tế ~40 phút
+- Đã làm:
+  - Việc nhỏ (bạn để Claude quyết): trả `.env.example` về giá trị trống (đã có ai đó điền tài khoản admin vào); bổ sung G94–G101, G41–G43 vào "Đã xong"; push gộp sau N5.
+  - G83 (N5a): `JobApplicationStatus` thêm `INTERVIEW`, `OFFER`; V11 đổi cột ENUM `job_applications.status`. `PATCH /api/jds/applications/{id}/status` (`JobDescriptionService.updateApplicationStatus`): chỉ chủ JD hoặc ADMIN (ứng viên và recruiter khác bị `UNAUTHORIZED`), đặt lại đúng trạng thái cũ thì không làm gì; ghi audit `APPLICATION_STATUS_CHANGED`, phát `JobApplicationStatusChangedEvent`. Test `JobApplicationStatusTest`.
+  - G84 (N5b): module mới `notification` (V12 bảng `notifications`; entity, repository, service, controller, listener). Listener chạy đồng bộ trong transaction đổi trạng thái (lỗi thì không có thông báo lẻ). API `GET /api/notifications`, `GET /unread-count`, `PATCH /{id}/read` (thông báo người khác → 404 `NOTIFICATION_NOT_FOUND`), `PATCH /read-all`. Metadata lưu jdId, jdTitle, from, to để frontend dựng câu theo ngôn ngữ. Test `NotificationServiceTest`.
+  - G85 (N5c): ô chọn trạng thái cho từng ứng viên trong `JdApplicantsModal` (lỗi hiện tại chỗ, kèm dòng nhắc "ứng viên sẽ nhận thông báo"); thanh tiến trình 5 bước trong trang Đơn ứng tuyển (bị từ chối thì hiện một dòng ghi chú); chuông `layouts/NotificationBell` trên thanh trên cho ứng viên: số chưa đọc hỏi lại mỗi 60 giây, ngăn kéo danh sách, "Xem thêm", "Đánh dấu tất cả đã đọc", bấm một thông báo thì đánh dấu đã đọc và mở Đơn ứng tuyển. Màu badge trạng thái gom vào `utils/applicationStatus.ts` (trước bị lặp ở 2 trang). `formatRelativeTime` trong `utils/format.ts`. i18n en + vi.
+- File chính: `jd/enums/JobApplicationStatus`, `jd/event/JobApplicationStatusChangedEvent`, `jd/dto/request/JobApplicationStatusUpdateRequest`, `JobDescriptionServiceImpl`, `JobDescriptionController`, `notification/**`, `V11__job_application_interview_offer.sql`, `V12__notifications.sql`; FE `NotificationBell.tsx`, `Topbar.tsx`, `JdApplicantsModal.tsx`, `ApplicationsPage.tsx`, `DashboardPage.tsx`, `notification.service.ts`, `notification.type.ts`, `jd.service.ts`, `jd.type.ts`, `constants/api.ts`, locales; SPEC §7 (bảng) và §8 (API).
+- Kiểm tra: `./mvnw test` 304 test qua; lần đầu Docker Desktop đang tắt nên 5 integration test bị bỏ qua, Claude bật Docker Desktop rồi chạy lại 2 lớp integration test: qua, Flyway V1–V12 trên MySQL 8.4 + `validate` khớp. `npm run build` OK, `npm run lint` 0 cảnh báo.
+- Còn lại / lưu ý:
+  - Chuông chỉ hiện cho CANDIDATE (hiện chỉ ứng viên có loại thông báo). Thông báo chưa gửi email (spec cho phép in-app hoặc email).
+  - Chuyển trạng thái tự do (không ép đi đúng thứ tự bước), vì backlog không nêu luật chuyển.
+  - Chưa xem giao diện bằng mắt.
+
 ### 2026-11-19: push + G38–G39 (Testcontainers) + G81–G82 (so sánh ứng viên) + dọn process.md
-- Thời gian: ước lượng ~190 phút / thực tế ~150 phút
+- Thời gian: ước lượng ~190 phút / thực tế ~45 phút (theo git: push 10:12 → commit 10:47, cộng ~10 phút đọc code trước đó)
 - Đã làm:
   - Push 15 commit lên `origin/main` (đến `5311348`).
   - G38 (F11a): thêm `testcontainers-junit-jupiter`, `testcontainers-mysql`, `awaitility` (test scope, version do Boot 4.1.1 quản lý: Testcontainers 2.0.5). `ContainersIntegrationTest` khởi động MySQL 8.4 + `redis/redis-stack-server` một lần cho cả JVM, đặt datasource và `spring.data.redis.*` từ container (để `VectorStoreConfig` không ghi vào Redis dev ở 6379), profile `test` + `it` (`application-it.yml`: bật Flyway, `ddl-auto: validate`, bỏ exclude Redis, vector store `redis`). `@Testcontainers(disabledWithoutDocker = true)`: máy không có Docker thì bỏ qua. `FlywayMigrationIntegrationTest`: mọi migration SUCCESS, không còn pending, seed skill có dữ liệu, unique key `uq_resume_jd_formula` đúng cột, VectorStore là `RedisVectorStore`, Redis trả PONG.

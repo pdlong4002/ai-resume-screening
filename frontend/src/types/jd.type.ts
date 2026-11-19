@@ -19,7 +19,8 @@ export interface JdStructuredData {
 
 export type JdStatus = 'OPEN' | 'CLOSED';
 
-export type JobApplicationStatus = 'APPLIED' | 'REVIEWING' | 'SHORTLISTED' | 'REJECTED';
+/** N5: INTERVIEW, OFFER thêm ở G83. Thứ tự = các bước pipeline; REJECTED đặt được ở bất kỳ bước nào. */
+export type JobApplicationStatus = 'APPLIED' | 'REVIEWING' | 'SHORTLISTED' | 'INTERVIEW' | 'OFFER' | 'REJECTED';
 
 export interface JdResponse {
   id: number;

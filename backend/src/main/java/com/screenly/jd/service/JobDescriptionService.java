@@ -12,6 +12,7 @@ import java.util.Map;
 import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.enums.JdStatus;
+import com.screenly.jd.enums.JobApplicationStatus;
 
 public interface JobDescriptionService {
 
@@ -97,4 +98,10 @@ public interface JobDescriptionService {
      * Xóa hồ sơ ứng tuyển của ứng viên (HR sở hữu JD, ứng viên đã nộp, hoặc Admin).
      */
     void deleteJobApplication(Long applicationId);
+
+    /**
+     * N5a: recruiter sở hữu JD (hoặc Admin) đổi trạng thái hồ sơ ứng tuyển; ghi audit và báo cho ứng viên.
+     * Đặt lại đúng trạng thái hiện tại thì không làm gì.
+     */
+    JobApplicationResponse updateApplicationStatus(Long applicationId, JobApplicationStatus status);
 }

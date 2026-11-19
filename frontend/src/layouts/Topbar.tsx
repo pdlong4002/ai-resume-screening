@@ -5,6 +5,7 @@ import { useAuthStore, useLanguageStore } from '../store';
 import { Avatar, cn, IconButton, Logo } from '../ui';
 import { avatarSrc } from '../utils';
 import { LanguageToggle } from './LanguageToggle';
+import { NotificationBell } from './NotificationBell';
 
 export type TopbarProps = {
   onOpenMobileNav: () => void;
@@ -99,6 +100,9 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
 /** Thanh trên cùng (U3): menu mobile bên trái, ngôn ngữ + tài khoản bên phải. */
 export function Topbar({ onOpenMobileNav, onLogout }: TopbarProps) {
   const { t } = useLanguageStore();
+  const { user } = useAuthStore();
+  // N5: hiện chỉ ứng viên nhận thông báo (đổi trạng thái đơn ứng tuyển), nên chỉ họ thấy chuông
+  const showNotifications = user?.role === 'CANDIDATE';
   return (
     <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
       <div className="flex items-center gap-2">
@@ -112,6 +116,7 @@ export function Topbar({ onOpenMobileNav, onLogout }: TopbarProps) {
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         <LanguageToggle />
+        {showNotifications && <NotificationBell />}
         <AccountMenu onLogout={onLogout} />
       </div>
     </header>

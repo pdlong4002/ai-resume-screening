@@ -3,18 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Briefcase, Layers, Plus, Sparkles, UploadCloud } from 'lucide-react';
 import { jdService, matchingService, resumeService, screeningService } from '../services';
-import type { JobApplicationResponse, JobApplicationStatus } from '../types';
+import type { JobApplicationResponse } from '../types';
+import { APPLICATION_STATUS_TONE } from '../utils';
 import { ScreeningStatusBadge } from '../components/Screening';
 import { useAuthStore, useLanguageStore } from '../store';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, PageHeader, Skeleton, type BadgeTone } from '../ui';
 
 const scoreTone = (score: number): BadgeTone => (score >= 75 ? 'success' : score >= 50 ? 'warning' : 'danger');
-const STATUS_TONE: Record<JobApplicationStatus, BadgeTone> = {
-  APPLIED: 'info',
-  REVIEWING: 'warning',
-  SHORTLISTED: 'success',
-  REJECTED: 'danger',
-};
 
 function Kpi({ label, value, loading, to }: { label: string; value: React.ReactNode; loading: boolean; to?: string }) {
   const body = (
@@ -156,7 +151,7 @@ function CandidateDashboard() {
                   <span className="block truncate text-sm font-semibold text-ink">{a.jdTitle}</span>
                   <span className="block text-xs text-muted">{date(a.createdAt)}</span>
                 </span>
-                <Badge tone={STATUS_TONE[a.status] ?? 'neutral'}>{t.applicationsPage.status[a.status] ?? a.status}</Badge>
+                <Badge tone={APPLICATION_STATUS_TONE[a.status] ?? 'neutral'}>{t.applicationsPage.status[a.status] ?? a.status}</Badge>
               </li>
             ))}
           </ul>

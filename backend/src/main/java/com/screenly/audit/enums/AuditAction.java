@@ -14,6 +14,8 @@ public enum AuditAction {
     JD_DELETED,
     MATCH_DELETED,
     MATCH_SKILLS_CLAIMED,
+    /** N5a: recruiter đổi trạng thái hồ sơ ứng tuyển */
+    APPLICATION_STATUS_CHANGED,
     /** N6: ADMIN quản lý từ điển skill */
     SKILL_MERGED,
     SKILL_DELETED

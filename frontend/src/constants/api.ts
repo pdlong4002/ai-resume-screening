@@ -30,6 +30,7 @@ export const API_ENDPOINTS = {
     APPLY: (id: number | string) => `/jds/${id}/apply`,
     APPLICATIONS: (id: number | string) => `/jds/${id}/applications`,
     APPLICATION_DELETE: (applicationId: number | string) => `/jds/applications/${applicationId}`,
+    APPLICATION_STATUS: (applicationId: number | string) => `/jds/applications/${applicationId}/status`,
   },
   MATCHES: {
     BASE: '/matches',
@@ -42,6 +43,12 @@ export const API_ENDPOINTS = {
   },
   TASKS: {
     STATUS: (id: number | string) => `/tasks/${id}`,
+  },
+  NOTIFICATIONS: {
+    BASE: '/notifications',
+    UNREAD_COUNT: '/notifications/unread-count',
+    READ: (id: number | string) => `/notifications/${id}/read`,
+    READ_ALL: '/notifications/read-all',
   },
   SCREENINGS: {
     BASE: '/screenings',

@@ -5,15 +5,46 @@ import { Briefcase, Calendar, ClipboardList, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService } from '../services';
 import type { JobApplicationResponse, JobApplicationStatus } from '../types';
+import { APPLICATION_PIPELINE, APPLICATION_STATUS_TONE } from '../utils';
 import { JobDescriptionModal } from '../components/JD';
 import { useLanguageStore } from '../store';
-import { Badge, Button, Card, ConfirmDialog, EmptyState, PageHeader, Skeleton, type BadgeTone } from '../ui';
+import { Badge, Button, Card, cn, ConfirmDialog, EmptyState, PageHeader, Skeleton } from '../ui';
 
-const STATUS_TONE: Record<JobApplicationStatus, BadgeTone> = {
-  APPLIED: 'info',
-  REVIEWING: 'warning',
-  SHORTLISTED: 'success',
-  REJECTED: 'danger',
+/**
+ * N5: các bước Đã nộp → Đang xem xét → Vào vòng trong → Phỏng vấn → Nhận offer.
+ * Bước hiện tại và các bước đã qua được tô màu; chữ "đã qua / bước hiện tại" cho trình đọc màn hình.
+ * Hồ sơ bị từ chối thì chỉ hiện một dòng ghi chú thay cho thanh bước.
+ */
+const PipelineSteps: React.FC<{ status: JobApplicationStatus }> = ({ status }) => {
+  const { t } = useLanguageStore();
+  if (status === 'REJECTED') {
+    return <p className="text-sm text-muted">{t.applicationsPage.rejectedNote}</p>;
+  }
+  const current = APPLICATION_PIPELINE.indexOf(status);
+  return (
+    <ol aria-label={t.applicationsPage.pipelineLabel} className="flex flex-wrap items-center gap-1.5">
+      {APPLICATION_PIPELINE.map((step, i) => {
+        const done = i < current;
+        const active = i === current;
+        return (
+          <li key={step} className="flex items-center gap-1.5" aria-current={active ? 'step' : undefined}>
+            {i > 0 && <span aria-hidden="true" className={cn('h-0.5 w-4 rounded-full', i <= current ? 'bg-brand-600' : 'bg-line')} />}
+            <span
+              className={cn(
+                'rounded-chip px-2 py-0.5 text-xs font-semibold',
+                active ? 'bg-brand-700 text-white' : done ? 'bg-brand-100 text-brand-800' : 'bg-surface-muted text-muted',
+              )}
+            >
+              {t.applicationsPage.status[step]}
+              {(done || active) && (
+                <span className="sr-only"> ({active ? t.applicationsPage.stepCurrent : t.applicationsPage.stepDone})</span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
 };
 
 /** Đơn ứng tuyển của ứng viên (trang riêng, trước là một tab trong Việc làm): trạng thái, xem JD, rút đơn. */
@@ -81,7 +112,7 @@ export const ApplicationsPage: React.FC = () => {
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="truncate text-base font-bold text-ink">{app.jdTitle}</h2>
-                    <Badge tone={STATUS_TONE[app.status] ?? 'neutral'}>{t.applicationsPage.status[app.status] ?? app.status}</Badge>
+                    <Badge tone={APPLICATION_STATUS_TONE[app.status] ?? 'neutral'}>{t.applicationsPage.status[app.status] ?? app.status}</Badge>
                   </div>
                   <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
                     <span className="truncate">{app.resumeFilename}</span>
@@ -90,6 +121,7 @@ export const ApplicationsPage: React.FC = () => {
                       <time dateTime={app.createdAt}>{new Date(app.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}</time>
                     </span>
                   </p>
+                  <PipelineSteps status={app.status} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button variant="ghost" size="sm" leftIcon={<Eye className="size-4" aria-hidden="true" />} onClick={() => setViewJdId(app.jdId)}>

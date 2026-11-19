@@ -285,6 +285,7 @@ erDiagram
   job_descriptions ||--o{ match_results : scored
   users ||--o{ processing_tasks : triggers
   users ||--o{ audit_logs : acts
+  users ||--o{ notifications : receives
 ```
 
 ### 7.2 Bảng chính
@@ -302,12 +303,13 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | `resume_skills` | resume_id, skill_id | PK(resume_id, skill_id) |
 | `job_descriptions` | id, owner_id, title, raw_text, source_type (`TEXT/SAMPLE/URL`), parsed_json, min_years, education_level, status (`OPEN/CLOSED`) | index(owner_id) |
 | `jd_skills` | jd_id, skill_id, type (`REQUIRED/PREFERRED`) | PK(jd_id, skill_id) |
-| `job_applications` | id, jd_id, candidate_id, resume_id, note, status (`APPLIED/REVIEWING/SHORTLISTED/REJECTED`) | index theo jd, candidate, resume; FK cascade |
+| `job_applications` | id, jd_id, candidate_id, resume_id, note, status (`APPLIED/REVIEWING/SHORTLISTED/INTERVIEW/OFFER/REJECTED`, INTERVIEW + OFFER từ V11, N5) | index theo jd, candidate, resume; FK cascade |
 | `match_results` | id, resume_id, jd_id, score, breakdown (JSON), explanation (JSON), claimed_skills (JSON, V5), claimed_score (V5), formula_version | **unique(resume_id, jd_id, formula_version)**, index(jd_id, score DESC) |
 | `screenings` | id, recruiter_id, jd_id, name, status (`PENDING/COMPLETED/PARTIAL/FAILED`, V6) | index(recruiter_id) |
 | `screening_items` | id, screening_id, resume_id, decision (`PENDING/SHORTLISTED/REJECTED`), note, decided_at | unique(screening_id, resume_id) |
 | `processing_tasks` | id, type (`PARSE_RESUME/PARSE_JD/MATCH_PAIR/SCREENING_BATCH`), ref_id, owner_id, status (`PENDING/RUNNING/DONE/FAILED`), attempts, error_message, progress_total/done/failed (V6) | index(owner_id, status) |
 | `audit_logs` | id, actor_id, action, entity_type, entity_id, metadata (JSON) | index(actor_id), index(entity_type, entity_id). Ghi sau khi transaction commit (module `audit`); metadata không chứa nội dung/tên file CV |
+| `notifications` | id, user_id, type (`APPLICATION_STATUS_CHANGED`), ref_id, metadata (JSON: jdId, jdTitle, from, to), read_at, created_at | V12 (N5). index(user_id, created_at), index(user_id, read_at); FK user cascade. Tạo đồng bộ trong transaction đổi trạng thái; frontend dựng câu theo ngôn ngữ từ metadata |
 
 ### 7.3 Vector & so khớp ngữ nghĩa
 
@@ -353,6 +355,7 @@ POST   /jds/{id}/apply                      {resumeId, note}
 GET    /jds/{id}/applications               (chủ JD) mỗi hồ sơ có `fit` = tóm tắt Fit Report (N8)
 GET    /jds/my-applications                 mỗi hồ sơ có `fit`
 DELETE /jds/applications/{applicationId}
+PATCH  /jds/applications/{applicationId}/status   {status} → chủ JD/ADMIN đổi bước pipeline (N5); ghi audit, tạo thông báo cho ứng viên
 
 # Match
 POST   /matches                             {resumeId, jdId} → MatchResponse   [rate limit]
@@ -377,6 +380,12 @@ GET    /screenings/{id}/compare?itemIds=1,2,3  so sánh 2–3 ứng viên (N4): 
 GET    /screenings/{id}/export.csv
 PATCH  /screenings/{id}/blind-mode          {enabled} → bật/tắt ẩn danh (N11): kết quả + CSV che tên, email, file, trường, text CV; ghi audit
 DELETE /screenings/{id}
+
+# Notifications (N5, in-app, không real-time)
+GET    /notifications?page=&size=          thông báo của tôi, mới nhất trước
+GET    /notifications/unread-count          {count}
+PATCH  /notifications/{id}/read             chỉ thông báo của mình (không thì 404)
+PATCH  /notifications/read-all              {updated}
 
 # Task
 GET    /tasks/{id}                          {status, error, progressTotal, progressDone, progressFailed}   (chỉ chủ sở hữu/admin)

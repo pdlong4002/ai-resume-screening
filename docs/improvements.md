@@ -99,7 +99,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [ ] **N2 🟡 ⏱~90p Gợi ý viết lại CV theo JD**: LLM viết lại từng bullet dựa trên danh sách kỹ năng còn thiếu mà engine đã tính.
 - [ ] **N3 🟡 ⏱~120p Recruiter tự chỉnh trọng số theo từng JD**: lưu weights riêng cho mỗi JD và đưa vào formula version.
 - [x] **N4 🟡 ⏱~90p So sánh 2–3 ứng viên cạnh nhau** trong một screening.
-- [ ] **N5 🟡 ⏱~120p Pipeline ứng tuyển**: mở rộng `job_applications` hiện có (APPLIED/REVIEWING/SHORTLISTED/REJECTED) thêm INTERVIEW và OFFER, kèm thông báo cho ứng viên. Thông báo chỉ làm dạng in-app hoặc email, vì real-time nằm ngoài phạm vi (mục 2 của spec).
+- [x] **N5 🟡 ⏱~120p Pipeline ứng tuyển**: mở rộng `job_applications` hiện có (APPLIED/REVIEWING/SHORTLISTED/REJECTED) thêm INTERVIEW và OFFER, kèm thông báo cho ứng viên. Thông báo chỉ làm dạng in-app hoặc email, vì real-time nằm ngoài phạm vi (mục 2 của spec).
 - [x] **N6 🟢 ⏱~120p ADMIN quản lý từ điển kỹ năng và alias**: `/api/admin/**` hiện chưa có endpoint nào.
 - [ ] **N7 🟢 ⏱~150p Đăng nhập Google OAuth và quên mật khẩu.**
 
@@ -380,9 +380,9 @@ Cách dùng:
 | [ ] | G80 | **N3c** FE chỉnh trọng số khi tạo JD | 30 | G79 |
 | [x] | G81 | **N4a** API so sánh 2–3 ứng viên | 45 | |
 | [x] | G82 | **N4b** FE màn so sánh ứng viên | 45 | G81 |
-| [ ] | G83 | **N5a** thêm trạng thái INTERVIEW/OFFER + API đổi trạng thái | 45 | |
-| [ ] | G84 | **N5b** thông báo in-app (bảng + API) | 45 | G83 |
-| [ ] | G85 | **N5c** FE pipeline ứng tuyển + chuông thông báo | 30 | G84 |
+| [x] | G83 | **N5a** thêm trạng thái INTERVIEW/OFFER + API đổi trạng thái | 45 | |
+| [x] | G84 | **N5b** thông báo in-app (bảng + API) | 45 | G83 |
+| [x] | G85 | **N5c** FE pipeline ứng tuyển + chuông thông báo | 30 | G84 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |
