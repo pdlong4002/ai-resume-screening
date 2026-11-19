@@ -67,6 +67,7 @@ Chọn ngày 2026-11-19 (bạn chọn phương án B sau khi thử N18):
 
 - [x] **G111** F23 luật quanh bước Đã tuyển
 - [x] **G112** F24 bảng Tuyển dụng: mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer
+- [x] **G113** F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -113,7 +114,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110) + sửa sau khi thử: F23 (G111), F24 (G112); tất cả đã push.**
+- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110) + sửa sau khi thử: F23 (G111), F24 (G112), F25 (G113); tất cả đã push.**
   - Thiết kế: `docs/pipeline.md` (Q1–Q7 theo khuyến nghị + 2 luật chốt khi code ở mục 4). Mockup đã duyệt: <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
   - Recruiter: trang **Tuyển dụng** `/pipeline` (bảng cột, kéo-thả, "Chuyển sang…", ngăn kéo thẻ có offer / ghi chú / lịch sử), nút "Đưa vào tuyển dụng" ở Lọc hồ sơ, "Mở bảng Tuyển dụng" ở danh sách ứng viên của tin, chuông thông báo khi ứng viên trả lời offer. Ứng viên: thẻ offer Nhận/Từ chối, lịch sử đơn, rút đơn = Đã loại (cả trang Đơn ứng tuyển và Việc làm).
   - Migration mới V11–V14: lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng (DB local đã kiểm tra: không có hồ sơ trùng).
@@ -200,6 +201,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G109, G110** (N18 lượt 3: nối Lọc hồ sơ + Tin tuyển dụng vào pipeline, offer phía ứng viên, chuông recruiter) → **N18 xong**, 2026-11-19
 - [x] **G111** (F23 luật quanh bước Đã tuyển), 2026-11-19
 - [x] **G112** (F24 bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer), 2026-11-19
+- [x] **G113** (F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -217,6 +219,14 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19 (tối): G113 = F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên (bạn chọn phương án A)
+- Thời gian: ước lượng ~45 phút / thực tế ~35 phút
+- Đã làm:
+  - Backend: `addResumes` gắn `candidate_id` khi chủ CV là tài khoản ứng viên (mọi nguồn), phát `ApplicationInvitedEvent` → thông báo `APPLICATION_INVITED`; ứng viên đã có thẻ trong tin (CV khác) thì trả ALREADY_IN_PIPELINE. `JobApplicationResponse.invitedByRecruiter` (cả hai phía). V15 gắn tài khoản cho thẻ cũ (mỗi ứng viên một thẻ mỗi tin). Test `PipelineBoardTest` (gắn tài khoản, thông báo, không vào thẳng Đã tuyển, ứng viên thấy đơn có cờ mời; không tạo thẻ thứ hai).
+  - Frontend: nhãn "Nhà tuyển dụng mời" ở Đơn ứng tuyển; câu thông báo mời; khu Offer: "Đã tuyển trực tiếp, không qua offer" / "Hồ sơ đã bị loại, chuyển lại bước đang chạy để gửi offer" thay cho "Hồ sơ này đã kết thúc…".
+- **Phát hiện khi kiểm DB local:** thẻ "NH" (id 6) có CV thuộc **tài khoản recruiter** (recruiter tự tải lên Kho), không phải CV ứng viên tự upload, nên F25 không đổi được thẻ này (hệ thống không biết CV đó của tài khoản nào). Đã chạy thử phần SELECT của V15 trên MySQL local: 0 thẻ cần gắn. Cách nối CV recruiter tải lên với tài khoản ứng viên (ví dụ theo email trong CV) là việc riêng, chờ bạn quyết.
+- Kiểm tra: `./mvnw test` 332 test qua, 2 lớp integration test Skipped 0 (V1–V15 trên MySQL 8.4); `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
 
 ### 2026-11-19 (tối): G112 = F24 bảng Tuyển dụng: mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer (bạn báo kèm ảnh)
 - Thời gian: ước lượng ~40 phút / thực tế ~30 phút

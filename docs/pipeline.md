@@ -46,7 +46,7 @@ Mới ứng tuyển → Đang xem xét → Vào vòng trong → Phỏng vấn �
 
 - Một CV chỉ có **một thẻ cho mỗi tin tuyển dụng** (unique `jd_id, resume_id`). Đưa vào lần nữa thì báo "đã có trong pipeline ở bước X".
 - CV do recruiter tải lên (chủ CV là recruiter) có `candidate_id = null`: không có ai để thông báo, recruiter tự đánh dấu các bước, kể cả offer.
-- **Chốt khi code (G103):** `candidate_id` chỉ có khi ứng viên **tự nộp** (source `APPLICATION`). Thẻ recruiter thêm từ Kho ứng viên / phiên lọc luôn để null, kể cả khi CV thuộc một tài khoản ứng viên, vì người đó chưa ứng tuyển nên không nên thấy hay nhận thông báo về thẻ này.
+- **Chốt lại ở F25 (thay luật G103):** thẻ gắn `candidate_id` khi CV thuộc **tài khoản ứng viên**, dù ứng viên tự nộp hay recruiter thêm từ Kho / phiên lọc (khi đó ứng viên thấy đơn với nhãn "Nhà tuyển dụng mời" và nhận thông báo `APPLICATION_INVITED`; muốn thành Đã tuyển phải qua offer họ tự nhận). Ứng viên đã có thẻ trong tin (bằng CV khác) thì không tạo thẻ thứ hai. CV do **recruiter tự tải lên** (chủ CV là recruiter) vẫn không gắn ai, kể cả khi người trong CV có tài khoản: hệ thống không biết CV đó của tài khoản nào. V15 gắn tài khoản cho thẻ cũ thỏa luật mới.
 - **Chốt khi code (G103):** ứng viên nộp vào tin bằng một CV đã là thẻ do recruiter thêm thì **gắn ứng viên vào thẻ đó** (không tạo dòng mới); nếu thẻ đang ở Đã loại thì quay về Mới ứng tuyển. Bạn có thể đổi luật này.
 - **Phiên lọc ẩn danh** (N11): khi đưa người từ phiên ẩn danh sang pipeline thì danh tính được lộ ra, vì phỏng vấn cần biết là ai. Nút phải hỏi xác nhận rõ ("Thông tin ứng viên sẽ hiện trong pipeline"), và ghi audit. Xem câu hỏi Q5.
 

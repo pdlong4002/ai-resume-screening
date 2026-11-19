@@ -10,6 +10,7 @@ import com.screenly.jd.dto.response.OfferResponse;
 import com.screenly.jd.entity.JobApplication;
 import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.entity.Offer;
+import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.jd.repository.OfferRepository;
 import com.screenly.resume.entity.Resume;
@@ -140,6 +141,7 @@ public class JobApplicationMapper {
                 .rejectionReason(recruiter ? app.getRejectionReason() : null)
                 .recruiterNote(recruiter ? app.getRecruiterNote() : null)
                 .offer(offer)
+                .invitedByRecruiter(app.getSource() != null && app.getSource() != ApplicationSource.APPLICATION)
                 .build();
     }
 

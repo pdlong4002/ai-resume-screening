@@ -90,6 +90,8 @@ export interface JobApplicationResponse {
   source?: ApplicationSource | null;
   rejectionReason?: RejectionReason | null;
   recruiterNote?: string | null;
+  /** F25: thẻ do nhà tuyển dụng đưa vào (từ Kho / phiên lọc), không phải ứng viên tự nộp */
+  invitedByRecruiter?: boolean;
   /** N18: offer gần nhất, null nếu chưa từng gửi */
   offer?: OfferResponse | null;
   /** Fit Report (N8): null nếu CV chưa được match với JD này */

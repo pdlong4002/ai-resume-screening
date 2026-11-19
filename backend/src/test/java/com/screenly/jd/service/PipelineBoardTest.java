@@ -18,6 +18,9 @@ import com.screenly.jd.enums.RejectionReason;
 import com.screenly.jd.repository.ApplicationStageEventRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.notification.entity.Notification;
+import com.screenly.notification.enums.NotificationType;
+import com.screenly.notification.repository.NotificationRepository;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
@@ -48,6 +51,8 @@ class PipelineBoardTest {
     @Autowired private JobDescriptionRepository jdRepository;
     @Autowired private ResumeRepository resumeRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private NotificationRepository notificationRepository;
+    @Autowired private JobDescriptionService jdService;
 
     private User recruiter;
     private User otherRecruiter;
@@ -140,6 +145,43 @@ class PipelineBoardTest {
                 ApplicationSource.TALENT_POOL, JobApplicationStatus.REVIEWING);
 
         assertThat(results.getFirst().getOutcome()).isEqualTo(Outcome.ADDED);
+
+        // F25: CV thuộc tài khoản ứng viên → thẻ gắn người đó, họ nhận thông báo mời và thấy đơn
+        JobApplication card = jobApplicationRepository.findById(results.getFirst().getApplicationId()).orElseThrow();
+        assertThat(card.getCandidateId()).isEqualTo(candidate.getId());
+        assertThat(notificationRepository.findAll()).extracting(Notification::getType)
+                .containsExactly(NotificationType.APPLICATION_INVITED);
+        // Đưa thẳng vào Đã tuyển không được: phải qua offer ứng viên tự nhận
+        assertThatThrownBy(() -> pipelineService.moveStage(card.getId(), JobApplicationStatus.HIRED, null))
+                .isInstanceOf(AppException.class);
+
+        login(candidate);
+        assertThat(jdService.getMyApplications()).filteredOn(a -> a.getJdId().equals(jd.getId())).singleElement()
+                .satisfies(a -> {
+                    assertThat(a.isInvitedByRecruiter()).isTrue();
+                    assertThat(a.getSource()).isNull();
+                });
+    }
+
+    @Test
+    void candidateAlreadyOnBoardWithAnotherCv_IsNotAddedTwice() {
+        Resume secondCv = saveResume(candidate.getId(), "candidate-v2.pdf");
+        // CV thứ hai recruiter được xem vì đã ứng tuyển vào một tin khác của họ
+        JobDescription otherJd = jdRepository.save(JobDescription.builder()
+                .ownerId(recruiter.getId()).title("Data Engineer").rawText("Python").build());
+        jobApplicationRepository.save(JobApplication.builder()
+                .jdId(otherJd.getId()).candidateId(candidate.getId()).resumeId(secondCv.getId()).build());
+        JobApplication applied = jobApplicationRepository.save(JobApplication.builder()
+                .jdId(jd.getId()).candidateId(candidate.getId()).resumeId(candidateCv.getId()).build());
+        login(recruiter);
+
+        List<AddToPipelineResult> results = pipelineService.addResumes(jd.getId(), List.of(secondCv.getId()),
+                ApplicationSource.TALENT_POOL, JobApplicationStatus.REVIEWING);
+
+        assertThat(results).singleElement().satisfies(r -> {
+            assertThat(r.getOutcome()).isEqualTo(Outcome.ALREADY_IN_PIPELINE);
+            assertThat(r.getApplicationId()).isEqualTo(applied.getId());
+        });
     }
 
     @Test
@@ -229,6 +271,7 @@ class PipelineBoardTest {
     }
 
     private void clean() {
+        notificationRepository.deleteAll();
         stageEventRepository.deleteAll();
         jobApplicationRepository.deleteAll();
         resumeRepository.deleteAll();

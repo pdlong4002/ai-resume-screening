@@ -21,6 +21,7 @@ import com.screenly.jd.repository.OfferRepository;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.enums.RejectionReason;
+import com.screenly.jd.event.ApplicationInvitedEvent;
 import com.screenly.jd.event.JobApplicationStatusChangedEvent;
 import com.screenly.jd.repository.ApplicationStageEventRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
@@ -166,14 +167,28 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
                 results.add(result(resumeId, AddToPipelineResult.Outcome.ALREADY_IN_PIPELINE, existing));
                 continue;
             }
+            // F25: CV thuộc tài khoản ứng viên thì thẻ gắn người đó (offer phải do họ tự nhận, họ thấy đơn và nhận thông báo)
+            Long candidateId = candidateOwnerOf(resume);
+            if (candidateId != null) {
+                JobApplication sameCandidate = jobApplicationRepository.findByJdIdAndCandidateId(jdId, candidateId).orElse(null);
+                if (sameCandidate != null) {
+                    // Ứng viên này đã có thẻ trong tin (bằng CV khác): không tạo thẻ thứ hai
+                    results.add(result(resumeId, AddToPipelineResult.Outcome.ALREADY_IN_PIPELINE, sameCandidate));
+                    continue;
+                }
+            }
             JobApplication card = jobApplicationRepository.save(JobApplication.builder()
                     .jdId(jdId)
+                    .candidateId(candidateId)
                     .resumeId(resumeId)
                     .status(initialStatus)
                     .source(source)
                     .addedBy(actor.getId())
                     .build());
             recordCreated(card, actor.getId());
+            if (candidateId != null) {
+                eventPublisher.publishEvent(new ApplicationInvitedEvent(card.getId(), candidateId, jd.getId(), jd.getTitle()));
+            }
             results.add(result(resumeId, AddToPipelineResult.Outcome.ADDED, card));
             added++;
         }
@@ -238,6 +253,17 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         transition(app, findJd(app.getJdId()), JobApplicationStatus.REJECTED, RejectionReason.WITHDRAWN,
                 currentUser.getId(), false);
         return mapper.toResponse(app, JobApplicationMapper.View.CANDIDATE);
+    }
+
+    /** F25: chủ CV nếu là tài khoản ứng viên (CV recruiter tự tải lên thì null). */
+    private Long candidateOwnerOf(Resume resume) {
+        if (resume.getOwnerId() == null) {
+            return null;
+        }
+        return userRepository.findById(resume.getOwnerId())
+                .filter(owner -> owner.getRole() == Role.CANDIDATE)
+                .map(User::getId)
+                .orElse(null);
     }
 
     private static AddToPipelineResult result(Long resumeId, AddToPipelineResult.Outcome outcome, JobApplication card) {

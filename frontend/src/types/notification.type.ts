@@ -1,7 +1,7 @@
 import type { JobApplicationStatus } from './jd.type';
 
 /** N5, N18: loại thông báo in-app (khớp NotificationType ở backend). */
-export type NotificationType = 'APPLICATION_STATUS_CHANGED' | 'OFFER_SENT' | 'OFFER_RESPONDED';
+export type NotificationType = 'APPLICATION_STATUS_CHANGED' | 'OFFER_SENT' | 'OFFER_RESPONDED' | 'APPLICATION_INVITED';
 
 /** Gộp các trường metadata của mọi loại; trường nào có tùy loại. */
 export interface NotificationMetadata {

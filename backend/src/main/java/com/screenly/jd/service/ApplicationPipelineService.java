@@ -31,7 +31,8 @@ public interface ApplicationPipelineService {
 
     /**
      * N18b/N18c: thêm CV vào pipeline của tin (chủ tin / ADMIN). Chỉ CV người gọi được xem: CV của chính họ hoặc CV
-     * đã ứng tuyển vào tin của họ (cùng luật với nhập từ Kho ứng viên vào phiên lọc, F22). Thẻ mới không gắn ứng viên.
+     * đã ứng tuyển vào tin của họ (cùng luật với nhập từ Kho ứng viên vào phiên lọc, F22). F25: CV thuộc tài khoản
+     * ứng viên thì thẻ gắn người đó và họ nhận thông báo mời; ứng viên đã có thẻ trong tin thì trả ALREADY_IN_PIPELINE.
      */
     List<AddToPipelineResult> addResumes(Long jdId, List<Long> resumeIds, ApplicationSource source,
                                          JobApplicationStatus initialStatus);

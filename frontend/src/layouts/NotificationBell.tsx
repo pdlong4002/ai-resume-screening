@@ -46,6 +46,7 @@ export function NotificationBell() {
   const messageOf = (n: NotificationResponse) => {
     const title = n.metadata?.jdTitle || t.notifications.unknownJob;
     if (n.type === 'OFFER_SENT') return t.notifications.offerSent.replace('{title}', title);
+    if (n.type === 'APPLICATION_INVITED') return t.notifications.invited.replace('{title}', title);
     if (n.type === 'OFFER_RESPONDED') {
       const name = n.metadata?.candidateName || t.notifications.someone;
       const template = n.metadata?.accepted ? t.notifications.offerAccepted : t.notifications.offerDeclined;

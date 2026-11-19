@@ -156,7 +156,9 @@ export const OfferSection: React.FC<OfferSectionProps> = ({ card, jdId, focusSig
           </div>
         </form>
       ) : (
-        ended && !offer && <p className="text-xs text-muted">{tc.offerEnded}</p>
+        ended && !offer && (
+          <p className="text-xs text-muted">{card.status === 'HIRED' ? tc.offerEndedHired : tc.offerEndedRejected}</p>
+        )
       )}
 
       {error && (

@@ -86,6 +86,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F24 🟡 ⏱~40p Bảng Tuyển dụng: Đã tuyển chiếm chỗ, kéo vào Offer không gửi offer** (bạn báo 2026-11-19 sau khi thử, kèm ảnh)  - Vấn đề: cột Đã tuyển chiếm chỗ như một bước đang chạy; kéo ứng viên có tài khoản sang cột Offer chỉ đổi cột, không gửi offer, thẻ không cho biết; kéo vào Đã tuyển bị bật về mà không giải thích; cột hẹp làm tên và nguồn bị cắt.  - Cách sửa: bảng còn 5 cột đang chạy, Đã tuyển thành mục thu gọn (danh sách gọn, vẫn thả vào được) cạnh Đã loại; chuyển ứng viên có tài khoản sang Offer thì mở form gửi offer (gửi xong mới sang cột); thẻ ở Offer chưa có offer hiện "Chưa gửi offer"; kéo thẻ bị khóa qua Đã tuyển thì hiện lý do. Backend: cho gửi offer từ mọi bước còn chạy (trước chỉ Phỏng vấn / Offer).
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
+- [x] **F25 🟡 ⏱~45p Thẻ thêm từ Kho / phiên lọc không gắn tài khoản ứng viên** (bạn chọn phương án A ngày 2026-11-19)  - Vấn đề: luật G103 chỉ gắn `candidate_id` khi ứng viên tự nộp, nên CV của một tài khoản ứng viên được recruiter thêm từ Kho bị coi như CV không có tài khoản: đưa thẳng vào Đã tuyển không cần offer, ứng viên không thấy đơn, không nhận thông báo; câu "Hồ sơ này đã kết thúc…" khó hiểu.  - Cách sửa: CV thuộc tài khoản ứng viên thì thẻ luôn gắn người đó (thêm từ Kho / phiên lọc cũng vậy), ứng viên thấy đơn với nhãn "Nhà tuyển dụng mời" và nhận thông báo `APPLICATION_INVITED`; ứng viên đã có thẻ khác trong tin thì báo đã có trong pipeline; V15 gắn tài khoản cho thẻ cũ; đổi câu ở khu Offer khi thẻ đã tuyển / đã loại.
     - `matching` gọi thẳng repository của resume, jd và skill.
     - `screening` gọi thẳng repository của jd, matching và resume.
     - `jd` gọi thẳng repository của auth, resume và screening.
@@ -399,6 +400,7 @@ Cách dùng:
 | [x] | G110 | **N18h** FE ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter | 45 | G106 |
 | [x] | G111 | **F23** luật quanh bước Đã tuyển (chỉ sang Đã loại kèm lý do, loại nhầm đưa lại được, sửa nhãn ô bước) | 40 | G110 |
 | [x] | G112 | **F24** bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer, nhãn "Chưa gửi offer" | 40 | G111 |
+| [x] | G113 | **F25** thẻ từ Kho / phiên lọc gắn tài khoản ứng viên + thông báo mời + V15 + câu ở khu Offer | 45 | G112 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

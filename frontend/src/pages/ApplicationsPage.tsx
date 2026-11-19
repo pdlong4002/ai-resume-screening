@@ -274,6 +274,7 @@ export const ApplicationsPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="truncate text-base font-bold text-ink">{app.jdTitle}</h2>
                       <Badge tone={APPLICATION_STATUS_TONE[app.status] ?? 'neutral'}>{t.applicationsPage.status[app.status] ?? app.status}</Badge>
+                      {app.invitedByRecruiter && <Badge tone="info">{t.applicationsPage.invitedBadge}</Badge>}
                     </div>
                     <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
                       <span className="truncate">{app.resumeFilename}</span>
