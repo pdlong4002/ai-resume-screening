@@ -927,6 +927,8 @@ export const vi: Translations = {
     openDetails: 'Chi tiết',
     noOffer: 'Chưa gửi offer',
     sendOfferNow: 'Gửi offer',
+    uploadedShort: 'CV nhà tuyển dụng tải lên',
+    uploadedHint: 'CV tải lên bởi nhà tuyển dụng · không gắn tài khoản ứng viên: bạn tự ghi nhận kết quả.',
     hiredLockedDrop: 'Ứng viên có tài khoản phải tự nhận offer',
     dropToHire: 'Thả vào đây để ghi nhận đã tuyển',
     daysInStage: '{days} ngày ở bước này',

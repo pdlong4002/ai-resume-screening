@@ -116,6 +116,9 @@ const DrawerBody: React.FC<{
 
   return (
     <div className="flex flex-col gap-5">
+      {card.candidateId == null && (
+        <p className="rounded-control bg-info-50 px-3 py-2 text-sm text-info-700">{tp.uploadedHint}</p>
+      )}
       {/* Bước + loại kèm lý do */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-end gap-2">

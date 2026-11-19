@@ -89,6 +89,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F25 🟡 ⏱~45p Thẻ thêm từ Kho / phiên lọc không gắn tài khoản ứng viên** (bạn chọn phương án A ngày 2026-11-19)  - Vấn đề: luật G103 chỉ gắn `candidate_id` khi ứng viên tự nộp, nên CV của một tài khoản ứng viên được recruiter thêm từ Kho bị coi như CV không có tài khoản: đưa thẳng vào Đã tuyển không cần offer, ứng viên không thấy đơn, không nhận thông báo; câu "Hồ sơ này đã kết thúc…" khó hiểu.  - Cách sửa: CV thuộc tài khoản ứng viên thì thẻ luôn gắn người đó (thêm từ Kho / phiên lọc cũng vậy), ứng viên thấy đơn với nhãn "Nhà tuyển dụng mời" và nhận thông báo `APPLICATION_INVITED`; ứng viên đã có thẻ khác trong tin thì báo đã có trong pipeline; V15 gắn tài khoản cho thẻ cũ; đổi câu ở khu Offer khi thẻ đã tuyển / đã loại.
     - `matching` gọi thẳng repository của resume, jd và skill.
     - `screening` gọi thẳng repository của jd, matching và resume.
+- [x] **F26 🟢 ⏱~10p Ghi rõ thẻ có CV do nhà tuyển dụng tải lên** (bạn đồng ý 2026-11-19): thẻ và ngăn kéo ghi "CV tải lên bởi nhà tuyển dụng · không gắn tài khoản ứng viên: bạn tự ghi nhận kết quả", để không thắc mắc vì sao thẻ này vào thẳng Đã tuyển được còn thẻ ứng viên tự nộp thì không.
     - `jd` gọi thẳng repository của auth, resume và screening.
     - `task` gọi thẳng repository của screening.
   - Cách sửa: không cần refactor cả loạt ngay. Khi sửa module nào thì chuyển các lời gọi đó sang service tương ứng. Code mới không được thêm vi phạm.
@@ -133,6 +134,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **N16 🟡 ⏱~60p Trang Tổng quan** (bạn chọn 2026-11-19): trang đầu tiên sau đăng nhập (`/dashboard`, `/` chuyển về đây). Ứng viên: CV sẵn sàng, điểm cao nhất, số match, đơn ứng tuyển, kỹ năng nên học (gộp skill thiếu qua các match), match / đơn gần đây. Recruiter: tin đang mở, ứng viên ứng tuyển, phiên đang chạy, CV trong kho, phiên gần đây, tin nhiều ứng viên nhất. Chỉ dùng API có sẵn.
 - [x] **N17 🟡 ⏱~45p Nhóm Quản trị cho ADMIN** (bạn chọn 2026-11-19): menu "Quản trị" (`/admin`, chỉ ADMIN): nút Reindex vector (trước phải gọi API qua Swagger) và Nhật ký hoạt động (API mới `GET /api/admin/audit-logs`, lọc theo hành động, phân trang, kèm email người thực hiện).
 - [x] **N18 🔴 ⏱~360p Pipeline tuyển dụng** (bạn chọn 2026-11-19, thiết kế đầy đủ ở `docs/pipeline.md`): trang "Tuyển dụng" dạng bảng cột theo từng tin (Mới → Xem xét → Vòng trong → Phỏng vấn → Offer → Đã tuyển, Đã loại kèm lý do); nối phiên lọc và Kho ứng viên vào pipeline; offer hai chiều (ứng viên Nhận/Từ chối); lịch sử bước; thông báo cho cả recruiter. Đã chốt Q1–Q7 theo khuyến nghị (dừng ở Đã tuyển, offer có lương dạng chữ, bấm nút để đưa từ phiên lọc, làm mockup trước, phiên ẩn danh cho đưa sang kèm xác nhận, rút đơn = Đã loại, tự viết kéo-thả).
+- [ ] **N19 🟢 ⏱~90p Liên kết CV nhà tuyển dụng tải lên với tài khoản ứng viên (có xác nhận)** (để sau, chờ bạn chọn): CV có email trùng một tài khoản ứng viên thì ứng viên nhận câu hỏi "Nhà tuyển dụng X có CV mang email của bạn, đây có phải bạn?"; chỉ gắn thẻ vào tài khoản khi ứng viên xác nhận (không tự gắn theo email vì có thể lộ đơn / offer cho nhầm người).
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -401,6 +403,7 @@ Cách dùng:
 | [x] | G111 | **F23** luật quanh bước Đã tuyển (chỉ sang Đã loại kèm lý do, loại nhầm đưa lại được, sửa nhãn ô bước) | 40 | G110 |
 | [x] | G112 | **F24** bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer, nhãn "Chưa gửi offer" | 40 | G111 |
 | [x] | G113 | **F25** thẻ từ Kho / phiên lọc gắn tài khoản ứng viên + thông báo mời + V15 + câu ở khu Offer | 45 | G112 |
+| [x] | G114 | **F26** nhãn "CV nhà tuyển dụng tải lên" trên thẻ và ngăn kéo | 10 | G113 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

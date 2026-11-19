@@ -68,6 +68,7 @@ Chọn ngày 2026-11-19 (bạn chọn phương án B sau khi thử N18):
 - [x] **G111** F23 luật quanh bước Đã tuyển
 - [x] **G112** F24 bảng Tuyển dụng: mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer
 - [x] **G113** F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên
+- [x] **G114** F26 nhãn CV nhà tuyển dụng tải lên
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -114,13 +115,14 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110) + sửa sau khi thử: F23 (G111), F24 (G112), F25 (G113); tất cả đã push.**
+- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110) + sửa sau khi thử: F23 (G111), F24 (G112), F25 (G113), F26 (G114); tất cả đã push.**
   - Thiết kế: `docs/pipeline.md` (Q1–Q7 theo khuyến nghị + 2 luật chốt khi code ở mục 4). Mockup đã duyệt: <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
   - Recruiter: trang **Tuyển dụng** `/pipeline` (bảng cột, kéo-thả, "Chuyển sang…", ngăn kéo thẻ có offer / ghi chú / lịch sử), nút "Đưa vào tuyển dụng" ở Lọc hồ sơ, "Mở bảng Tuyển dụng" ở danh sách ứng viên của tin, chuông thông báo khi ứng viên trả lời offer. Ứng viên: thẻ offer Nhận/Từ chối, lịch sử đơn, rút đơn = Đã loại (cả trang Đơn ứng tuyển và Việc làm).
-  - Migration mới V11–V14: lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng (DB local đã kiểm tra: không có hồ sơ trùng).
+  - Sửa thêm sau khi bạn thử: F23 luật Đã tuyển, F24 bảng 5 cột + mục Đã tuyển thu gọn + chuyển sang Offer = gửi offer, F25 thẻ gắn tài khoản ứng viên chủ CV (V15), F26 nhãn "CV nhà tuyển dụng tải lên". DB local đang ở V14; lần chạy backend tới Flyway áp V15 (đã chạy thử: 0 thẻ cần gắn).
+  - Để sau (backlog): N19 liên kết CV recruiter tải lên với tài khoản ứng viên, có ứng viên xác nhận; gửi email khi có offer (cần SMTP, gần N7a).
   - **Chưa xem bằng mắt** toàn bộ N18 (checklist mục N18).
-  - **Ổ C: đầy (0 GB trống) lúc 2026-11-19 tối.** Docker giữ ~69,6 GB image (~15 GB thu hồi được: container đã dừng, image không dùng). Chưa xóa gì, chờ bạn quyết. Trong lúc đầy: `npm run …` lỗi ENOSPC (cache npm ở C:), chạy thẳng `node_modules/.bin/oxlint`, `tsc`, `vite` thì được; test backend có thể lỗi vì file tạm ở C:.
-  - Đề xuất tiếp (chờ bạn chọn): xem tay N18 + checklist; G71–G72 README; G10–G12 bộ đánh giá AI (cần ~30 CV + 10 JD mẫu); C1+ trợ lý AI; G66–G70 Docker + deploy.
+  - **Ổ C: gần đầy** (0 → ~0,6 GB trong buổi tối). Docker giữ ~70 GB; bạn quyết định **không xóa** (2026-11-19). Khi đầy: `npm run …` lỗi ENOSPC, chạy thẳng `node_modules/.bin/oxlint`, `tsc`, `vite`.
+  - Đề xuất tiếp (chờ bạn chọn): xem tay N18 + checklist; G71–G72 README; G10–G12 bộ đánh giá AI (cần ~30 CV + 10 JD mẫu); C1+ trợ lý AI; G66–G70 Docker + deploy; N19.
 - **Bàn giao 2026-11-19 (đợt 3):** làm thẳng trên `main` (không tách nhánh, ít commit). Đã push lên GitHub toàn bộ, gồm G38–G39, G81–G82 và G83–G85 (bạn để Claude quyết việc push sau N5).
   - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD, Tổng quan, Quản trị: Reindex + Nhật ký), G41–G43 (Từ điển skill), G38–G39 (Testcontainers), G81–G82 (so sánh ứng viên), G83–G85 (pipeline ứng tuyển INTERVIEW/OFFER V11 + thông báo in-app V12). Lint frontend 0 cảnh báo; backend 304 test qua (5 integration test chạy trên Docker, V1–V12 trên MySQL 8.4).
   - **Migration mới V11, V12:** lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng.
@@ -202,6 +204,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G111** (F23 luật quanh bước Đã tuyển), 2026-11-19
 - [x] **G112** (F24 bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer), 2026-11-19
 - [x] **G113** (F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên), 2026-11-19
+- [x] **G114** (F26 nhãn CV nhà tuyển dụng tải lên), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -219,6 +222,11 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19 (tối): G114 = F26 nhãn "CV nhà tuyển dụng tải lên" + ghi N19 vào backlog
+- Thời gian: ước lượng ~10 phút / thực tế ~10 phút
+- Đã làm: thẻ không gắn tài khoản ứng viên hiện "CV nhà tuyển dụng tải lên" (rê chuột xem giải thích), ngăn kéo có dòng "CV tải lên bởi nhà tuyển dụng · không gắn tài khoản ứng viên: bạn tự ghi nhận kết quả." Ghi N19 (liên kết theo email, có ứng viên xác nhận) vào backlog theo khuyến nghị: không tự gắn theo email vì có thể lộ đơn / offer cho nhầm người.
+- Kiểm tra: chỉ đổi frontend; `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
 
 ### 2026-11-19 (tối): G113 = F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên (bạn chọn phương án A)
 - Thời gian: ước lượng ~45 phút / thực tế ~35 phút

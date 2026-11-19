@@ -63,6 +63,12 @@ export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, bus
             {name}
           </button>
           {card.source && <p className="text-xs text-muted">{tp.sources[card.source]}</p>}
+          {/* F26: không gắn tài khoản ứng viên → recruiter tự ghi nhận (vào thẳng Đã tuyển được) */}
+          {card.candidateId == null && (
+            <p className="text-xs text-muted" title={tp.uploadedHint}>
+              {tp.uploadedShort}
+            </p>
+          )}
         </div>
         {card.fit && (
           <Badge tone={fitTone(card.fit.score)} className="tabular-nums" title={t.fitReport.title}>

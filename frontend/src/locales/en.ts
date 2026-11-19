@@ -925,6 +925,8 @@ export const en = {
     openDetails: 'Details',
     noOffer: 'Offer not sent yet',
     sendOfferNow: 'Send offer',
+    uploadedShort: 'CV uploaded by employer',
+    uploadedHint: 'CV uploaded by the employer · not linked to a candidate account: you record the outcome yourself.',
     hiredLockedDrop: 'Candidates with an account must accept an offer themselves',
     dropToHire: 'Drop here to mark as hired',
     daysInStage: '{days} days in this stage',
