@@ -1,0 +1,262 @@
+package com.screenly.jd.service;
+
+import com.screenly.auth.entity.User;
+import com.screenly.auth.enums.Role;
+import com.screenly.auth.repository.UserRepository;
+import com.screenly.common.exception.AppException;
+import com.screenly.common.exception.ErrorCode;
+import com.screenly.jd.dto.request.SendOfferRequest;
+import com.screenly.jd.dto.response.JobApplicationResponse;
+import com.screenly.jd.entity.JobApplication;
+import com.screenly.jd.entity.JobDescription;
+import com.screenly.jd.entity.Offer;
+import com.screenly.jd.enums.ApplicationSource;
+import com.screenly.jd.enums.JobApplicationStatus;
+import com.screenly.jd.enums.OfferStatus;
+import com.screenly.jd.enums.RejectionReason;
+import com.screenly.jd.repository.ApplicationStageEventRepository;
+import com.screenly.jd.repository.JobApplicationRepository;
+import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.jd.repository.OfferRepository;
+import com.screenly.notification.entity.Notification;
+import com.screenly.notification.enums.NotificationType;
+import com.screenly.notification.repository.NotificationRepository;
+import com.screenly.notification.service.NotificationService;
+import com.screenly.resume.entity.Resume;
+import com.screenly.resume.enums.ResumeStatus;
+import com.screenly.resume.repository.ResumeRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** N18d (G106): offer hai chiều, thông báo hai phía, hết hạn, rút offer, CV không có tài khoản ứng viên. */
+@SpringBootTest
+@ActiveProfiles("test")
+class OfferServiceTest {
+
+    @Autowired private OfferService offerService;
+    @Autowired private ApplicationPipelineService pipelineService;
+    @Autowired private JobDescriptionService jdService;
+    @Autowired private OfferRepository offerRepository;
+    @Autowired private ApplicationStageEventRepository stageEventRepository;
+    @Autowired private JobApplicationRepository jobApplicationRepository;
+    @Autowired private JobDescriptionRepository jdRepository;
+    @Autowired private ResumeRepository resumeRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private NotificationRepository notificationRepository;
+    @Autowired private NotificationService notificationService;
+
+    private User recruiter;
+    private User candidate;
+    private JobDescription jd;
+    private JobApplication card;
+
+    @BeforeEach
+    void setUp() {
+        clean();
+        recruiter = saveUser("offer_recruiter@example.com", Role.RECRUITER, "Recruiter");
+        candidate = saveUser("offer_candidate@example.com", Role.CANDIDATE, "Vu Anh Dung");
+        jd = jdRepository.save(JobDescription.builder()
+                .ownerId(recruiter.getId()).title("Backend Engineer").rawText("Java").build());
+        Resume cv = saveResume(candidate.getId(), "cv.pdf");
+        card = jobApplicationRepository.save(JobApplication.builder()
+                .jdId(jd.getId()).candidateId(candidate.getId()).resumeId(cv.getId())
+                .status(JobApplicationStatus.INTERVIEW).build());
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+        clean();
+    }
+
+    @Test
+    void sendOffer_MovesToOffer_AndNotifiesCandidateOnce() {
+        login(recruiter);
+        JobApplicationResponse sent = offerService.send(card.getId(), request(Instant.now().plus(5, ChronoUnit.DAYS)));
+
+        assertThat(sent.getStatus()).isEqualTo(JobApplicationStatus.OFFER);
+        assertThat(sent.getOffer().getStatus()).isEqualTo(OfferStatus.SENT);
+        assertThat(sent.getOffer().getSalaryText()).isEqualTo("[MỨC LƯƠNG]");
+        assertThat(sent.getOffer().isExpired()).isFalse();
+
+        // Một thông báo OFFER_SENT, không kèm thông báo đổi bước
+        assertThat(notificationRepository.findAll()).extracting(Notification::getType)
+                .containsExactly(NotificationType.OFFER_SENT);
+
+        // Ứng viên thấy offer trong Đơn ứng tuyển
+        login(candidate);
+        assertThat(jdService.getMyApplications()).singleElement()
+                .satisfies(app -> assertThat(app.getOffer().getId()).isEqualTo(sent.getOffer().getId()));
+    }
+
+    @Test
+    void cannotSendFromEarlyStage_OrTwiceWhilePending_OrWithPastDeadline() {
+        login(recruiter);
+        pipelineService.moveStage(card.getId(), JobApplicationStatus.REVIEWING, null);
+        assertInvalid(() -> offerService.send(card.getId(), request(null)));
+
+        pipelineService.moveStage(card.getId(), JobApplicationStatus.INTERVIEW, null);
+        assertInvalid(() -> offerService.send(card.getId(), request(Instant.now().minus(1, ChronoUnit.HOURS))));
+        offerService.send(card.getId(), request(null));
+        assertInvalid(() -> offerService.send(card.getId(), request(null)));
+    }
+
+    @Test
+    void candidateAccepts_CardHired_RecruiterNotified() {
+        Long offerId = sendAsRecruiter();
+
+        login(candidate);
+        JobApplicationResponse accepted = offerService.respond(offerId, true, null);
+
+        assertThat(accepted.getStatus()).isEqualTo(JobApplicationStatus.HIRED);
+        assertThat(accepted.getOffer().getStatus()).isEqualTo(OfferStatus.ACCEPTED);
+        assertThat(accepted.getOffer().getRespondedAt()).isNotNull();
+        Notification toRecruiter = notificationRepository.findAll().stream()
+                .filter(n -> n.getType() == NotificationType.OFFER_RESPONDED).findFirst().orElseThrow();
+        assertThat(toRecruiter.getUserId()).isEqualTo(recruiter.getId());
+        login(recruiter);
+        assertThat(notificationService.getMyNotifications(1, 10).getItems()).singleElement().satisfies(n ->
+                assertThat(n.getMetadata()).containsEntry("candidateName", "Vu Anh Dung").containsEntry("accepted", true));
+        login(candidate);
+
+        // Đã trả lời thì không trả lời lại được
+        assertInvalid(() -> offerService.respond(offerId, false, null));
+    }
+
+    @Test
+    void candidateDeclines_CardRejectedWithReason() {
+        Long offerId = sendAsRecruiter();
+
+        login(candidate);
+        offerService.respond(offerId, false, "  Đã nhận nơi khác  ");
+
+        JobApplication updated = jobApplicationRepository.findById(card.getId()).orElseThrow();
+        assertThat(updated.getStatus()).isEqualTo(JobApplicationStatus.REJECTED);
+        assertThat(updated.getRejectionReason()).isEqualTo(RejectionReason.CANDIDATE_DECLINED);
+        Offer offer = offerRepository.findById(offerId).orElseThrow();
+        assertThat(offer.getStatus()).isEqualTo(OfferStatus.DECLINED);
+        assertThat(offer.getDeclineReason()).isEqualTo("Đã nhận nơi khác");
+    }
+
+    @Test
+    void expiredOffer_CannotBeAccepted_AndCanBeReplaced() {
+        Long offerId = sendAsRecruiter();
+        Offer offer = offerRepository.findById(offerId).orElseThrow();
+        offer.setExpiresAt(Instant.now().minus(1, ChronoUnit.DAYS));
+        offerRepository.save(offer);
+
+        login(candidate);
+        assertThat(jdService.getMyApplications().getFirst().getOffer().isExpired()).isTrue();
+        assertInvalid(() -> offerService.respond(offerId, true, null));
+
+        login(recruiter);
+        JobApplicationResponse resent = offerService.send(card.getId(), request(null));
+        assertThat(resent.getOffer().getId()).isNotEqualTo(offerId);
+        assertThat(offerRepository.findById(offerId).orElseThrow().getStatus()).isEqualTo(OfferStatus.EXPIRED);
+    }
+
+    @Test
+    void leavingOfferStage_WithdrawsPendingOffer_AndRecruiterCanWithdraw() {
+        Long first = sendAsRecruiter();
+        login(recruiter);
+        pipelineService.moveStage(card.getId(), JobApplicationStatus.INTERVIEW, null);
+        assertThat(offerRepository.findById(first).orElseThrow().getStatus()).isEqualTo(OfferStatus.WITHDRAWN);
+
+        JobApplicationResponse resent = offerService.send(card.getId(), request(null));
+        JobApplicationResponse withdrawn = offerService.withdraw(resent.getOffer().getId());
+        assertThat(withdrawn.getOffer().getStatus()).isEqualTo(OfferStatus.WITHDRAWN);
+        assertThat(withdrawn.getStatus()).isEqualTo(JobApplicationStatus.OFFER);
+    }
+
+    @Test
+    void onlyTheCardsCandidateCanRespond_AndRecruiterCannotRespondForThem() {
+        Long offerId = sendAsRecruiter();
+
+        login(saveUser("offer_stranger@example.com", Role.CANDIDATE, "Stranger"));
+        assertThatThrownBy(() -> offerService.respond(offerId, true, null))
+                .isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.OFFER_NOT_FOUND);
+
+        login(recruiter);
+        assertInvalid(() -> offerService.markResponse(offerId, true));
+        assertThat(offerRepository.findById(offerId).orElseThrow().getStatus()).isEqualTo(OfferStatus.SENT);
+    }
+
+    @Test
+    void cardWithoutCandidate_RecruiterMarksAccepted_NoNotifications() {
+        Resume uploaded = saveResume(recruiter.getId(), "uploaded.pdf");
+        JobApplication noAccount = jobApplicationRepository.save(JobApplication.builder()
+                .jdId(jd.getId()).resumeId(uploaded.getId()).status(JobApplicationStatus.INTERVIEW)
+                .source(ApplicationSource.TALENT_POOL).build());
+        login(recruiter);
+
+        JobApplicationResponse sent = offerService.send(noAccount.getId(), request(null));
+        JobApplicationResponse hired = offerService.markResponse(sent.getOffer().getId(), true);
+
+        assertThat(hired.getStatus()).isEqualTo(JobApplicationStatus.HIRED);
+        assertThat(notificationRepository.count()).isZero();
+    }
+
+    private Long sendAsRecruiter() {
+        login(recruiter);
+        Long offerId = offerService.send(card.getId(), request(Instant.now().plus(3, ChronoUnit.DAYS))).getOffer().getId();
+        SecurityContextHolder.clearContext();
+        return offerId;
+    }
+
+    private static SendOfferRequest request(Instant expiresAt) {
+        return SendOfferRequest.builder()
+                .startDate(LocalDate.now().plusDays(14))
+                .salaryText(" [MỨC LƯƠNG] ")
+                .note("Chúc mừng")
+                .expiresAt(expiresAt)
+                .build();
+    }
+
+    private static void assertInvalid(Runnable action) {
+        assertThatThrownBy(action::run)
+                .isInstanceOf(AppException.class)
+                .extracting(e -> ((AppException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    private Resume saveResume(Long ownerId, String filename) {
+        return resumeRepository.save(Resume.builder()
+                .ownerId(ownerId).originalFilename(filename).storageKey(filename)
+                .contentType("application/pdf").sizeBytes(1L).status(ResumeStatus.READY).build());
+    }
+
+    private User saveUser(String email, Role role, String name) {
+        return userRepository.save(User.builder().email(email).passwordHash("x").fullName(name).role(role).build());
+    }
+
+    private static void login(User user) {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
+    }
+
+    private void clean() {
+        notificationRepository.deleteAll();
+        offerRepository.deleteAll();
+        stageEventRepository.deleteAll();
+        jobApplicationRepository.deleteAll();
+        resumeRepository.deleteAll();
+        jdRepository.deleteAll();
+        userRepository.deleteAll();
+    }
+}

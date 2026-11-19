@@ -51,6 +51,18 @@ Chọn ngày 2026-11-19, đợt 3 (làm thẳng trên `main`):
 - [x] **G84** N5b thông báo in-app (bảng + API)
 - [x] **G85** N5c FE pipeline ứng tuyển + chuông thông báo
 
+Chọn ngày 2026-11-19, đợt 4: N18 pipeline tuyển dụng (thiết kế `docs/pipeline.md`, Q1–Q7 theo khuyến nghị). Mockup trước, duyệt xong mới code:
+
+- [x] **G102** N18 mockup (<https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>, bạn duyệt 2026-11-19)
+- [x] **G103** N18a migration + stage events
+- [x] **G104** N18b API bảng theo tin
+- [ ] **G105** N18c đưa từ phiên lọc sang pipeline
+- [x] **G106** N18d offer hai chiều
+- [ ] **G107** N18e FE trang Tuyển dụng
+- [ ] **G108** N18f FE kéo-thả + ngăn kéo thẻ
+- [ ] **G109** N18g FE nối Lọc hồ sơ + Tin tuyển dụng
+- [ ] **G110** N18h FE phía ứng viên + chuông recruiter
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -96,6 +108,12 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
+- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng, lượt 1 xong (backend).**
+  - Thiết kế: `docs/pipeline.md` (Q1–Q7 theo khuyến nghị + 2 luật chốt khi code ở mục 4). Mockup đã duyệt: <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
+  - Xong: G102 (mockup), G103 (V13: thẻ pipeline, HIRED, nguồn, lý do loại, lịch sử bước), G104 (API bảng, thêm từ Kho, ghi chú, lịch sử, rút đơn), G106 (V14 offers, gửi / rút / nhận / từ chối / hết hạn, thông báo 2 chiều). Commit local, **chưa push** (push gộp sau khi xong N18).
+  - **Việc tiếp theo: lượt 2 = G105 → G107 → G108** (~120p: đưa từ phiên lọc sang pipeline; FE trang Tuyển dụng, kéo-thả, ngăn kéo thẻ). Rồi lượt 3 = G109 → G110 (~75p).
+  - FE đã đồng bộ type (HIRED, offer, loại thông báo mới) nhưng chưa có màn hình mới. Trong lúc chờ: ô chọn trạng thái cũ ở danh sách ứng viên không có HIRED; nút "Rút đơn" của ứng viên vẫn gọi API xóa (G110 đổi sang API rút đơn).
+  - Migration mới V13, V14: lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng (DB local đã kiểm tra: không có hồ sơ trùng).
 - **Bàn giao 2026-11-19 (đợt 3):** làm thẳng trên `main` (không tách nhánh, ít commit). Đã push lên GitHub toàn bộ, gồm G38–G39, G81–G82 và G83–G85 (bạn để Claude quyết việc push sau N5).
   - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD, Tổng quan, Quản trị: Reindex + Nhật ký), G41–G43 (Từ điển skill), G38–G39 (Testcontainers), G81–G82 (so sánh ứng viên), G83–G85 (pipeline ứng tuyển INTERVIEW/OFFER V11 + thông báo in-app V12). Lint frontend 0 cảnh báo; backend 304 test qua (5 integration test chạy trên Docker, V1–V12 trên MySQL 8.4).
   - **Migration mới V11, V12:** lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng.
@@ -170,6 +188,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G41, G42, G43** (N6 + A6b từ điển skill cho ADMIN), 2026-11-19
 - [x] **G38, G39** (F11 Testcontainers: migration MySQL 8.4 + luồng upload → READY), **G81, G82** (N4 so sánh ứng viên), 2026-11-19
 - [x] **G83, G84, G85** (N5 pipeline ứng tuyển INTERVIEW/OFFER + thông báo in-app), 2026-11-19
+- [x] **G102** (N18 mockup), **G103, G104, G106** (N18 lượt 1: backend pipeline + offer), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -187,6 +206,21 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19 (tối): N18 lượt 1 = G103, G104, G106 (backend pipeline tuyển dụng + offer)
+- Thời gian: ước lượng ~135 phút / thực tế ~45 phút
+- Đã làm:
+  - Kiểm tra trước: DB local có 1 hồ sơ, không trùng (`jd_id`, `resume_id`).
+  - G103 (N18a): V13 mở rộng `job_applications` (`candidate_id` cho phép NULL, `source`, `HIRED`, `stage_changed_at`, `rejection_reason`, `recruiter_note`, `added_by`, UNIQUE (`jd_id`, `resume_id`); backfill `stage_changed_at` giữ nguyên `updated_at`) + bảng `application_stage_events`. Service mới `ApplicationPipelineService`: mọi lần đổi bước đi qua một hàm `transition` (trạng thái, thời điểm, lý do loại, lịch sử, audit, thông báo). `PATCH .../status` chuyển sang service này, thêm `rejectionReason`; HIRED cho thẻ có ứng viên chỉ qua nhận offer. `JobApplicationMapper` tách khỏi `JobDescriptionServiceImpl`: nạp theo lô, góc nhìn ứng viên không có nguồn / lý do / ghi chú nội bộ, lấy tên + email từ CV khi thẻ không có tài khoản. Listener thông báo bỏ qua thẻ không có ứng viên (nếu không sẽ rollback cả việc đổi bước). Ứng tuyển bằng CV đã là thẻ thì gắn vào thẻ đó.
+  - G104 (N18b): `GET/POST /api/jds/{id}/pipeline` (bảng theo bước, thẻ chờ lâu nhất trước, kèm Fit; thêm từ Kho ứng viên với đúng luật quyền F22, kết quả từng CV ADDED / ALREADY_IN_PIPELINE / NOT_FOUND / FORBIDDEN), `PATCH .../recruiter-note`, `GET .../history`, `POST .../withdraw` (ứng viên rút đơn → Đã loại, lý do WITHDRAWN).
+  - G106 (N18d): V14 bảng `offers`, `OfferService` + `OfferController`: gửi (thẻ phải ở Phỏng vấn / Offer, một offer chờ mỗi lúc, hạn phải ở tương lai), rút, ứng viên nhận (→ HIRED) / từ chối (→ REJECTED, CANDIDATE_DECLINED), recruiter đánh dấu thay chỉ khi thẻ không có tài khoản ứng viên. Hết hạn tính khi đọc (`expired`), không ghi DB khi đọc; gửi offer mới thì offer quá hạn thành EXPIRED. Rời bước Offer thì offer đang chờ bị rút. Thông báo `OFFER_SENT` (ứng viên, không kèm thông báo đổi bước) và `OFFER_RESPONDED` (recruiter). Mỗi offer trong `JobApplicationResponse.offer`.
+  - FE: đồng bộ type (HIRED, nguồn, lý do, offer, loại thông báo mới), nhãn en/vi, chuông có câu cho loại thông báo mới và câu chung cho loại chưa biết. Chưa có màn hình mới (lượt 2–3).
+- File chính: `V13__recruitment_pipeline.sql`, `V14__offers.sql`, `jd/service/{ApplicationPipelineService,OfferService,JobApplicationMapper}*`, `jd/controller/OfferController`, `JobDescriptionController`, `JobDescriptionServiceImpl`, `jd/entity/{JobApplication,ApplicationStageEvent,Offer}`, `NotificationEventListener`; test `PipelineStageTest`, `PipelineBoardTest`, `OfferServiceTest`; SPEC §2, §7, §8; `pipeline.md` mục 4.
+- Kiểm tra: `./mvnw test` 326 test qua, 2 lớp integration test Skipped 0 (V1–V14 trên MySQL 8.4 + `validate`). `npm run build` OK, `npm run lint` 0 cảnh báo.
+- Còn lại / lưu ý:
+  - Hai luật chốt khi code (ghi ở `pipeline.md` mục 4): `candidate_id` chỉ có khi ứng viên tự nộp; ứng viên nộp bằng CV đã là thẻ thì gắn vào thẻ đó (thẻ đang Đã loại thì quay về Mới ứng tuyển).
+  - Sau khi rút đơn (API mới) ứng viên chưa nộp lại được vào cùng tin (chặn theo `jd_id, candidate_id` như trước).
+  - Rút offer không gửi thông báo cho ứng viên (chỉ thấy khi mở Đơn ứng tuyển).
 
 ### 2026-11-19: G83–G85 (N5 pipeline ứng tuyển + thông báo in-app) + việc nhỏ
 - Thời gian: ước lượng ~120 phút / thực tế ~40 phút

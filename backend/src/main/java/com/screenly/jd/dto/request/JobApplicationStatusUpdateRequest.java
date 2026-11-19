@@ -1,6 +1,7 @@
 package com.screenly.jd.dto.request;
 
 import com.screenly.jd.enums.JobApplicationStatus;
+import com.screenly.jd.enums.RejectionReason;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,4 +17,7 @@ public class JobApplicationStatusUpdateRequest {
 
     @NotNull(message = "status must not be null")
     private JobApplicationStatus status;
+
+    /** N18: chỉ dùng khi status = REJECTED; bỏ trống thì lấy NOT_FIT. */
+    private RejectionReason rejectionReason;
 }

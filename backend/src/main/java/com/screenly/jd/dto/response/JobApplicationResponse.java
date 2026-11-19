@@ -1,7 +1,9 @@
 package com.screenly.jd.dto.response;
 
 import com.screenly.matching.dto.response.FitSummary;
+import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.JobApplicationStatus;
+import com.screenly.jd.enums.RejectionReason;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,6 +33,16 @@ public class JobApplicationResponse {
     private String note;
     private JobApplicationStatus status;
     private Instant createdAt;
+    /** N18: lúc vào bước hiện tại (để tính "x ngày ở bước này"). */
+    private Instant stageChangedAt;
+
+    // N18: chỉ có ở góc nhìn recruiter (JobApplicationMapper.View.RECRUITER); ứng viên luôn nhận null
+    private ApplicationSource source;
+    private RejectionReason rejectionReason;
+    private String recruiterNote;
+
+    /** N18d: offer gần nhất (mọi trạng thái), null nếu chưa từng gửi. */
+    private OfferResponse offer;
 
     /** Fit Report (N8): điểm + tóm tắt match của CV này với JD; null nếu CV chưa được match. */
     private FitSummary fit;

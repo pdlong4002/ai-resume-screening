@@ -11,7 +11,7 @@ import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
-import com.screenly.jd.service.JobDescriptionService;
+import com.screenly.jd.service.ApplicationPipelineService;
 import com.screenly.notification.dto.response.NotificationResponse;
 import com.screenly.notification.enums.NotificationType;
 import com.screenly.notification.repository.NotificationRepository;
@@ -39,7 +39,7 @@ class NotificationServiceTest {
 
     @Autowired private NotificationService notificationService;
     @Autowired private NotificationRepository notificationRepository;
-    @Autowired private JobDescriptionService jdService;
+    @Autowired private ApplicationPipelineService pipelineService;
     @Autowired private JobApplicationRepository jobApplicationRepository;
     @Autowired private JobDescriptionRepository jdRepository;
     @Autowired private ResumeRepository resumeRepository;
@@ -74,8 +74,8 @@ class NotificationServiceTest {
     @Test
     void statusChangeNotifiesTheCandidate() {
         login(recruiter);
-        jdService.updateApplicationStatus(application.getId(), JobApplicationStatus.INTERVIEW);
-        jdService.updateApplicationStatus(application.getId(), JobApplicationStatus.OFFER);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.INTERVIEW, null);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.OFFER, null);
 
         login(candidate);
         assertThat(notificationService.countMyUnread()).isEqualTo(2);

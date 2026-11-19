@@ -1,0 +1,58 @@
+package com.screenly.jd.service;
+
+import com.screenly.jd.dto.response.AddToPipelineResult;
+import com.screenly.jd.dto.response.JobApplicationResponse;
+import com.screenly.jd.dto.response.PipelineBoardResponse;
+import com.screenly.jd.dto.response.StageEventResponse;
+import com.screenly.jd.entity.JobApplication;
+import com.screenly.jd.entity.JobDescription;
+import com.screenly.jd.enums.ApplicationSource;
+import com.screenly.jd.enums.JobApplicationStatus;
+import com.screenly.jd.enums.RejectionReason;
+
+import java.util.List;
+
+/**
+ * N18: pipeline tuyển dụng (docs/pipeline.md). Mọi lần đổi bước của một thẻ đều đi qua service này để
+ * trạng thái, lịch sử bước, audit và thông báo không lệch nhau.
+ */
+public interface ApplicationPipelineService {
+
+    /**
+     * Recruiter chủ tin (hoặc ADMIN) chuyển thẻ sang bước khác. Đặt lại đúng bước hiện tại thì không làm gì.
+     * Vào REJECTED không kèm lý do thì lấy NOT_FIT. Thẻ có tài khoản ứng viên chỉ vào HIRED qua việc ứng viên nhận offer.
+     */
+    JobApplicationResponse moveStage(Long applicationId, JobApplicationStatus status, RejectionReason reason);
+
+    /** N18b: bảng của một tin (chủ tin / ADMIN), mỗi bước một cột, thẻ nằm lâu nhất ở trên. */
+    PipelineBoardResponse getBoard(Long jdId);
+
+    /**
+     * N18b/N18c: thêm CV vào pipeline của tin (chủ tin / ADMIN). Chỉ CV người gọi được xem: CV của chính họ hoặc CV
+     * đã ứng tuyển vào tin của họ (cùng luật với nhập từ Kho ứng viên vào phiên lọc, F22). Thẻ mới không gắn ứng viên.
+     */
+    List<AddToPipelineResult> addResumes(Long jdId, List<Long> resumeIds, ApplicationSource source,
+                                         JobApplicationStatus initialStatus);
+
+    /** N18b: ghi chú nội bộ (chủ tin / ADMIN); rỗng = xóa. */
+    JobApplicationResponse updateRecruiterNote(Long applicationId, String note);
+
+    /** N18b: lịch sử bước. Chủ tin / ADMIN thấy người chuyển và lý do; ứng viên của thẻ thì không. */
+    List<StageEventResponse> getHistory(Long applicationId);
+
+    /** N18b (Q6): ứng viên rút đơn → REJECTED, lý do WITHDRAWN (thay cho xóa hẳn; FE chuyển sang ở G110). */
+    JobApplicationResponse withdraw(Long applicationId);
+
+    /** Ghi bước đầu tiên (null → bước hiện tại) cho một thẻ vừa tạo. Gọi trong transaction tạo thẻ. */
+    void recordCreated(JobApplication application, Long actorId);
+
+    /**
+     * Điểm duy nhất đổi bước (dùng nội bộ module jd: ứng tuyển, offer…; quyền do nơi gọi kiểm tra):
+     * trạng thái, thời điểm vào bước, lý do loại, lịch sử, audit và (tùy) thông báo cho ứng viên.
+     * notifyCandidate = false khi nơi gọi tự gửi thông báo riêng (ví dụ gửi offer).
+     *
+     * @return false nếu thẻ đã ở đúng bước (và đúng lý do) đó, không làm gì
+     */
+    boolean transition(JobApplication application, JobDescription jd, JobApplicationStatus to, RejectionReason reason,
+                       Long actorId, boolean notifyCandidate);
+}

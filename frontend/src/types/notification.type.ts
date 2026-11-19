@@ -1,22 +1,29 @@
 import type { JobApplicationStatus } from './jd.type';
 
-/** N5: loại thông báo in-app (khớp NotificationType ở backend). */
-export type NotificationType = 'APPLICATION_STATUS_CHANGED';
+/** N5, N18: loại thông báo in-app (khớp NotificationType ở backend). */
+export type NotificationType = 'APPLICATION_STATUS_CHANGED' | 'OFFER_SENT' | 'OFFER_RESPONDED';
 
-export interface ApplicationStatusChangedMetadata {
+/** Gộp các trường metadata của mọi loại; trường nào có tùy loại. */
+export interface NotificationMetadata {
   jdId?: number;
   jdTitle?: string;
+  /** APPLICATION_STATUS_CHANGED */
   from?: JobApplicationStatus | 'null';
   to?: JobApplicationStatus;
+  /** OFFER_SENT, OFFER_RESPONDED */
+  offerId?: number;
+  /** OFFER_RESPONDED (thông báo cho recruiter) */
+  candidateName?: string;
+  accepted?: boolean;
 }
 
 export interface NotificationResponse {
   id: number;
   type: NotificationType;
-  /** APPLICATION_STATUS_CHANGED: id hồ sơ ứng tuyển */
+  /** id hồ sơ ứng tuyển */
   refId?: number | null;
   /** Dữ liệu để dựng câu theo ngôn ngữ đang chọn */
-  metadata: ApplicationStatusChangedMetadata & Record<string, unknown>;
+  metadata: NotificationMetadata & Record<string, unknown>;
   read: boolean;
   createdAt: string;
 }

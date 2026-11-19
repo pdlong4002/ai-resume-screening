@@ -98,7 +98,7 @@ Lịch phỏng vấn · notification real-time (websocket) · chatbot "nói chuy
 
 Upload ảnh JD (vision) · gửi email khi screening xong.
 
-> Ghi chú: bản spec v1 xếp job board và application pipeline vào "không làm". Code hiện đã có job board và `job_applications`, nên v2 đưa 2 phần này vào phạm vi. Pipeline đầy đủ (thêm Interview/Offer và thông báo) là mục N5, và phần thông báo chỉ làm dạng in-app hoặc email, không real-time.
+> Ghi chú: bản spec v1 xếp job board và application pipeline vào "không làm". Code hiện đã có job board và `job_applications`, nên v2 đưa 2 phần này vào phạm vi. Pipeline đầy đủ (thêm Interview/Offer và thông báo) là mục N5, và phần thông báo chỉ làm dạng in-app hoặc email, không real-time. N18 (`docs/pipeline.md`) mở rộng thành pipeline tuyển dụng: bảng theo tin, nguồn từ phiên lọc / Kho ứng viên, offer hai chiều, bước Đã tuyển.
 
 ## 3. Tech stack
 
@@ -286,6 +286,8 @@ erDiagram
   users ||--o{ processing_tasks : triggers
   users ||--o{ audit_logs : acts
   users ||--o{ notifications : receives
+  job_applications ||--o{ application_stage_events : history
+  job_applications ||--o{ offers : offered
 ```
 
 ### 7.2 Bảng chính
@@ -303,13 +305,15 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | `resume_skills` | resume_id, skill_id | PK(resume_id, skill_id) |
 | `job_descriptions` | id, owner_id, title, raw_text, source_type (`TEXT/SAMPLE/URL`), parsed_json, min_years, education_level, status (`OPEN/CLOSED`) | index(owner_id) |
 | `jd_skills` | jd_id, skill_id, type (`REQUIRED/PREFERRED`) | PK(jd_id, skill_id) |
-| `job_applications` | id, jd_id, candidate_id, resume_id, note, status (`APPLIED/REVIEWING/SHORTLISTED/INTERVIEW/OFFER/REJECTED`, INTERVIEW + OFFER từ V11, N5) | index theo jd, candidate, resume; FK cascade |
+| `job_applications` | id, jd_id, candidate_id (NULL khi thẻ do recruiter thêm), resume_id, note (lời nhắn của ứng viên), status (`APPLIED/REVIEWING/SHORTLISTED/INTERVIEW/OFFER/HIRED/REJECTED`; INTERVIEW + OFFER từ V11, HIRED từ V13), source (`APPLICATION/SCREENING/TALENT_POOL`), stage_changed_at, rejection_reason (`NOT_FIT/CANDIDATE_DECLINED/WITHDRAWN/OTHER`), recruiter_note, added_by | Mỗi dòng = một thẻ pipeline (N18, `docs/pipeline.md`). UNIQUE(jd_id, resume_id) từ V13; index theo jd, candidate, resume; FK cascade. candidate_id chỉ có khi source = APPLICATION |
+| `application_stage_events` | id, application_id, from_status (NULL = thẻ mới), to_status, rejection_reason, actor_id, created_at | V13 (N18). Lịch sử bước; ứng viên xem thì không thấy người chuyển và lý do |
+| `offers` | id, application_id, status (`SENT/ACCEPTED/DECLINED/WITHDRAWN/EXPIRED`), start_date, salary_text, note, expires_at, decline_reason, sent_by, responded_at | V14 (N18). Tối đa một offer SENT mỗi hồ sơ (service kiểm tra). Không có job hết hạn: API trả `expired` khi đọc, nhận offer quá hạn bị chặn |
 | `match_results` | id, resume_id, jd_id, score, breakdown (JSON), explanation (JSON), claimed_skills (JSON, V5), claimed_score (V5), formula_version | **unique(resume_id, jd_id, formula_version)**, index(jd_id, score DESC) |
 | `screenings` | id, recruiter_id, jd_id, name, status (`PENDING/COMPLETED/PARTIAL/FAILED`, V6) | index(recruiter_id) |
 | `screening_items` | id, screening_id, resume_id, decision (`PENDING/SHORTLISTED/REJECTED`), note, decided_at | unique(screening_id, resume_id) |
 | `processing_tasks` | id, type (`PARSE_RESUME/PARSE_JD/MATCH_PAIR/SCREENING_BATCH`), ref_id, owner_id, status (`PENDING/RUNNING/DONE/FAILED`), attempts, error_message, progress_total/done/failed (V6) | index(owner_id, status) |
 | `audit_logs` | id, actor_id, action, entity_type, entity_id, metadata (JSON) | index(actor_id), index(entity_type, entity_id). Ghi sau khi transaction commit (module `audit`); metadata không chứa nội dung/tên file CV |
-| `notifications` | id, user_id, type (`APPLICATION_STATUS_CHANGED`), ref_id, metadata (JSON: jdId, jdTitle, from, to), read_at, created_at | V12 (N5). index(user_id, created_at), index(user_id, read_at); FK user cascade. Tạo đồng bộ trong transaction đổi trạng thái; frontend dựng câu theo ngôn ngữ từ metadata |
+| `notifications` | id, user_id, type (`APPLICATION_STATUS_CHANGED`, `OFFER_SENT` cho ứng viên; `OFFER_RESPONDED` cho recruiter, N18), ref_id, metadata (JSON: jdId, jdTitle, from, to), read_at, created_at | V12 (N5). index(user_id, created_at), index(user_id, read_at); FK user cascade. Tạo đồng bộ trong transaction đổi trạng thái; frontend dựng câu theo ngôn ngữ từ metadata |
 
 ### 7.3 Vector & so khớp ngữ nghĩa
 
@@ -355,7 +359,13 @@ POST   /jds/{id}/apply                      {resumeId, note}
 GET    /jds/{id}/applications               (chủ JD) mỗi hồ sơ có `fit` = tóm tắt Fit Report (N8)
 GET    /jds/my-applications                 mỗi hồ sơ có `fit`
 DELETE /jds/applications/{applicationId}
-PATCH  /jds/applications/{applicationId}/status   {status} → chủ JD/ADMIN đổi bước pipeline (N5); ghi audit, tạo thông báo cho ứng viên
+PATCH  /jds/applications/{applicationId}/status   {status, rejectionReason?} → chủ JD/ADMIN đổi bước (N5, N18); ghi lịch sử + audit, báo cho ứng viên. HIRED cho thẻ có ứng viên chỉ qua nhận offer
+GET    /jds/{id}/pipeline                           bảng pipeline: mỗi bước một cột, thẻ chờ lâu nhất trước, kèm Fit (N18)
+POST   /jds/{id}/pipeline                           {resumeIds} thêm từ Kho ứng viên (bước REVIEWING); chỉ CV của mình hoặc CV đã ứng tuyển vào tin của mình → [{resumeId, outcome ADDED/ALREADY_IN_PIPELINE/NOT_FOUND/FORBIDDEN}]
+PATCH  /jds/applications/{applicationId}/recruiter-note   {note} ghi chú nội bộ
+GET    /jds/applications/{applicationId}/history  lịch sử bước (chủ tin: có người chuyển + lý do; ứng viên: không)
+POST   /jds/applications/{applicationId}/withdraw ứng viên rút đơn → REJECTED (WITHDRAWN)
+POST   /jds/applications/{applicationId}/offers   {startDate?, salaryText?, note?, expiresAt?} chủ tin gửi offer (thẻ ở INTERVIEW/OFFER) → thẻ OFFER, thông báo OFFER_SENT
 
 # Match
 POST   /matches                             {resumeId, jdId} → MatchResponse   [rate limit]
@@ -380,6 +390,11 @@ GET    /screenings/{id}/compare?itemIds=1,2,3  so sánh 2–3 ứng viên (N4): 
 GET    /screenings/{id}/export.csv
 PATCH  /screenings/{id}/blind-mode          {enabled} → bật/tắt ẩn danh (N11): kết quả + CSV che tên, email, file, trường, text CV; ghi audit
 DELETE /screenings/{id}
+
+# Offers (N18)
+POST   /offers/{id}/withdraw                chủ tin rút offer đang chờ
+POST   /offers/{id}/respond                 {accepted, reason?} ứng viên của thẻ: nhận → HIRED, từ chối → REJECTED (CANDIDATE_DECLINED); báo cho recruiter
+POST   /offers/{id}/mark-response           {accepted} chủ tin đánh dấu thay, chỉ khi thẻ không có tài khoản ứng viên
 
 # Notifications (N5, in-app, không real-time)
 GET    /notifications?page=&size=          thông báo của tôi, mới nhất trước

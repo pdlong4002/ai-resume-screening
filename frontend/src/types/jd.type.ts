@@ -19,8 +19,31 @@ export interface JdStructuredData {
 
 export type JdStatus = 'OPEN' | 'CLOSED';
 
-/** N5: INTERVIEW, OFFER thêm ở G83. Thứ tự = các bước pipeline; REJECTED đặt được ở bất kỳ bước nào. */
-export type JobApplicationStatus = 'APPLIED' | 'REVIEWING' | 'SHORTLISTED' | 'INTERVIEW' | 'OFFER' | 'REJECTED';
+/** N5: INTERVIEW, OFFER (G83); N18: HIRED (G103). Thứ tự = các bước pipeline; REJECTED đặt được ở bất kỳ bước nào. */
+export type JobApplicationStatus = 'APPLIED' | 'REVIEWING' | 'SHORTLISTED' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED';
+
+/** N18: thẻ pipeline đến từ đâu (chỉ recruiter thấy) */
+export type ApplicationSource = 'APPLICATION' | 'SCREENING' | 'TALENT_POOL';
+
+/** N18: lý do loại (chỉ recruiter thấy) */
+export type RejectionReason = 'NOT_FIT' | 'CANDIDATE_DECLINED' | 'WITHDRAWN' | 'OTHER';
+
+export type OfferStatus = 'SENT' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED';
+
+/** N18: offer gần nhất của một hồ sơ */
+export interface OfferResponse {
+  id: number;
+  status: OfferStatus;
+  /** status = SENT nhưng đã qua hạn trả lời */
+  expired: boolean;
+  startDate?: string | null;
+  salaryText?: string | null;
+  note?: string | null;
+  expiresAt?: string | null;
+  declineReason?: string | null;
+  sentAt: string;
+  respondedAt?: string | null;
+}
 
 export interface JdResponse {
   id: number;
@@ -47,7 +70,8 @@ export interface JobApplicationResponse {
   id: number;
   jdId: number;
   jdTitle?: string;
-  candidateId: number;
+  /** N18: null khi thẻ do recruiter thêm (CV không gắn tài khoản ứng viên) */
+  candidateId: number | null;
   candidateName?: string;
   candidateEmail?: string;
   /** N14: chỉ có khi ứng viên cho nhà tuyển dụng xem ảnh */
@@ -60,6 +84,14 @@ export interface JobApplicationResponse {
   note?: string;
   status: JobApplicationStatus;
   createdAt: string;
+  /** N18: lúc vào bước hiện tại */
+  stageChangedAt?: string | null;
+  /** N18: chỉ có ở góc nhìn recruiter */
+  source?: ApplicationSource | null;
+  rejectionReason?: RejectionReason | null;
+  recruiterNote?: string | null;
+  /** N18: offer gần nhất, null nếu chưa từng gửi */
+  offer?: OfferResponse | null;
   /** Fit Report (N8): null nếu CV chưa được match với JD này */
   fit?: FitSummary | null;
 }

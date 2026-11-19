@@ -30,7 +30,8 @@ public enum ErrorCode {
     APPLICATION_NOT_FOUND(1021, "Job application not found", HttpStatus.NOT_FOUND),
     INCORRECT_PASSWORD(1022, "Current password is incorrect", HttpStatus.BAD_REQUEST),
     RESUME_TEXT_UNREADABLE(1023, "Could not read usable text from the resume file", HttpStatus.UNPROCESSABLE_ENTITY),
-    NOTIFICATION_NOT_FOUND(1024, "Notification not found", HttpStatus.NOT_FOUND);
+    NOTIFICATION_NOT_FOUND(1024, "Notification not found", HttpStatus.NOT_FOUND),
+    OFFER_NOT_FOUND(1025, "Offer not found", HttpStatus.NOT_FOUND);
 
     private final int code;
     private final String message;

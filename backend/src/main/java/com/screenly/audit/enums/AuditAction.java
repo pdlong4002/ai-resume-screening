@@ -16,6 +16,13 @@ public enum AuditAction {
     MATCH_SKILLS_CLAIMED,
     /** N5a: recruiter đổi trạng thái hồ sơ ứng tuyển */
     APPLICATION_STATUS_CHANGED,
+    /** N18b: recruiter thêm thẻ vào pipeline (từ Kho ứng viên / phiên lọc) */
+    PIPELINE_CARDS_ADDED,
+    /** N18d: offer */
+    OFFER_SENT,
+    OFFER_WITHDRAWN,
+    OFFER_ACCEPTED,
+    OFFER_DECLINED,
     /** N6: ADMIN quản lý từ điển skill */
     SKILL_MERGED,
     SKILL_DELETED

@@ -22,6 +22,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
 
     boolean existsByJdIdAndResumeId(Long jdId, Long resumeId);
 
+    Optional<JobApplication> findByJdIdAndResumeId(Long jdId, Long resumeId);
+
     /** CV đã được dùng để ứng tuyển vào ít nhất một JD do ownerId sở hữu hay chưa. */
     @Query("""
             SELECT COUNT(a) > 0 FROM JobApplication a, JobDescription j

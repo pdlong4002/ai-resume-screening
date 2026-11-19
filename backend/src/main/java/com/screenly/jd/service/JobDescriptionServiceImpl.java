@@ -1,6 +1,6 @@
 package com.screenly.jd.service;
 
-import com.screenly.jd.event.JobApplicationStatusChangedEvent;
+import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.event.JobApplicationSubmittedEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import com.screenly.audit.service.AuditLogService;
@@ -49,9 +49,7 @@ import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.auth.repository.UserRepository;
-import com.screenly.auth.service.AvatarUrls;
 import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.entity.JobApplication;
@@ -86,6 +84,8 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final ResumeRepository resumeRepository;
     private final UserRepository userRepository;
     private final PlatformTransactionManager transactionManager;
+    private final ApplicationPipelineService pipelineService;
+    private final JobApplicationMapper applicationMapper;
 
     /*
      * P1b (G07): CỐ Ý không có @Transactional. Gọi LLM mất vài giây; nằm trong transaction thì giữ 1 connection DB
@@ -488,20 +488,38 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền sử dụng hồ sơ CV này.");
         }
 
-        JobApplication application = JobApplication.builder()
-                .jdId(jdId)
-                .candidateId(currentUser.getId())
-                .resumeId(resume.getId())
-                .note(request.getNote())
-                .status(JobApplicationStatus.APPLIED)
-                .build();
-
-        application = jobApplicationRepository.save(application);
-        log.info("Candidate id={} applied to JD id={} with resume id={}", currentUser.getId(), jdId, resume.getId());
+        // N18: CV này có thể đã là một thẻ do recruiter thêm từ Kho ứng viên / phiên lọc (chưa gắn ứng viên).
+        // Một CV chỉ có một thẻ mỗi tin, nên gắn ứng viên vào thẻ đó thay vì tạo dòng mới.
+        JobApplication application = jobApplicationRepository.findByJdIdAndResumeId(jdId, resume.getId()).orElse(null);
+        if (application != null) {
+            if (application.getCandidateId() != null) {
+                throw new AppException(ErrorCode.INVALID_INPUT, "Bạn đã nộp hồ sơ ứng tuyển vào vị trí này rồi.");
+            }
+            application.setCandidateId(currentUser.getId());
+            application.setNote(request.getNote());
+            jobApplicationRepository.save(application);
+            if (application.getStatus() == JobApplicationStatus.REJECTED) {
+                // Từng bị loại khi chỉ là CV trong kho: ứng viên chủ động nộp thì vào lại bước đầu
+                pipelineService.transition(application, jd, JobApplicationStatus.APPLIED, null, currentUser.getId(), false);
+            }
+            log.info("Candidate id={} applied to JD id={} with resume id={} (attached to existing card id={})",
+                    currentUser.getId(), jdId, resume.getId(), application.getId());
+        } else {
+            application = jobApplicationRepository.save(JobApplication.builder()
+                    .jdId(jdId)
+                    .candidateId(currentUser.getId())
+                    .resumeId(resume.getId())
+                    .note(request.getNote())
+                    .status(JobApplicationStatus.APPLIED)
+                    .source(ApplicationSource.APPLICATION)
+                    .build());
+            pipelineService.recordCreated(application, currentUser.getId());
+            log.info("Candidate id={} applied to JD id={} with resume id={}", currentUser.getId(), jdId, resume.getId());
+        }
         // N8: module matching tạo Fit Report (match) sau khi commit, chạy nền
         eventPublisher.publishEvent(new JobApplicationSubmittedEvent(application.getId(), resume.getId(), jdId));
 
-        return toJobApplicationResponse(application, jd, currentUser, resume);
+        return applicationMapper.toResponse(application, JobApplicationMapper.View.CANDIDATE);
     }
 
     @Override
@@ -515,24 +533,17 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xem danh sách ứng viên của tin tuyển dụng này.");
         }
 
-        List<JobApplication> applications = jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jdId);
-        return applications.stream().map(app -> {
-            User candidate = userRepository.findById(app.getCandidateId()).orElse(null);
-            Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
-            return toJobApplicationResponse(app, jd, candidate, resume);
-        }).toList();
+        return applicationMapper.toResponses(jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jdId),
+                JobApplicationMapper.View.RECRUITER);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<JobApplicationResponse> getMyApplications() {
         User currentUser = securityUtils.getAuthenticatedUser();
-        List<JobApplication> applications = jobApplicationRepository.findByCandidateIdOrderByCreatedAtDesc(currentUser.getId());
-        return applications.stream().map(app -> {
-            JobDescription jd = jdRepository.findById(app.getJdId()).orElse(null);
-            Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
-            return toJobApplicationResponse(app, jd, currentUser, resume);
-        }).toList();
+        return applicationMapper.toResponses(
+                jobApplicationRepository.findByCandidateIdOrderByCreatedAtDesc(currentUser.getId()),
+                JobApplicationMapper.View.CANDIDATE);
     }
 
     @Override
@@ -557,94 +568,6 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         log.info("Deleted job application id={} for jd id={} by user id={}", applicationId, app.getJdId(), currentUser.getId());
     }
 
-    @Override
-    @Transactional
-    public JobApplicationResponse updateApplicationStatus(Long applicationId, JobApplicationStatus status) {
-        JobApplication app = jobApplicationRepository.findById(applicationId)
-                .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển với id: " + applicationId));
-        JobDescription jd = jdRepository.findById(app.getJdId())
-                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + app.getJdId()));
-
-        // Chỉ bên tuyển dụng đổi trạng thái; ứng viên chỉ xem (và rút hồ sơ bằng API xóa)
-        User currentUser = securityUtils.getAuthenticatedUser();
-        if (!Objects.equals(jd.getOwnerId(), currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền đổi trạng thái hồ sơ ứng tuyển này.");
-        }
-
-        JobApplicationStatus previous = app.getStatus();
-        if (previous != status) {
-            app.setStatus(status);
-            jobApplicationRepository.save(app);
-            auditLogService.record(AuditAction.APPLICATION_STATUS_CHANGED, "JOB_APPLICATION", app.getId(),
-                    Map.of("jdId", jd.getId(), "from", String.valueOf(previous), "to", status.name()));
-            eventPublisher.publishEvent(new JobApplicationStatusChangedEvent(
-                    app.getId(), app.getCandidateId(), jd.getId(), jd.getTitle(), previous, status));
-            log.info("Job application id={} status {} -> {} by user id={}", app.getId(), previous, status, currentUser.getId());
-        }
-
-        User candidate = userRepository.findById(app.getCandidateId()).orElse(null);
-        Resume resume = resumeRepository.findById(app.getResumeId()).orElse(null);
-        return toJobApplicationResponse(app, jd, candidate, resume);
-    }
-
-    private JobApplicationResponse toJobApplicationResponse(
-            JobApplication app,
-            JobDescription jd,
-            User candidate,
-            Resume resume) {
-
-        String candidateName = candidate != null ? candidate.getFullName() : "N/A";
-        String candidateEmail = candidate != null ? candidate.getEmail() : "N/A";
-        String jdTitle = jd != null ? jd.getTitle() : "N/A";
-        String resumeFilename = resume != null ? resume.getOriginalFilename() : "N/A";
-
-        Integer expYears = null;
-        String eduLevel = null;
-        List<String> skillsList = new ArrayList<>();
-
-        if (resume != null && StringUtils.hasText(resume.getParsedJson())) {
-            try {
-                ResumeStructuredData parsedResume = objectMapper.readValue(
-                        resume.getParsedJson(), ResumeStructuredData.class);
-                if (parsedResume != null) {
-                    if (parsedResume.totalYearsExperience() != null) {
-                        expYears = parsedResume.totalYearsExperience().intValue();
-                    }
-                    eduLevel = parsedResume.highestEducationLevel();
-                    if (parsedResume.skills() != null) {
-                        if (parsedResume.skills().languages() != null) skillsList.addAll(parsedResume.skills().languages());
-                        if (parsedResume.skills().frameworks() != null) skillsList.addAll(parsedResume.skills().frameworks());
-                        if (parsedResume.skills().databases() != null) skillsList.addAll(parsedResume.skills().databases());
-                        if (parsedResume.skills().cloud() != null) skillsList.addAll(parsedResume.skills().cloud());
-                        if (parsedResume.skills().tools() != null) skillsList.addAll(parsedResume.skills().tools());
-                    }
-                    if (candidateName.equals("N/A") && StringUtils.hasText(parsedResume.fullName())) {
-                        candidateName = parsedResume.fullName();
-                    }
-                }
-            } catch (Exception e) {
-                log.warn("Failed to parse resume JSON for application id={}", app.getId(), e);
-            }
-        }
-
-        return JobApplicationResponse.builder()
-                .id(app.getId())
-                .jdId(app.getJdId())
-                .jdTitle(jdTitle)
-                .candidateId(app.getCandidateId())
-                .candidateName(candidateName)
-                .candidateEmail(candidateEmail)
-                .candidateAvatarUrl(AvatarUrls.forRecruiter(candidate, false))
-                .resumeId(app.getResumeId())
-                .resumeFilename(resumeFilename)
-                .resumeExperienceYears(expYears)
-                .resumeEducationLevel(eduLevel)
-                .resumeSkills(skillsList)
-                .note(app.getNote())
-                .status(app.getStatus())
-                .createdAt(app.getCreatedAt())
-                .build();
-    }
 
     private JdSampleResponse toSampleResponse(JobDescription jd) {
         JdStructuredData parsedData = null;

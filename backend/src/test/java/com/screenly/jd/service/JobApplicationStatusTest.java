@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @RecordApplicationEvents
 class JobApplicationStatusTest {
 
-    @Autowired private JobDescriptionService jdService;
+    @Autowired private ApplicationPipelineService pipelineService;
     @Autowired private JobApplicationRepository jobApplicationRepository;
     @Autowired private JobDescriptionRepository jdRepository;
     @Autowired private ResumeRepository resumeRepository;
@@ -72,7 +72,7 @@ class JobApplicationStatusTest {
     void jdOwnerMovesApplicationToInterview_AndEventIsPublished() {
         login(recruiter);
 
-        JobApplicationResponse response = jdService.updateApplicationStatus(application.getId(), JobApplicationStatus.INTERVIEW);
+        JobApplicationResponse response = pipelineService.moveStage(application.getId(), JobApplicationStatus.INTERVIEW, null);
 
         assertThat(response.getStatus()).isEqualTo(JobApplicationStatus.INTERVIEW);
         assertThat(jobApplicationRepository.findById(application.getId()).orElseThrow().getStatus())
@@ -91,7 +91,7 @@ class JobApplicationStatusTest {
     void settingTheSameStatusDoesNothing() {
         login(recruiter);
 
-        jdService.updateApplicationStatus(application.getId(), JobApplicationStatus.APPLIED);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.APPLIED, null);
 
         assertThat(events.stream(JobApplicationStatusChangedEvent.class)).isEmpty();
     }
@@ -114,14 +114,14 @@ class JobApplicationStatusTest {
     void unknownApplicationIsNotFound() {
         login(recruiter);
 
-        assertThatThrownBy(() -> jdService.updateApplicationStatus(999_999L, JobApplicationStatus.OFFER))
+        assertThatThrownBy(() -> pipelineService.moveStage(999_999L, JobApplicationStatus.OFFER, null))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.APPLICATION_NOT_FOUND);
     }
 
     private void assertDenied(JobApplicationStatus status) {
-        assertThatThrownBy(() -> jdService.updateApplicationStatus(application.getId(), status))
+        assertThatThrownBy(() -> pipelineService.moveStage(application.getId(), status, null))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.UNAUTHORIZED);

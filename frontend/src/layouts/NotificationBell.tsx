@@ -44,10 +44,20 @@ export function NotificationBell() {
 
   const messageOf = (n: NotificationResponse) => {
     const title = n.metadata?.jdTitle || t.notifications.unknownJob;
+    if (n.type === 'OFFER_SENT') return t.notifications.offerSent.replace('{title}', title);
+    if (n.type === 'OFFER_RESPONDED') {
+      const name = n.metadata?.candidateName || t.notifications.someone;
+      const template = n.metadata?.accepted ? t.notifications.offerAccepted : t.notifications.offerDeclined;
+      return template.replace('{name}', name).replace('{title}', title);
+    }
     const to = n.metadata?.to;
-    if (to === 'REJECTED') return t.notifications.applicationRejected.replace('{title}', title);
-    const status = to ? t.applicationsPage.status[to] ?? to : '';
-    return t.notifications.applicationStatus.replace('{title}', title).replace('{status}', status);
+    if (n.type === 'APPLICATION_STATUS_CHANGED' && to) {
+      if (to === 'REJECTED') return t.notifications.applicationRejected.replace('{title}', title);
+      const status = t.applicationsPage.status[to] ?? to;
+      return t.notifications.applicationStatus.replace('{title}', title).replace('{status}', status);
+    }
+    // Loại thông báo mới mà bản FE này chưa biết: câu chung thay vì "chuyển sang: ."
+    return t.notifications.generic.replace('{title}', title);
   };
 
   const openNotification = async (n: NotificationResponse) => {

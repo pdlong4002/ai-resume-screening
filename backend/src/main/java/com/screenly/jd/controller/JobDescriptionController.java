@@ -11,6 +11,9 @@ import com.screenly.jd.dto.response.JdResponse;
 import com.screenly.jd.dto.response.JdSampleResponse;
 import com.screenly.jd.dto.response.JdSubmitResponse;
 import com.screenly.jd.service.JdSubmissionService;
+import com.screenly.jd.service.ApplicationPipelineService;
+import com.screenly.jd.service.OfferService;
+import com.screenly.jd.dto.request.SendOfferRequest;
 import com.screenly.jd.service.JobDescriptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +26,13 @@ import java.util.List;
 import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.request.JdStatusUpdateRequest;
 import com.screenly.jd.dto.request.JobApplicationStatusUpdateRequest;
+import com.screenly.jd.dto.request.AddToPipelineRequest;
+import com.screenly.jd.dto.request.RecruiterNoteRequest;
+import com.screenly.jd.dto.response.AddToPipelineResult;
+import com.screenly.jd.dto.response.PipelineBoardResponse;
+import com.screenly.jd.dto.response.StageEventResponse;
+import com.screenly.jd.enums.ApplicationSource;
+import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import jakarta.validation.Valid;
 
@@ -35,6 +45,8 @@ public class JobDescriptionController {
     private final JobDescriptionService jdService;
     private final FitReportService fitReportService;
     private final JdSubmissionService jdSubmissionService;
+    private final ApplicationPipelineService pipelineService;
+    private final OfferService offerService;
 
     @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping
@@ -143,9 +155,58 @@ public class JobDescriptionController {
     public ResponseEntity<ApiResponse<JobApplicationResponse>> updateApplicationStatus(
             @PathVariable("applicationId") Long applicationId,
             @RequestBody @Valid JobApplicationStatusUpdateRequest request) {
-        JobApplicationResponse response = jdService.updateApplicationStatus(applicationId, request.getStatus());
+        JobApplicationResponse response = pipelineService.moveStage(applicationId, request.getStatus(), request.getRejectionReason());
         withFit(response.getJdId(), List.of(response));
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/{id}/pipeline")
+    @Operation(summary = "Bảng pipeline của tin tuyển dụng: mỗi bước một cột, kèm Fit Report (N18)")
+    public ResponseEntity<ApiResponse<PipelineBoardResponse>> getPipeline(@PathVariable("id") Long id) {
+        PipelineBoardResponse board = pipelineService.getBoard(id);
+        withFit(id, board.getColumns().stream().flatMap(c -> c.getCards().stream()).toList());
+        return ResponseEntity.ok(ApiResponse.success(board));
+    }
+
+    @PostMapping("/{id}/pipeline")
+    @Operation(summary = "Thêm CV từ Kho ứng viên vào pipeline (bước Đang xem xét); chỉ CV mình được xem (N18)")
+    public ResponseEntity<ApiResponse<List<AddToPipelineResult>>> addToPipeline(
+            @PathVariable("id") Long id,
+            @RequestBody @Valid AddToPipelineRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(pipelineService.addResumes(
+                id, request.getResumeIds(), ApplicationSource.TALENT_POOL, JobApplicationStatus.REVIEWING)));
+    }
+
+    @PatchMapping("/applications/{applicationId}/recruiter-note")
+    @Operation(summary = "Ghi chú nội bộ của bên tuyển dụng trên một thẻ (N18)")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> updateRecruiterNote(
+            @PathVariable("applicationId") Long applicationId,
+            @RequestBody @Valid RecruiterNoteRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(pipelineService.updateRecruiterNote(applicationId, request.getNote())));
+    }
+
+    @GetMapping("/applications/{applicationId}/history")
+    @Operation(summary = "Lịch sử bước của hồ sơ (chủ tin thấy người chuyển + lý do; ứng viên thì không) (N18)")
+    public ResponseEntity<ApiResponse<List<StageEventResponse>>> getApplicationHistory(
+            @PathVariable("applicationId") Long applicationId) {
+        return ResponseEntity.ok(ApiResponse.success(pipelineService.getHistory(applicationId)));
+    }
+
+    @PostMapping("/applications/{applicationId}/offers")
+    @Operation(summary = "Gửi offer cho hồ sơ ở bước Phỏng vấn / Offer; ứng viên nhận thông báo và tự trả lời (N18)")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> sendOffer(
+            @PathVariable("applicationId") Long applicationId,
+            @RequestBody @Valid SendOfferRequest request) {
+        JobApplicationResponse response = offerService.send(applicationId, request);
+        withFit(response.getJdId(), List.of(response));
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PostMapping("/applications/{applicationId}/withdraw")
+    @Operation(summary = "Ứng viên rút đơn: chuyển sang Đã loại (lý do rút đơn), recruiter vẫn thấy lịch sử (N18)")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> withdrawApplication(
+            @PathVariable("applicationId") Long applicationId) {
+        return ResponseEntity.ok(ApiResponse.success(pipelineService.withdraw(applicationId)));
     }
 
     /** Gắn tóm tắt Fit Report (N8) vào từng hồ sơ ứng tuyển của cùng một JD. */

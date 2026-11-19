@@ -1,6 +1,8 @@
 package com.screenly.notification.listener;
 
 import com.screenly.jd.event.JobApplicationStatusChangedEvent;
+import com.screenly.jd.event.OfferRespondedEvent;
+import com.screenly.jd.event.OfferSentEvent;
 import com.screenly.notification.enums.NotificationType;
 import com.screenly.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +24,11 @@ public class NotificationEventListener {
 
     @EventListener
     public void onApplicationStatusChanged(JobApplicationStatusChangedEvent event) {
+        // N18: thẻ do recruiter thêm (CV không gắn tài khoản ứng viên) thì không có ai để báo.
+        // Phải bỏ qua chứ không gọi notify(null): listener chạy trong transaction đổi bước, lỗi sẽ rollback cả việc đổi bước.
+        if (event.candidateId() == null) {
+            return;
+        }
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("jdId", event.jdId());
         metadata.put("jdTitle", event.jdTitle());
@@ -29,5 +36,31 @@ public class NotificationEventListener {
         metadata.put("to", event.to().name());
         notificationService.notify(event.candidateId(), NotificationType.APPLICATION_STATUS_CHANGED,
                 event.applicationId(), metadata);
+    }
+
+    @EventListener
+    public void onOfferSent(OfferSentEvent event) {
+        if (event.candidateId() == null) {
+            return;
+        }
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("jdId", event.jdId());
+        metadata.put("jdTitle", event.jdTitle());
+        metadata.put("offerId", event.offerId());
+        notificationService.notify(event.candidateId(), NotificationType.OFFER_SENT, event.applicationId(), metadata);
+    }
+
+    @EventListener
+    public void onOfferResponded(OfferRespondedEvent event) {
+        if (event.recruiterId() == null) {
+            return;
+        }
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("jdId", event.jdId());
+        metadata.put("jdTitle", event.jdTitle());
+        metadata.put("offerId", event.offerId());
+        metadata.put("candidateName", event.candidateName());
+        metadata.put("accepted", event.accepted());
+        notificationService.notify(event.recruiterId(), NotificationType.OFFER_RESPONDED, event.applicationId(), metadata);
     }
 }
