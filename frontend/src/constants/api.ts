@@ -31,6 +31,11 @@ export const API_ENDPOINTS = {
     APPLICATIONS: (id: number | string) => `/jds/${id}/applications`,
     APPLICATION_DELETE: (applicationId: number | string) => `/jds/applications/${applicationId}`,
     APPLICATION_STATUS: (applicationId: number | string) => `/jds/applications/${applicationId}/status`,
+    PIPELINE: (id: number | string) => `/jds/${id}/pipeline`,
+    APPLICATION_NOTE: (applicationId: number | string) => `/jds/applications/${applicationId}/recruiter-note`,
+    APPLICATION_HISTORY: (applicationId: number | string) => `/jds/applications/${applicationId}/history`,
+    APPLICATION_WITHDRAW: (applicationId: number | string) => `/jds/applications/${applicationId}/withdraw`,
+    APPLICATION_OFFERS: (applicationId: number | string) => `/jds/applications/${applicationId}/offers`,
   },
   MATCHES: {
     BASE: '/matches',
@@ -43,6 +48,11 @@ export const API_ENDPOINTS = {
   },
   TASKS: {
     STATUS: (id: number | string) => `/tasks/${id}`,
+  },
+  OFFERS: {
+    WITHDRAW: (id: number | string) => `/offers/${id}/withdraw`,
+    RESPOND: (id: number | string) => `/offers/${id}/respond`,
+    MARK_RESPONSE: (id: number | string) => `/offers/${id}/mark-response`,
   },
   NOTIFICATIONS: {
     BASE: '/notifications',
@@ -60,5 +70,6 @@ export const API_ENDPOINTS = {
     EXPORT: (id: number | string) => `/screenings/${id}/export.csv`,
     BLIND_MODE: (id: number | string) => `/screenings/${id}/blind-mode`,
     COMPARE: (id: number | string) => `/screenings/${id}/compare`,
+    TO_PIPELINE: (id: number | string) => `/screenings/${id}/items/to-pipeline`,
   },
 } as const;

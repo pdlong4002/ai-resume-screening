@@ -7,12 +7,24 @@ import { useLanguageStore } from '../../store';
 import { avatarSrc, formatYearsExperience } from '../../utils';
 import { Avatar, Badge, Button, cn, EmptyState, Input, Modal, Skeleton, Tabs } from '../../ui';
 
+/** N18: cách thêm khác (ví dụ vào pipeline): trả số CV được nhận và số bị bỏ qua. */
+export type TalentImporter = (resumeIds: number[]) => Promise<{ added: number; skipped: number }>;
+
 interface ImportTalentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  screeningId: number;
+  /** Phiên lọc nhận CV (khi không truyền importer) */
+  screeningId?: number;
   existingResumeIds: number[];
   onSuccess: (batchTaskId?: number | null) => void;
+  /** N18: thay cho việc nhập vào phiên lọc */
+  importer?: TalentImporter;
+  title?: string;
+  subtitle?: string;
+  submitLabel?: string;
+  successMessage?: (count: number) => string;
+  noneMessage?: string;
+  skippedMessage?: (count: number) => string;
 }
 
 type ExpFilter = 'ALL' | 'FRESHER' | 'MID' | 'SENIOR';
@@ -21,7 +33,20 @@ type ExpFilter = 'ALL' | 'FRESHER' | 'MID' | 'SENIOR';
  * Thêm ứng viên từ Kho ứng viên vào phiên lọc hồ sơ (U6j). Ứng viên đã có trong phiên bị khóa.
  * Lỗi hiện trong hộp thoại; import xong thì đóng rồi mới toast. Trang gọi đặt `key` để mở lại là trạng thái mới.
  */
-export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({ isOpen, onClose, screeningId, existingResumeIds, onSuccess }) => {
+export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({
+  isOpen,
+  onClose,
+  screeningId,
+  existingResumeIds,
+  onSuccess,
+  importer,
+  title,
+  subtitle,
+  submitLabel,
+  successMessage,
+  noneMessage,
+  skippedMessage,
+}) => {
   const { t } = useLanguageStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [expFilter, setExpFilter] = useState<ExpFilter>('ALL');
@@ -92,6 +117,21 @@ export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({ isOpen, on
     setError(null);
     try {
       const ids = Array.from(selectedIds);
+      if (importer) {
+        // N18: thêm vào pipeline thay cho phiên lọc
+        const result = await importer(ids);
+        if (result.added === 0) {
+          setError(noneMessage ?? t.importTalent.noneAccepted);
+          setSubmitting(false);
+          return;
+        }
+        onClose();
+        onSuccess(null);
+        toast.success(successMessage ? successMessage(result.added) : t.importTalent.importSuccess.replace('{count}', String(result.added)));
+        if (result.skipped > 0 && skippedMessage) toast.warning(skippedMessage(result.skipped));
+        return;
+      }
+      if (screeningId == null) return;
       const res = await screeningService.importResumes(screeningId, ids);
       // F22: báo đúng số CV backend nhận; không nhận CV nào thì báo lỗi ngay trong hộp thoại
       if (res.acceptedFiles === 0) {
@@ -115,8 +155,8 @@ export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({ isOpen, on
       onClose={close}
       closeOnBackdrop={!submitting}
       size="xl"
-      title={t.importTalent.modalTitle}
-      description={t.importTalent.modalSubtitle}
+      title={title ?? t.importTalent.modalTitle}
+      description={subtitle ?? t.importTalent.modalSubtitle}
       footer={
         <>
           <span className="mr-auto text-sm text-muted" aria-live="polite">
@@ -131,7 +171,7 @@ export const ImportTalentModal: React.FC<ImportTalentModalProps> = ({ isOpen, on
             disabled={selectedIds.size === 0}
             leftIcon={<Sparkles className="size-4" aria-hidden="true" />}
           >
-            {`${t.importTalent.importBtn} (${selectedIds.size})`}
+            {`${submitLabel ?? t.importTalent.importBtn} (${selectedIds.size})`}
           </Button>
         </>
       }

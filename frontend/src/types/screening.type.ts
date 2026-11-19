@@ -1,3 +1,4 @@
+import type { JobApplicationStatus } from './jd.type';
 import type { ScoreBreakdown, PartialMatch, SkillEvidenceView } from './match.type';
 import type { ResumeStatus, ResumeStructuredData } from './resume.type';
 
@@ -47,6 +48,9 @@ export interface ScreeningItemResponse {
   rawText?: string;
   /** N11: true khi tên, email, tên file, tên trường, text CV đã bị che */
   blinded?: boolean;
+  /** N18: thẻ pipeline của CV này trong tin của phiên (null = chưa đưa vào) */
+  pipelineApplicationId?: number | null;
+  pipelineStatus?: JobApplicationStatus | null;
 
   // Match analysis info
   matchId?: number;

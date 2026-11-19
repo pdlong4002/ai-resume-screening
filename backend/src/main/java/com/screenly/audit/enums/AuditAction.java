@@ -18,6 +18,8 @@ public enum AuditAction {
     APPLICATION_STATUS_CHANGED,
     /** N18b: recruiter thêm thẻ vào pipeline (từ Kho ứng viên / phiên lọc) */
     PIPELINE_CARDS_ADDED,
+    /** N18c: đưa người từ phiên ẩn danh sang pipeline (danh tính hiện ra) */
+    SCREENING_IDENTITY_REVEALED,
     /** N18d: offer */
     OFFER_SENT,
     OFFER_WITHDRAWN,

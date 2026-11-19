@@ -4,6 +4,7 @@ import com.screenly.jd.entity.JobApplication;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.Query;
@@ -23,6 +24,8 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     boolean existsByJdIdAndResumeId(Long jdId, Long resumeId);
 
     Optional<JobApplication> findByJdIdAndResumeId(Long jdId, Long resumeId);
+
+    List<JobApplication> findByJdIdAndResumeIdIn(Long jdId, Collection<Long> resumeIds);
 
     /** CV đã được dùng để ứng tuyển vào ít nhất một JD do ownerId sở hữu hay chưa. */
     @Query("""

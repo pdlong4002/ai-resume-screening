@@ -1,6 +1,7 @@
 package com.screenly.screening.service;
 
 import com.screenly.common.dto.PageResponse;
+import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.screening.dto.request.CreateScreeningRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchUploadResponse;
@@ -73,6 +74,12 @@ public interface ScreeningService {
      * Chỉ đọc kết quả đã lưu; phiên ẩn danh thì che thông tin như bảng xếp hạng.
      */
     ScreeningCompareResponse compareItems(Long screeningId, List<Long> itemIds);
+
+    /**
+     * N18c: đưa người đã Shortlist sang pipeline của tin tuyển dụng của phiên (bước Vào vòng trong).
+     * Người chưa Shortlist trả NOT_SHORTLISTED. Phiên ẩn danh: danh tính hiện trong pipeline, ghi audit.
+     */
+    List<AddToPipelineResult> moveToPipeline(Long screeningId, List<Long> itemIds);
 
     /**
      * Xuất báo cáo kết quả sàng lọc ứng viên ra file CSV chuẩn OpenCSV hỗ trợ Unicode/UTF-8 tiếng Việt.

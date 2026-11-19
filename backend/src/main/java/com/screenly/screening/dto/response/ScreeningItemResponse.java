@@ -1,6 +1,7 @@
 package com.screenly.screening.dto.response;
 
 import com.screenly.ai.dto.ResumeStructuredData;
+import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.matching.dto.response.MatchBreakdownDto;
 import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.resume.enums.ResumeStatus;
@@ -30,6 +31,10 @@ public class ScreeningItemResponse {
     private String rawText;
     /** N11: true nếu thông tin nhận dạng ứng viên đã bị che (screening đang ở chế độ ẩn danh). */
     private boolean blinded;
+
+    /** N18: thẻ pipeline của CV này trong tin của phiên (null = chưa đưa vào pipeline). */
+    private Long pipelineApplicationId;
+    private JobApplicationStatus pipelineStatus;
 
     // Match analysis info (populated when match is ready)
     private Long matchId;

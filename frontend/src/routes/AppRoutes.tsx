@@ -25,6 +25,7 @@ const JobOpeningsPage = lazy(() => import('../pages/JobOpeningsPage').then((m) =
 const TalentPoolPage = lazy(() => import('../pages/TalentPoolPage').then((m) => ({ default: m.TalentPoolPage })));
 const ExploreJobsPage = lazy(() => import('../pages/ExploreJobsPage').then((m) => ({ default: m.ExploreJobsPage })));
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const PipelinePage = lazy(() => import('../pages/PipelinePage').then((m) => ({ default: m.PipelinePage })));
 
 export const AppRoutes: React.FC = () => {
 
@@ -61,6 +62,7 @@ export const AppRoutes: React.FC = () => {
               <Route path="/screenings/:id" element={<ScreeningDetailPage />} />
               <Route path="/talent-pool" element={<TalentPoolPage />} />
               <Route path="/jobs" element={<JobOpeningsPage />} />
+              <Route path="/pipeline" element={<PipelinePage />} />
             </Route>
           </Route>
         </Route>

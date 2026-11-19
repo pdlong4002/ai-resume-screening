@@ -387,10 +387,10 @@ Cách dùng:
 | [x] | G102 | **N18 mockup** bảng Tuyển dụng, ngăn kéo thẻ, thẻ offer phía ứng viên (artifact để duyệt) | 30 | |
 | [x] | G103 | **N18a** migration mở rộng `job_applications` + `application_stage_events`; `HIRED`, lý do loại, ghi stage event | 45 | G102 |
 | [x] | G104 | **N18b** API bảng theo tin + thêm từ Kho ứng viên + ghi chú nội bộ + lịch sử | 45 | G103 |
-| [ ] | G105 | **N18c** đưa người đã Shortlist từ phiên lọc sang pipeline (kể cả phiên ẩn danh, có xác nhận) | 30 | G104 |
+| [x] | G105 | **N18c** đưa người đã Shortlist từ phiên lọc sang pipeline (kể cả phiên ẩn danh, có xác nhận) | 30 | G104 |
 | [x] | G106 | **N18d** offer: bảng `offers`, gửi / rút / nhận / từ chối / hết hạn, thông báo 2 chiều | 45 | G103 |
-| [ ] | G107 | **N18e** FE trang Tuyển dụng + menu + bảng cột (mobile dạng Tabs) | 45 | G104 |
-| [ ] | G108 | **N18f** FE kéo-thả + "Chuyển sang…" + ngăn kéo chi tiết thẻ | 45 | G107, G106 |
+| [x] | G107 | **N18e** FE trang Tuyển dụng + menu + bảng cột (mobile dạng Tabs) | 45 | G104 |
+| [x] | G108 | **N18f** FE kéo-thả + "Chuyển sang…" + ngăn kéo chi tiết thẻ | 45 | G107, G106 |
 | [ ] | G109 | **N18g** FE nút "Đưa vào tuyển dụng" ở Lọc hồ sơ; danh sách ứng viên dùng "Mở pipeline" thay ô chọn trạng thái | 30 | G105, G107 |
 | [ ] | G110 | **N18h** FE ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter | 45 | G106 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |

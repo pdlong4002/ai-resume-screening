@@ -6,6 +6,8 @@ import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.common.dto.PageResponse;
 import com.screenly.screening.dto.request.CreateScreeningRequest;
 import com.screenly.screening.dto.request.ImportTalentRequest;
+import com.screenly.screening.dto.request.MoveToPipelineRequest;
+import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.screening.dto.request.UpdateBlindModeRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchUploadResponse;
@@ -123,6 +125,15 @@ public class ScreeningController {
             @RequestParam("itemIds") List<Long> itemIds) {
         log.info("REST request to compare screening items: screeningId={}, itemIds={}", id, itemIds);
         return ResponseEntity.ok(ApiResponse.success(screeningService.compareItems(id, itemIds)));
+    }
+
+    @PostMapping("/{id}/items/to-pipeline")
+    @Operation(summary = "Đưa ứng viên đã Shortlist sang pipeline của tin tuyển dụng của phiên (N18)")
+    public ResponseEntity<ApiResponse<List<AddToPipelineResult>>> moveToPipeline(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody MoveToPipelineRequest request) {
+        log.info("REST request to move screening items to pipeline: screeningId={}, count={}", id, request.getItemIds().size());
+        return ResponseEntity.ok(ApiResponse.success(screeningService.moveToPipeline(id, request.getItemIds())));
     }
 
     @PatchMapping("/{id}/items/{itemId}")

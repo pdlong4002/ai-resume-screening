@@ -1,0 +1,80 @@
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { pipelineService } from '../../services';
+import type { JobApplicationResponse, JobApplicationStatus, PipelineBoardResponse, RejectionReason } from '../../types';
+
+/** Các cột hiện trên bảng (REJECTED nằm riêng, thu gọn). */
+export const BOARD_STAGES: JobApplicationStatus[] = ['APPLIED', 'REVIEWING', 'SHORTLISTED', 'INTERVIEW', 'OFFER', 'HIRED'];
+
+/** Mọi bước recruiter chọn được trong "Chuyển sang…" (kể cả REJECTED). */
+export const MOVE_TARGETS: JobApplicationStatus[] = [...BOARD_STAGES, 'REJECTED'];
+
+export const REJECTION_REASONS: RejectionReason[] = ['NOT_FIT', 'CANDIDATE_DECLINED', 'WITHDRAWN', 'OTHER'];
+
+export const STALE_DAYS = 7;
+
+export const pipelineKey = (jdId: number) => ['pipeline', jdId] as const;
+export const historyKey = (applicationId: number) => ['pipeline', 'history', applicationId] as const;
+
+/** Số ngày (làm tròn xuống) kể từ lúc vào bước hiện tại. */
+export function daysInStage(card: JobApplicationResponse, now = Date.now()): number {
+  const since = card.stageChangedAt ?? card.createdAt;
+  return Math.max(0, Math.floor((now - new Date(since).getTime()) / 86_400_000));
+}
+
+/**
+ * Thẻ có được chuyển sang bước này không. Thẻ có tài khoản ứng viên chỉ thành Đã tuyển khi họ nhận offer;
+ * kéo vào đúng cột đang đứng cũng không tính.
+ */
+export function canMoveTo(card: JobApplicationResponse, target: JobApplicationStatus): boolean {
+  if (card.status === target) return false;
+  if (target === 'HIRED' && card.candidateId != null) return false;
+  return true;
+}
+
+export function allCards(board: PipelineBoardResponse | undefined): JobApplicationResponse[] {
+  return board ? board.columns.flatMap((c) => c.cards) : [];
+}
+
+/** Bảng mới sau khi chuyển một thẻ (cập nhật lạc quan trước khi server trả lời). */
+function moveInBoard(board: PipelineBoardResponse, applicationId: number, target: JobApplicationStatus): PipelineBoardResponse {
+  const card = allCards(board).find((c) => c.id === applicationId);
+  if (!card) return board;
+  const moved: JobApplicationResponse = { ...card, status: target, stageChangedAt: new Date().toISOString() };
+  return {
+    ...board,
+    columns: board.columns.map((col) => {
+      const cards = col.cards.filter((c) => c.id !== applicationId);
+      if (col.status === target) cards.push(moved);
+      return { ...col, cards, count: cards.length };
+    }),
+  };
+}
+
+/**
+ * Chuyển bước một thẻ: cập nhật lạc quan, lỗi thì trả bảng về như cũ rồi ném lỗi để nơi gọi tự báo
+ * (bảng: toast; ngăn kéo đang mở: báo tại chỗ). Xong thì làm mới bảng, lịch sử và danh sách ứng viên của tin.
+ */
+export function usePipelineMove(jdId: number) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    async (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason) => {
+      const key = pipelineKey(jdId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<PipelineBoardResponse>(key);
+      if (previous) queryClient.setQueryData(key, moveInBoard(previous, applicationId, target));
+      try {
+        await pipelineService.moveStage(applicationId, target, reason);
+      } catch (err) {
+        if (previous) queryClient.setQueryData(key, previous);
+        throw err;
+      } finally {
+        queryClient.invalidateQueries({ queryKey: key });
+        queryClient.invalidateQueries({ queryKey: historyKey(applicationId) });
+        queryClient.invalidateQueries({ queryKey: ['applications', 'jd', jdId] });
+      }
+    },
+    [jdId, queryClient],
+  );
+}
+

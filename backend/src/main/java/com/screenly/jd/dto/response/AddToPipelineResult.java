@@ -15,7 +15,7 @@ import lombok.Setter;
 @Builder
 public class AddToPipelineResult {
 
-    public enum Outcome { ADDED, ALREADY_IN_PIPELINE, NOT_FOUND, FORBIDDEN }
+    public enum Outcome { ADDED, ALREADY_IN_PIPELINE, NOT_FOUND, FORBIDDEN, NOT_SHORTLISTED }
 
     private Long resumeId;
     private Outcome outcome;

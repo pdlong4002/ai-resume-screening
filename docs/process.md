@@ -56,10 +56,10 @@ Chọn ngày 2026-11-19, đợt 4: N18 pipeline tuyển dụng (thiết kế `do
 - [x] **G102** N18 mockup (<https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>, bạn duyệt 2026-11-19)
 - [x] **G103** N18a migration + stage events
 - [x] **G104** N18b API bảng theo tin
-- [ ] **G105** N18c đưa từ phiên lọc sang pipeline
+- [x] **G105** N18c đưa từ phiên lọc sang pipeline
 - [x] **G106** N18d offer hai chiều
-- [ ] **G107** N18e FE trang Tuyển dụng
-- [ ] **G108** N18f FE kéo-thả + ngăn kéo thẻ
+- [x] **G107** N18e FE trang Tuyển dụng
+- [x] **G108** N18f FE kéo-thả + ngăn kéo thẻ
 - [ ] **G109** N18g FE nối Lọc hồ sơ + Tin tuyển dụng
 - [ ] **G110** N18h FE phía ứng viên + chuông recruiter
 
@@ -108,12 +108,13 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng, lượt 1 xong (backend).**
+- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng, lượt 1 + 2 xong.**
   - Thiết kế: `docs/pipeline.md` (Q1–Q7 theo khuyến nghị + 2 luật chốt khi code ở mục 4). Mockup đã duyệt: <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
-  - Xong: G102 (mockup), G103 (V13: thẻ pipeline, HIRED, nguồn, lý do loại, lịch sử bước), G104 (API bảng, thêm từ Kho, ghi chú, lịch sử, rút đơn), G106 (V14 offers, gửi / rút / nhận / từ chối / hết hạn, thông báo 2 chiều). Commit local, **chưa push** (push gộp sau khi xong N18).
-  - **Việc tiếp theo: lượt 2 = G105 → G107 → G108** (~120p: đưa từ phiên lọc sang pipeline; FE trang Tuyển dụng, kéo-thả, ngăn kéo thẻ). Rồi lượt 3 = G109 → G110 (~75p).
-  - FE đã đồng bộ type (HIRED, offer, loại thông báo mới) nhưng chưa có màn hình mới. Trong lúc chờ: ô chọn trạng thái cũ ở danh sách ứng viên không có HIRED; nút "Rút đơn" của ứng viên vẫn gọi API xóa (G110 đổi sang API rút đơn).
+  - Xong: G102 (mockup), G103, G104, G106 (backend, lượt 1), G105 (đưa người Shortlist từ phiên lọc sang pipeline, backend), G107 (trang **Tuyển dụng** `/pipeline` + menu), G108 (kéo-thả, "Chuyển sang…", ngăn kéo thẻ: bước + lý do loại, xem CV, Fit, offer, ghi chú, lịch sử). Commit local, **chưa push** (push gộp sau khi xong N18).
+  - **Việc tiếp theo: lượt 3 = G109 → G110** (~75p): nút "Đưa vào tuyển dụng" ở Lọc hồ sơ (API G105 đã có) + "Mở pipeline" ở Tin tuyển dụng thay ô chọn trạng thái; phía ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter.
+  - Trong lúc chờ lượt 3: nút "Rút đơn" của ứng viên vẫn gọi API xóa; ứng viên chưa có nút Nhận/Từ chối offer trên giao diện (API đã có).
   - Migration mới V13, V14: lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng (DB local đã kiểm tra: không có hồ sơ trùng).
+  - **Chưa xem bằng mắt** bảng Tuyển dụng: kéo-thả (đặc biệt Firefox), dạng tab trên mobile, ngăn kéo thẻ (đã thêm vào checklist).
 - **Bàn giao 2026-11-19 (đợt 3):** làm thẳng trên `main` (không tách nhánh, ít commit). Đã push lên GitHub toàn bộ, gồm G38–G39, G81–G82 và G83–G85 (bạn để Claude quyết việc push sau N5).
   - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD, Tổng quan, Quản trị: Reindex + Nhật ký), G41–G43 (Từ điển skill), G38–G39 (Testcontainers), G81–G82 (so sánh ứng viên), G83–G85 (pipeline ứng tuyển INTERVIEW/OFFER V11 + thông báo in-app V12). Lint frontend 0 cảnh báo; backend 304 test qua (5 integration test chạy trên Docker, V1–V12 trên MySQL 8.4).
   - **Migration mới V11, V12:** lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng.
@@ -145,6 +146,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
     - [ ] Tổng quan, Quản trị (Reindex / Nhật ký / Từ điển skill), Đơn ứng tuyển, Trợ giúp
     - [ ] (N4) Chi tiết phiên lọc: tick 2–3 ứng viên → thanh "So sánh" ở đáy → hộp thoại so sánh (điểm, thành phần, năm KN, học vấn, bảng skill JD); bật ẩn danh rồi mở lại thì không thấy tên
     - [ ] (N5) Recruiter mở danh sách ứng viên của tin tuyển dụng, đổi trạng thái (Phỏng vấn, Nhận offer…); ứng viên thấy chấm đỏ trên chuông (tối đa ~1 phút), bấm vào mở Đơn ứng tuyển và thấy thanh tiến trình đúng bước
+    - [ ] (N18) Trang Tuyển dụng: chọn tin, kéo thẻ giữa các cột (Chrome + Firefox), "Chuyển sang…", thẻ có tài khoản không kéo được vào Đã tuyển; ngăn kéo: loại kèm lý do, gửi offer (ngày bắt đầu, hạn trả lời, lương), rút offer, ghi chú, lịch sử; "Thêm ứng viên" từ Kho; mobile: các bước thành tab
 
 ## Đã xong
 
@@ -189,6 +191,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G38, G39** (F11 Testcontainers: migration MySQL 8.4 + luồng upload → READY), **G81, G82** (N4 so sánh ứng viên), 2026-11-19
 - [x] **G83, G84, G85** (N5 pipeline ứng tuyển INTERVIEW/OFFER + thông báo in-app), 2026-11-19
 - [x] **G102** (N18 mockup), **G103, G104, G106** (N18 lượt 1: backend pipeline + offer), 2026-11-19
+- [x] **G105, G107, G108** (N18 lượt 2: phiên lọc → pipeline, trang Tuyển dụng, kéo-thả, ngăn kéo thẻ), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -206,6 +209,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19 (tối): N18 lượt 2 = G105, G107, G108 (phiên lọc → pipeline, trang Tuyển dụng, kéo-thả, ngăn kéo thẻ)
+- Thời gian: ước lượng ~120 phút / thực tế ~50 phút
+- Đã làm:
+  - G105 (N18c, backend): `POST /api/screenings/{id}/items/to-pipeline` (`ScreeningService.moveToPipeline`): chỉ item đã Shortlist của đúng phiên, dùng `ApplicationPipelineService.addResumes` (nguồn SCREENING, bước SHORTLISTED, cùng luật quyền), người chưa Shortlist trả NOT_SHORTLISTED, phiên ẩn danh ghi audit `SCREENING_IDENTITY_REVEALED`. Kết quả phiên lọc (cả 2 đường sắp xếp) và cập nhật quyết định kèm `pipelineStatus` / `pipelineApplicationId`. Test `ScreeningToPipelineTest`. Nút trên giao diện để lượt 3 (G109).
+  - G107 (N18e): trang `pages/PipelinePage` (`/pipeline`, RECRUITER/ADMIN, lazy) + mục menu "Tuyển dụng" (icon SquareKanban). Tin đang xem nằm trên URL `?jd=` (suy ra, không setState trong effect); tìm theo tên/email/kỹ năng, lọc nguồn; nút "Thêm ứng viên" dùng lại `ImportTalentModal` (thêm prop `importer`, đường cũ của phiên lọc giữ nguyên). Nhãn bước riêng cho recruiter (khác nhãn phía ứng viên).
+  - G108 (N18f): `components/Pipeline/` (`pipelineUtils`, `PipelineBoard`, `PipelineCard`, `MoveToSelect`, `PipelineCardDrawer`, `OfferSection`). Kéo-thả HTML5 (có `setData` cho Firefox; cột không nhận thì không sáng, không thả được: cột hiện tại và Đã tuyển với thẻ có tài khoản); "Chuyển sang…" cho bàn phím/mobile; thông báo `aria-live` khi chuyển; cập nhật lạc quan, lỗi thì trả lại và toast (bảng). Cột Đã loại thu gọn, không thả vào (loại qua menu/ngăn kéo để chọn lý do). Mobile: mỗi bước một tab. Ngăn kéo đọc thẻ từ dữ liệu bảng (không giữ bản sao), key theo id; mọi lỗi hiện tại chỗ; đổi bước, loại kèm lý do, xem CV, Fit Report, offer (gửi: ngày bắt đầu `YYYY-MM-DD`, hạn trả lời = cuối ngày đã chọn dạng ISO; rút; ghi nhận thay cho CV không có tài khoản; offer quá hạn thì gửi lại được), ghi chú nội bộ, lịch sử.
+- File chính: `ScreeningServiceImpl`, `ScreeningController`, `MoveToPipelineRequest`, `ScreeningItemResponse`, `JobApplicationRepository`; FE `pages/PipelinePage.tsx`, `components/Pipeline/*`, `ImportTalentModal.tsx`, `pipeline.service.ts`, `jd.type.ts`, `screening.type.ts`, `constants/api.ts`, `navigation.ts`, `AppRoutes.tsx`, locales; SPEC §8.
+- Kiểm tra: `./mvnw test` 329 test qua, 2 lớp integration test Skipped 0; `npm run build` OK (`tsc -b --force` sạch), `npm run lint` 0 cảnh báo.
+- Còn lại / lưu ý:
+  - Chưa ai xem bằng mắt: kéo-thả (Chrome, Firefox), tab trên mobile, ngăn kéo, form offer (đã thêm vào checklist).
+  - Lỗi từ backend hiện bằng câu chung theo ngôn ngữ (không hiện message tiếng Việt của server).
 
 ### 2026-11-19 (tối): N18 lượt 1 = G103, G104, G106 (backend pipeline tuyển dụng + offer)
 - Thời gian: ước lượng ~135 phút / thực tế ~45 phút

@@ -18,7 +18,13 @@ import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
 import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.dto.response.JdResponse;
+import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.jd.entity.JdSkill;
+import com.screenly.jd.entity.JobApplication;
+import com.screenly.jd.enums.ApplicationSource;
+import com.screenly.jd.enums.JobApplicationStatus;
+import com.screenly.jd.repository.JobApplicationRepository;
+import com.screenly.jd.service.ApplicationPipelineService;
 import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.enums.SkillRequirementType;
 import com.screenly.jd.repository.JdSkillRepository;
@@ -99,6 +105,8 @@ public class ScreeningServiceImpl implements ScreeningService {
     private final UserRepository userRepository;
     private final JdSkillRepository jdSkillRepository;
     private final SkillRepository skillRepository;
+    private final ApplicationPipelineService pipelineService;
+    private final JobApplicationRepository jobApplicationRepository;
 
     /** N4a: số ứng viên so sánh cùng lúc. */
     static final int MIN_COMPARE_ITEMS = 2;
@@ -464,6 +472,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                 .map(item -> toItemResponse(item, resumeMap.get(item.getResumeId()), matchMap.get(item.getResumeId()),
                         screening.isBlindMode()))
                 .toList();
+        attachPipelineStatus(screening.getJdId(), pageItems);
 
         return PageResponse.<ScreeningItemResponse>builder()
                 .page(safePage)
@@ -543,6 +552,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         List<ScreeningItemResponse> pagedList = (fromIndex < totalElements && fromIndex >= 0)
                 ? filtered.subList(fromIndex, toIndex)
                 : Collections.emptyList();
+        attachPipelineStatus(screening.getJdId(), pagedList);
 
         return PageResponse.<ScreeningItemResponse>builder()
                 .page(safePage)
@@ -585,7 +595,62 @@ public class ScreeningServiceImpl implements ScreeningService {
                 List.of(item.getResumeId()), screening.getJdId()
         ).stream().reduce(ScreeningServiceImpl::newerMatch).orElse(null);
 
-        return toItemResponse(item, resume, match, screening.isBlindMode());
+        ScreeningItemResponse response = toItemResponse(item, resume, match, screening.isBlindMode());
+        attachPipelineStatus(screening.getJdId(), List.of(response));
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public List<AddToPipelineResult> moveToPipeline(Long screeningId, List<Long> itemIds) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+        List<Long> ids = itemIds == null ? List.of() : itemIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Select at least one candidate");
+        }
+
+        // Chỉ người đã Shortlist; item phải thuộc đúng phiên này
+        List<AddToPipelineResult> results = new ArrayList<>();
+        List<Long> shortlistedResumeIds = new ArrayList<>();
+        for (Long itemId : ids) {
+            ScreeningItem item = screeningItemRepository.findByIdAndScreeningId(itemId, screening.getId())
+                    .orElseThrow(() -> new AppException(ErrorCode.SCREENING_ITEM_NOT_FOUND, "Screening item not found"));
+            if (item.getDecision() == ScreeningDecision.SHORTLISTED) {
+                shortlistedResumeIds.add(item.getResumeId());
+            } else {
+                results.add(AddToPipelineResult.builder()
+                        .resumeId(item.getResumeId())
+                        .outcome(AddToPipelineResult.Outcome.NOT_SHORTLISTED)
+                        .build());
+            }
+        }
+        if (!shortlistedResumeIds.isEmpty()) {
+            results.addAll(0, pipelineService.addResumes(screening.getJdId(), shortlistedResumeIds,
+                    ApplicationSource.SCREENING, JobApplicationStatus.SHORTLISTED));
+            if (screening.isBlindMode()) {
+                // N18 (Q5): người dùng đã xác nhận ở giao diện; ghi lại việc danh tính được lộ trong pipeline
+                auditLogService.record(AuditAction.SCREENING_IDENTITY_REVEALED, "SCREENING", screening.getId(),
+                        Map.of("jdId", screening.getJdId(), "count", shortlistedResumeIds.size()));
+            }
+        }
+        return results;
+    }
+
+    /** N18: bước pipeline hiện tại của từng CV trong tin của phiên (null = chưa có trong pipeline). */
+    private void attachPipelineStatus(Long jdId, List<ScreeningItemResponse> responses) {
+        List<Long> resumeIds = responses.stream().map(ScreeningItemResponse::getResumeId).filter(Objects::nonNull).toList();
+        if (jdId == null || resumeIds.isEmpty()) {
+            return;
+        }
+        Map<Long, JobApplication> cards = jobApplicationRepository.findByJdIdAndResumeIdIn(jdId, resumeIds).stream()
+                .collect(Collectors.toMap(JobApplication::getResumeId, Function.identity(), (a, b) -> a));
+        responses.forEach(r -> {
+            JobApplication card = cards.get(r.getResumeId());
+            if (card != null) {
+                r.setPipelineApplicationId(card.getId());
+                r.setPipelineStatus(card.getStatus());
+            }
+        });
     }
 
     @Override

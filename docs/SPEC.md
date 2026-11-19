@@ -384,8 +384,9 @@ GET    /screenings?page=&size=
 GET    /screenings/{id}
 POST   /screenings/{id}/resumes             multipart nhiều file   [rate limit]
 POST   /screenings/{id}/import-resumes      {resumeIds}
-GET    /screenings/{id}/results?page=&size=&sort=&direction=&decision=&minScore=&maxScore=
+GET    /screenings/{id}/results?page=&size=&sort=&direction=&decision=&minScore=&maxScore= → mỗi dòng kèm pipelineStatus / pipelineApplicationId (N18)
 PATCH  /screenings/{id}/items/{itemId}      {decision, note}
+POST   /screenings/{id}/items/to-pipeline   {itemIds} đưa người đã Shortlist sang pipeline của tin (bước SHORTLISTED, nguồn SCREENING); người chưa Shortlist → NOT_SHORTLISTED; phiên ẩn danh ghi audit SCREENING_IDENTITY_REVEALED (N18)
 GET    /screenings/{id}/compare?itemIds=1,2,3  so sánh 2–3 ứng viên (N4): điểm đã lưu + bảng skill JD theo từng người; phiên ẩn danh vẫn che
 GET    /screenings/{id}/export.csv
 PATCH  /screenings/{id}/blind-mode          {enabled} → bật/tắt ẩn danh (N11): kết quả + CSV che tên, email, file, trường, text CV; ghi audit

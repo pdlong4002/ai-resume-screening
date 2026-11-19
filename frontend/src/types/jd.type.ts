@@ -132,3 +132,45 @@ export interface JdCreateRequest {
 export interface JdSubmitResponse {
   taskId: number;
 }
+
+/** N18: một cột của bảng pipeline */
+export interface PipelineColumn {
+  status: JobApplicationStatus;
+  count: number;
+  /** Chờ lâu nhất ở bước này trước */
+  cards: JobApplicationResponse[];
+}
+
+/** N18: GET /jds/{id}/pipeline */
+export interface PipelineBoardResponse {
+  jdId: number;
+  jdTitle: string;
+  total: number;
+  columns: PipelineColumn[];
+}
+
+/** N18: kết quả thêm từng CV vào pipeline */
+export interface AddToPipelineResult {
+  resumeId: number;
+  outcome: 'ADDED' | 'ALREADY_IN_PIPELINE' | 'NOT_FOUND' | 'FORBIDDEN' | 'NOT_SHORTLISTED';
+  applicationId?: number | null;
+  status?: JobApplicationStatus | null;
+}
+
+/** N18: một mục lịch sử bước (ứng viên xem thì không có actorName, rejectionReason) */
+export interface StageEventResponse {
+  /** null = thẻ vừa được tạo */
+  fromStatus?: JobApplicationStatus | null;
+  toStatus: JobApplicationStatus;
+  rejectionReason?: RejectionReason | null;
+  actorName?: string | null;
+  createdAt: string;
+}
+
+/** N18: gửi offer. startDate dạng YYYY-MM-DD; expiresAt là ISO instant. */
+export interface SendOfferRequest {
+  startDate?: string;
+  salaryText?: string;
+  note?: string;
+  expiresAt?: string;
+}
