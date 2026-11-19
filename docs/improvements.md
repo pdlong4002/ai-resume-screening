@@ -83,6 +83,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F23 🟡 ⏱~40p Pipeline: luật quanh bước Đã tuyển** (bạn chọn phương án B ngày 2026-11-19, sau khi thử N18)
   - Vấn đề: ô "Bước hiện tại" ghi "Đã tuyển (Chỉ thành Đã tuyển khi ứng viên nhận offer)" cả khi thẻ đang ở Đã tuyển; Đã tuyển chuyển tự do sang mọi bước (kể cả lùi về Mới ứng tuyển); loại sau khi tuyển thì ứng viên vẫn thấy "Bạn đã nhận offer này"; loại nhầm thì không đưa lại Đã tuyển được.
   - Cách sửa: câu nhắc khóa chỉ hiện khi Đã tuyển là bước muốn chuyển tới; Đã tuyển chỉ được chuyển sang Đã loại, qua bước chọn lý do (lý do mới `CANCELLED_AFTER_HIRE`, "Hủy sau khi tuyển"); Đã loại → Đã tuyển được nếu offer gần nhất đã được nhận; phía ứng viên ẩn "Bạn đã nhận offer này" khi đơn đã bị loại.
+- [x] **F24 🟡 ⏱~40p Bảng Tuyển dụng: Đã tuyển chiếm chỗ, kéo vào Offer không gửi offer** (bạn báo 2026-11-19 sau khi thử, kèm ảnh)  - Vấn đề: cột Đã tuyển chiếm chỗ như một bước đang chạy; kéo ứng viên có tài khoản sang cột Offer chỉ đổi cột, không gửi offer, thẻ không cho biết; kéo vào Đã tuyển bị bật về mà không giải thích; cột hẹp làm tên và nguồn bị cắt.  - Cách sửa: bảng còn 5 cột đang chạy, Đã tuyển thành mục thu gọn (danh sách gọn, vẫn thả vào được) cạnh Đã loại; chuyển ứng viên có tài khoản sang Offer thì mở form gửi offer (gửi xong mới sang cột); thẻ ở Offer chưa có offer hiện "Chưa gửi offer"; kéo thẻ bị khóa qua Đã tuyển thì hiện lý do. Backend: cho gửi offer từ mọi bước còn chạy (trước chỉ Phỏng vấn / Offer).
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -397,6 +398,7 @@ Cách dùng:
 | [x] | G109 | **N18g** FE nút "Đưa vào tuyển dụng" ở Lọc hồ sơ; danh sách ứng viên dùng "Mở pipeline" thay ô chọn trạng thái | 30 | G105, G107 |
 | [x] | G110 | **N18h** FE ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter | 45 | G106 |
 | [x] | G111 | **F23** luật quanh bước Đã tuyển (chỉ sang Đã loại kèm lý do, loại nhầm đưa lại được, sửa nhãn ô bước) | 40 | G110 |
+| [x] | G112 | **F24** bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer, nhãn "Chưa gửi offer" | 40 | G111 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

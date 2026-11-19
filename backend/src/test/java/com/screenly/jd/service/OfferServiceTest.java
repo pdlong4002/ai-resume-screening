@@ -104,12 +104,13 @@ class OfferServiceTest {
     }
 
     @Test
-    void cannotSendFromEarlyStage_OrTwiceWhilePending_OrWithPastDeadline() {
+    void cannotSendForEndedApplication_OrTwiceWhilePending_OrWithPastDeadline() {
         login(recruiter);
-        pipelineService.moveStage(card.getId(), JobApplicationStatus.REVIEWING, null);
+        pipelineService.moveStage(card.getId(), JobApplicationStatus.REJECTED, null);
         assertInvalid(() -> offerService.send(card.getId(), request(null)));
 
-        pipelineService.moveStage(card.getId(), JobApplicationStatus.INTERVIEW, null);
+        // F24: gửi được từ bước sớm (không bắt buộc qua Phỏng vấn)
+        pipelineService.moveStage(card.getId(), JobApplicationStatus.REVIEWING, null);
         assertInvalid(() -> offerService.send(card.getId(), request(Instant.now().minus(1, ChronoUnit.HOURS))));
         offerService.send(card.getId(), request(null));
         assertInvalid(() -> offerService.send(card.getId(), request(null)));

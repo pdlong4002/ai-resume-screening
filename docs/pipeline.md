@@ -74,7 +74,7 @@ Tuyển dụng ▸ [Backend Engineer ▾]   Tìm ứng viên…            [+ Th
   - Lịch sử các bước: ai chuyển, lúc nào.
   - Ghi chú nội bộ của recruiter.
   - Khu offer: gửi, xem trạng thái, rút lại.
-- Cột **Đã loại** thu gọn mặc định, lọc được theo lý do.
+- **F24:** bảng có 5 cột đang chạy (Mới ứng tuyển → Offer). **Đã tuyển** và **Đã loại** là 2 mục thu gọn bên dưới: Đã tuyển liệt kê gọn (tên, nguồn, ngày bắt đầu, nút Chi tiết) và vẫn thả thẻ vào được; thẻ bị khóa kéo qua thì hiện lý do. Đã loại lọc được theo lý do, không thả vào. Thẻ ở cột Offer chưa có offer thì hiện "Chưa gửi offer" kèm nút Gửi offer.
 - Ngăn kéo "Danh sách ứng viên" hiện có ở trang Tin tuyển dụng thay bằng nút **"Mở pipeline"**; ô chọn trạng thái của G85 bỏ đi vì bảng đã thay thế.
 
 ### 5.2 Recruiter: liên kết từ Lọc hồ sơ
@@ -117,7 +117,7 @@ Kiểm tra trước khi viết migration: dữ liệu cũ có trùng (`jd_id`, `
 
 ### 6.2 Luật offer
 
-- Gửi offer: hồ sơ phải ở `INTERVIEW` hoặc `OFFER`, và không có offer `SENT` khác. Gửi thì hồ sơ tự sang `OFFER`.
+- Gửi offer: hồ sơ còn ở một bước đang chạy (F24: không bắt buộc qua `INTERVIEW`; trước đó chỉ `INTERVIEW` / `OFFER`), và không có offer `SENT` khác. Gửi thì hồ sơ tự sang `OFFER`. Trên bảng, chuyển ứng viên có tài khoản sang cột Offer là mở form gửi offer (không đổi cột suông).
 - Ứng viên **nhận** thì offer → `ACCEPTED`, hồ sơ → `HIRED`. **Từ chối** thì offer → `DECLINED`, hồ sơ → `REJECTED` (lý do `CANDIDATE_DECLINED`).
 - Quá `expires_at` mà chưa trả lời: offer → `EXPIRED` khi có người đọc tới. Không chạy job định kỳ (không thêm scheduler); hồ sơ vẫn ở `OFFER` để recruiter quyết.
 - CV không có tài khoản ứng viên: recruiter bấm "Đánh dấu đã nhận / đã từ chối" thay cho ứng viên.

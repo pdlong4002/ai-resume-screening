@@ -53,8 +53,9 @@ public class OfferServiceImpl implements OfferService {
         JobDescription jd = findJd(app.getJdId());
         User actor = requireJdOwner(jd);
 
-        if (app.getStatus() != JobApplicationStatus.INTERVIEW && app.getStatus() != JobApplicationStatus.OFFER) {
-            throw new AppException(ErrorCode.INVALID_INPUT, "Chỉ gửi offer cho hồ sơ ở bước Phỏng vấn hoặc Offer.");
+        // F24: gửi được từ mọi bước còn chạy (kéo sang cột Offer = gửi offer); hồ sơ đã kết thúc thì không
+        if (app.getStatus() == JobApplicationStatus.HIRED || app.getStatus() == JobApplicationStatus.REJECTED) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Không gửi offer cho hồ sơ đã tuyển hoặc đã loại.");
         }
         Instant now = Instant.now();
         if (request.getExpiresAt() != null && !request.getExpiresAt().isAfter(now)) {

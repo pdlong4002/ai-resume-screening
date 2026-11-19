@@ -7,7 +7,7 @@ import com.screenly.jd.dto.response.JobApplicationResponse;
 public interface OfferService {
 
     /**
-     * Chủ tin / ADMIN gửi offer. Thẻ phải ở Phỏng vấn hoặc Offer và không có offer khác đang chờ (offer đã quá hạn
+     * Chủ tin / ADMIN gửi offer. Thẻ phải còn ở một bước đang chạy (không Đã tuyển / Đã loại, F24) và không có offer khác đang chờ (offer đã quá hạn
      * thì được thay). Thẻ sang Offer; ứng viên có tài khoản nhận một thông báo OFFER_SENT.
      */
     JobApplicationResponse send(Long applicationId, SendOfferRequest request);

@@ -66,6 +66,7 @@ Chọn ngày 2026-11-19, đợt 4: N18 pipeline tuyển dụng (thiết kế `do
 Chọn ngày 2026-11-19 (bạn chọn phương án B sau khi thử N18):
 
 - [x] **G111** F23 luật quanh bước Đã tuyển
+- [x] **G112** F24 bảng Tuyển dụng: mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -112,7 +113,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110), đã push.**
+- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110) + sửa sau khi thử: F23 (G111), F24 (G112); tất cả đã push.**
   - Thiết kế: `docs/pipeline.md` (Q1–Q7 theo khuyến nghị + 2 luật chốt khi code ở mục 4). Mockup đã duyệt: <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
   - Recruiter: trang **Tuyển dụng** `/pipeline` (bảng cột, kéo-thả, "Chuyển sang…", ngăn kéo thẻ có offer / ghi chú / lịch sử), nút "Đưa vào tuyển dụng" ở Lọc hồ sơ, "Mở bảng Tuyển dụng" ở danh sách ứng viên của tin, chuông thông báo khi ứng viên trả lời offer. Ứng viên: thẻ offer Nhận/Từ chối, lịch sử đơn, rút đơn = Đã loại (cả trang Đơn ứng tuyển và Việc làm).
   - Migration mới V11–V14: lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng (DB local đã kiểm tra: không có hồ sơ trùng).
@@ -198,6 +199,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G105, G107, G108** (N18 lượt 2: phiên lọc → pipeline, trang Tuyển dụng, kéo-thả, ngăn kéo thẻ), 2026-11-19
 - [x] **G109, G110** (N18 lượt 3: nối Lọc hồ sơ + Tin tuyển dụng vào pipeline, offer phía ứng viên, chuông recruiter) → **N18 xong**, 2026-11-19
 - [x] **G111** (F23 luật quanh bước Đã tuyển), 2026-11-19
+- [x] **G112** (F24 bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -215,6 +217,16 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19 (tối): G112 = F24 bảng Tuyển dụng: mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer (bạn báo kèm ảnh)
+- Thời gian: ước lượng ~40 phút / thực tế ~30 phút
+- Đã làm:
+  - Bảng còn 5 cột đang chạy; **Đã tuyển** thành mục thu gọn (mỗi người một dòng: ảnh, tên, nguồn, ngày bắt đầu, nút Chi tiết), vẫn thả thẻ vào được; kéo thẻ có tài khoản qua thì hiện "Ứng viên có tài khoản phải tự nhận offer" thay vì bật về im lặng. Cột rộng hơn (5 cột) nên tên và nguồn bớt bị cắt.
+  - Chuyển ứng viên có tài khoản sang Offer (kéo, "Chuyển sang…" hoặc ô bước trong ngăn kéo) thì mở ngăn kéo, cuộn tới form gửi offer và đặt con trỏ vào ô đầu; gửi xong thẻ mới sang cột Offer. Thẻ đã ở cột Offer mà chưa có offer (như thẻ trong ảnh) hiện "Chưa gửi offer · Gửi offer".
+  - Backend: gửi offer được từ mọi bước còn chạy (trước chỉ Phỏng vấn / Offer); hồ sơ đã tuyển / đã loại thì không. Test `OfferServiceTest` sửa theo.
+  - Ngăn kéo nhận `intent` ("reject" / "offer") thay cho `startRejecting`; key theo id + intent.
+- File chính: `OfferServiceImpl`, `OfferService`, `OfferServiceTest`; FE `PipelineBoard.tsx`, `PipelineCard.tsx`, `PipelineCardDrawer.tsx`, `OfferSection.tsx`, `pipelineUtils.ts`, `PipelinePage.tsx`, locales; `pipeline.md` mục 5.1 và 6.2, SPEC §8.
+- Kiểm tra: `./mvnw test` 331 test qua, 2 lớp integration test Skipped 0; `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
 
 ### 2026-11-19 (tối): G111 = F23 luật quanh bước Đã tuyển (bạn báo sau khi thử N18, chọn phương án B)
 - Thời gian: ước lượng ~40 phút / thực tế ~25 phút

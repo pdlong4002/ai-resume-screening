@@ -3,11 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { pipelineService } from '../../services';
 import type { JobApplicationResponse, JobApplicationStatus, PipelineBoardResponse, RejectionReason } from '../../types';
 
-/** Các cột hiện trên bảng (REJECTED nằm riêng, thu gọn). */
-export const BOARD_STAGES: JobApplicationStatus[] = ['APPLIED', 'REVIEWING', 'SHORTLISTED', 'INTERVIEW', 'OFFER', 'HIRED'];
+/** F24: các cột đang chạy trên bảng; Đã tuyển và Đã loại là mục thu gọn bên dưới. */
+export const BOARD_STAGES: JobApplicationStatus[] = ['APPLIED', 'REVIEWING', 'SHORTLISTED', 'INTERVIEW', 'OFFER'];
 
 /** Mọi bước recruiter chọn được trong "Chuyển sang…" (kể cả REJECTED). */
-export const MOVE_TARGETS: JobApplicationStatus[] = [...BOARD_STAGES, 'REJECTED'];
+export const MOVE_TARGETS: JobApplicationStatus[] = [...BOARD_STAGES, 'HIRED', 'REJECTED'];
 
 export const REJECTION_REASONS: RejectionReason[] = ['NOT_FIT', 'CANDIDATE_DECLINED', 'WITHDRAWN', 'CANCELLED_AFTER_HIRE', 'OTHER'];
 
@@ -91,3 +91,21 @@ export function usePipelineMove(jdId: number) {
   );
 }
 
+
+/** Có offer đang chờ trả lời (chưa quá hạn). */
+export function hasPendingOffer(card: JobApplicationResponse): boolean {
+  return card.offer?.status === 'SENT' && !card.offer.expired;
+}
+
+/**
+ * F24: chuyển ứng viên có tài khoản sang Offer = gửi offer: mở form thay vì chỉ đổi cột.
+ * (CV không có tài khoản thì vẫn đổi cột thẳng; recruiter tự ghi nhận.)
+ */
+export function wantsOfferForm(card: JobApplicationResponse, target: JobApplicationStatus): boolean {
+  return target === 'OFFER' && card.candidateId != null && !hasPendingOffer(card);
+}
+
+/** F24: thẻ ở cột Offer nhưng chưa gửi offer nào đang chờ / đã nhận. */
+export function offerMissing(card: JobApplicationResponse): boolean {
+  return card.status === 'OFFER' && !hasPendingOffer(card) && card.offer?.status !== 'ACCEPTED';
+}

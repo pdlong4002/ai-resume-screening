@@ -8,7 +8,7 @@ import type { ApplicationSource, JobApplicationResponse, JobApplicationStatus, R
 import { useLanguageStore } from '../store';
 import { Button, Card, EmptyState, Input, PageHeader, Select, Skeleton } from '../ui';
 import { ImportTalentModal } from '../components/Screening';
-import { allCards, PipelineBoard, PipelineCardDrawer, pipelineKey, usePipelineMove } from '../components/Pipeline';
+import { allCards, PipelineBoard, PipelineCardDrawer, pipelineKey, usePipelineMove, wantsOfferForm, type DrawerIntent } from '../components/Pipeline';
 
 const SOURCES: ApplicationSource[] = ['APPLICATION', 'SCREENING', 'TALENT_POOL'];
 
@@ -29,7 +29,7 @@ export const PipelinePage: React.FC = () => {
   const [source, setSource] = useState<ApplicationSource | ''>('');
   const [busyIds, setBusyIds] = useState<Set<number>>(new Set());
   const [openCardId, setOpenCardId] = useState<number | null>(null);
-  const [rejectIntent, setRejectIntent] = useState(false);
+  const [drawerIntent, setDrawerIntent] = useState<DrawerIntent>(null);
   const [announcement, setAnnouncement] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [addNonce, setAddNonce] = useState(0);
@@ -60,7 +60,13 @@ export const PipelinePage: React.FC = () => {
     async (card: JobApplicationResponse, target: JobApplicationStatus) => {
       // F23: hủy người đã tuyển phải qua bước chọn lý do: mở ngăn kéo với phần lý do mở sẵn
       if (card.status === 'HIRED' && target === 'REJECTED') {
-        setRejectIntent(true);
+        setDrawerIntent('reject');
+        setOpenCardId(card.id);
+        return;
+      }
+      // F24: ứng viên có tài khoản sang Offer = gửi offer: mở form, gửi xong thẻ mới đổi cột
+      if (wantsOfferForm(card, target)) {
+        setDrawerIntent('offer');
         setOpenCardId(card.id);
         return;
       }
@@ -196,10 +202,20 @@ export const PipelinePage: React.FC = () => {
           }
         />
       ) : (
-        <PipelineBoard board={board} visible={visible} busyIds={busyIds} onOpen={(c) => {
-            setRejectIntent(false);
+        <PipelineBoard
+          board={board}
+          visible={visible}
+          busyIds={busyIds}
+          onOpen={(c) => {
+            setDrawerIntent(null);
             setOpenCardId(c.id);
-          }} onMove={moveFromBoard} />
+          }}
+          onOpenOffer={(c) => {
+            setDrawerIntent('offer');
+            setOpenCardId(c.id);
+          }}
+          onMove={moveFromBoard}
+        />
       )}
 
       <PipelineCardDrawer
@@ -207,10 +223,10 @@ export const PipelinePage: React.FC = () => {
         jdId={jdId}
         onClose={() => {
           setOpenCardId(null);
-          setRejectIntent(false);
+          setDrawerIntent(null);
         }}
         onMove={moveFromDrawer}
-        startRejecting={rejectIntent}
+        intent={drawerIntent}
       />
 
       <ImportTalentModal

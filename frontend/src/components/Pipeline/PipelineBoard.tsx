@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import type { JobApplicationResponse, JobApplicationStatus, PipelineBoardResponse } from '../../types';
 import { useLanguageStore } from '../../store';
-import { Badge, cn, TabPanel, Tabs } from '../../ui';
+import { avatarSrc } from '../../utils';
+import { Avatar, Badge, Button, cn, TabPanel, Tabs } from '../../ui';
 import { PipelineCard } from './PipelineCard';
-import { BOARD_STAGES, canMoveTo, MOVE_TARGETS } from './pipelineUtils';
+import { BOARD_STAGES, canMoveTo, hiredLockedFor, MOVE_TARGETS } from './pipelineUtils';
 
 export interface PipelineBoardProps {
   board: PipelineBoardResponse;
@@ -11,22 +12,59 @@ export interface PipelineBoardProps {
   visible: (card: JobApplicationResponse) => boolean;
   busyIds: Set<number>;
   onOpen: (card: JobApplicationResponse) => void;
+  /** F24: mở ngăn kéo thẳng tới form gửi offer */
+  onOpenOffer: (card: JobApplicationResponse) => void;
   onMove: (card: JobApplicationResponse, target: JobApplicationStatus) => void;
 }
 
+const nameOf = (card: JobApplicationResponse) =>
+  card.candidateName && card.candidateName !== 'N/A' ? card.candidateName : card.resumeFilename || '—';
+
 /**
- * N18e/f: bảng pipeline. Desktop: 6 cột kéo-thả được (HTML5), cột Đã loại thu gọn bên dưới (không thả vào,
- * loại qua "Chuyển sang…" hoặc ngăn kéo để chọn lý do). Mobile (dưới md): mỗi bước một tab, không kéo.
+ * N18e/f + F24: bảng pipeline. Desktop: 5 cột đang chạy kéo-thả được (HTML5); bên dưới là 2 mục thu gọn:
+ * "Đã tuyển" (danh sách gọn, vẫn thả vào được với thẻ được phép, thẻ bị khóa thì hiện lý do) và "Đã loại"
+ * (không thả vào: loại qua "Chuyển sang…" / ngăn kéo để chọn lý do). Mobile (dưới md): mỗi bước một tab, không kéo.
  */
-export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, busyIds, onOpen, onMove }) => {
-  const { t } = useLanguageStore();
+export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, busyIds, onOpen, onOpenOffer, onMove }) => {
+  const { t, lang } = useLanguageStore();
   const tp = t.pipelinePage;
+  const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
   const [dragging, setDragging] = useState<JobApplicationResponse | null>(null);
   const [overStage, setOverStage] = useState<JobApplicationStatus | null>(null);
   const [mobileStage, setMobileStage] = useState<JobApplicationStatus>('APPLIED');
 
   const cardsOf = (status: JobApplicationStatus) =>
     (board.columns.find((c) => c.status === status)?.cards ?? []).filter(visible);
+
+  const endDrag = () => {
+    setDragging(null);
+    setOverStage(null);
+  };
+
+  /** Props kéo-thả cho một vùng nhận thẻ (cột, mục Đã tuyển). */
+  const dropProps = (stage: JobApplicationStatus) => {
+    const accepts = dragging != null && canMoveTo(dragging, stage);
+    return {
+      accepts,
+      handlers: {
+        onDragOver: (e: React.DragEvent) => {
+          if (dragging && overStage !== stage) setOverStage(stage);
+          if (!accepts) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        },
+        onDragLeave: (e: React.DragEvent) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null) && overStage === stage) setOverStage(null);
+        },
+        onDrop: (e: React.DragEvent) => {
+          e.preventDefault();
+          const card = dragging;
+          endDrag();
+          if (card && canMoveTo(card, stage)) onMove(card, stage);
+        },
+      },
+    };
+  };
 
   const renderCards = (status: JobApplicationStatus, draggable: boolean) => {
     const cards = cardsOf(status);
@@ -40,12 +78,10 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
               draggable={draggable}
               busy={busyIds.has(card.id)}
               onOpen={onOpen}
+              onOpenOffer={onOpenOffer}
               onMove={onMove}
               onDragStart={setDragging}
-              onDragEnd={() => {
-                setDragging(null);
-                setOverStage(null);
-              }}
+              onDragEnd={endDrag}
             />
           </li>
         ))}
@@ -53,41 +89,29 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
     );
   };
 
+  const hired = cardsOf('HIRED');
   const rejected = cardsOf('REJECTED');
+  const hiredDrop = dropProps('HIRED');
+  const hiredBlocked = dragging != null && dragging.status !== 'HIRED' && hiredLockedFor(dragging);
 
   return (
     <>
       {/* Desktop */}
       <div className="hidden flex-col gap-3 md:flex">
         <div className="overflow-x-auto pb-1">
-          <div className="grid min-w-315 grid-cols-6 gap-3">
+          <div className="grid min-w-280 grid-cols-5 gap-3">
             {BOARD_STAGES.map((stage) => {
-              const accepts = dragging != null && canMoveTo(dragging, stage);
+              const { accepts, handlers } = dropProps(stage);
               const count = cardsOf(stage).length;
               return (
                 <section
                   key={stage}
                   aria-labelledby={`pipeline-col-${stage}`}
-                  onDragOver={(e) => {
-                    if (!accepts) return;
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = 'move';
-                    if (overStage !== stage) setOverStage(stage);
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null) && overStage === stage) setOverStage(null);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const card = dragging;
-                    setDragging(null);
-                    setOverStage(null);
-                    if (card && canMoveTo(card, stage)) onMove(card, stage);
-                  }}
+                  {...handlers}
                   className={cn(
                     'flex min-h-96 flex-col gap-2 rounded-card border bg-surface-muted p-2.5 transition-colors',
                     accepts ? 'border-brand-300' : 'border-line',
-                    overStage === stage && 'border-brand-500 bg-brand-50',
+                    accepts && overStage === stage && 'border-brand-500 bg-brand-50',
                   )}
                 >
                   <h2 id={`pipeline-col-${stage}`} className="flex items-center justify-between px-1 text-sm font-bold text-ink">
@@ -107,6 +131,53 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
             })}
           </div>
         </div>
+
+        {/* F24: Đã tuyển thu gọn, vẫn là chỗ thả */}
+        <details
+          {...hiredDrop.handlers}
+          className={cn(
+            'rounded-card border bg-surface p-3 transition-colors',
+            hiredDrop.accepts ? 'border-brand-300' : 'border-line',
+            hiredDrop.accepts && overStage === 'HIRED' && 'border-brand-500 bg-brand-50',
+          )}
+        >
+          <summary className="cursor-pointer text-sm font-bold text-ink">
+            {tp.hiredSummary.replace('{count}', String(hired.length))}
+          </summary>
+          {(hiredDrop.accepts || hiredBlocked) && (
+            <p
+              className={cn(
+                'mt-2 rounded-control border-2 border-dashed p-2 text-center text-xs font-semibold',
+                hiredDrop.accepts ? 'border-brand-300 text-brand-700' : 'border-warning-700/30 text-warning-700',
+              )}
+            >
+              {hiredDrop.accepts ? tp.dropToHire : tp.hiredLockedDrop}
+            </p>
+          )}
+          {hired.length === 0 ? (
+            <p className="mt-2 text-xs text-muted">{tp.emptyColumn}</p>
+          ) : (
+            <ul className="mt-2 flex flex-col divide-y divide-line">
+              {hired.map((card) => (
+                <li key={card.id} className="flex items-center gap-3 py-2">
+                  <Avatar name={card.candidateName} src={avatarSrc(card.candidateAvatarUrl)} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-ink">{nameOf(card)}</p>
+                    <p className="text-xs text-muted">
+                      {card.source && `${tp.sources[card.source]} · `}
+                      {card.offer?.startDate
+                        ? tp.startsOn.replace('{date}', new Date(card.offer.startDate).toLocaleDateString(locale))
+                        : tp.noStartDate}
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="sm" aria-label={tp.openCard.replace('{name}', nameOf(card))} onClick={() => onOpen(card)}>
+                    {tp.openDetails}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
 
         <details className="rounded-card border border-line bg-surface p-3">
           <summary className="cursor-pointer text-sm font-bold text-ink">

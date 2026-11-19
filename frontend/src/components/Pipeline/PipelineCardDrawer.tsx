@@ -8,7 +8,9 @@ import { Badge, Button, Drawer, Select, Skeleton, Textarea } from '../../ui';
 import { FitReportCard } from '../Match';
 import { ResumePdfPreviewModal } from '../Resume';
 import { OfferSection } from './OfferSection';
-import { canMoveTo, hiredLockedFor, historyKey, MOVE_TARGETS, pipelineKey, REJECTION_REASONS } from './pipelineUtils';
+import { canMoveTo, hiredLockedFor, historyKey, MOVE_TARGETS, pipelineKey, REJECTION_REASONS, wantsOfferForm } from './pipelineUtils';
+
+export type DrawerIntent = 'reject' | 'offer' | null;
 
 export interface PipelineCardDrawerProps {
   /** Thẻ đọc từ dữ liệu bảng hiện tại (không giữ bản sao), null = đóng */
@@ -16,15 +18,15 @@ export interface PipelineCardDrawerProps {
   jdId: number;
   onClose: () => void;
   onMove: (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason) => Promise<void>;
-  /** Mở sẵn phần chọn lý do loại (khi chọn "Đã loại" từ bảng cho thẻ cần lý do) */
-  startRejecting?: boolean;
+  /** Mở ngăn kéo cho một việc cụ thể: "reject" mở sẵn phần chọn lý do, "offer" cuộn tới form gửi offer (F23, F24) */
+  intent?: DrawerIntent;
 }
 
 /**
  * N18f: ngăn kéo chi tiết thẻ: đổi bước (loại kèm lý do), xem CV, Fit Report, offer, ghi chú nội bộ, lịch sử.
  * Ngăn kéo là dialog nên mọi lỗi hiện tại chỗ. Nội dung đặt key theo id thẻ để form làm mới khi mở thẻ khác.
  */
-export const PipelineCardDrawer: React.FC<PipelineCardDrawerProps> = ({ card, jdId, onClose, onMove, startRejecting = false }) => {
+export const PipelineCardDrawer: React.FC<PipelineCardDrawerProps> = ({ card, jdId, onClose, onMove, intent = null }) => {
   const { t } = useLanguageStore();
   const name = card ? (card.candidateName && card.candidateName !== 'N/A' ? card.candidateName : card.resumeFilename || '—') : '';
 
@@ -49,7 +51,7 @@ export const PipelineCardDrawer: React.FC<PipelineCardDrawerProps> = ({ card, jd
         </Button>
       }
     >
-      {card && <DrawerBody key={card.id} card={card} name={name} jdId={jdId} onMove={onMove} startRejecting={startRejecting} />}
+      {card && <DrawerBody key={`${card.id}-${intent ?? ''}`} card={card} name={name} jdId={jdId} onMove={onMove} intent={intent} />}
     </Drawer>
   );
 };
@@ -59,15 +61,17 @@ const DrawerBody: React.FC<{
   name: string;
   jdId: number;
   onMove: PipelineCardDrawerProps['onMove'];
-  startRejecting: boolean;
-}> = ({ card, name, jdId, onMove, startRejecting }) => {
+  intent: DrawerIntent;
+}> = ({ card, name, jdId, onMove, intent }) => {
   const { t, lang } = useLanguageStore();
   const tc = t.pipelineCard;
   const tp = t.pipelinePage;
   const queryClient = useQueryClient();
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
 
-  const [pendingReject, setPendingReject] = useState(startRejecting);
+  const [pendingReject, setPendingReject] = useState(intent === 'reject');
+  // F24: tăng để cuộn tới form gửi offer (mở từ bảng với ý định gửi offer, hoặc chọn "Offer" trong ô bước)
+  const [offerSignal, setOfferSignal] = useState(intent === 'offer' ? 1 : 0);
   // F23: hủy sau khi tuyển có lý do riêng
   const [reason, setReason] = useState<RejectionReason>(
     card.rejectionReason ?? (card.status === 'HIRED' ? 'CANCELLED_AFTER_HIRE' : 'NOT_FIT'),
@@ -124,6 +128,10 @@ const DrawerBody: React.FC<{
               const target = e.target.value as JobApplicationStatus;
               if (target === 'REJECTED') {
                 setPendingReject(true);
+              } else if (wantsOfferForm(card, target)) {
+                // F24: ứng viên có tài khoản sang Offer = gửi offer: đưa tới form, gửi xong thẻ mới đổi cột
+                setPendingReject(false);
+                setOfferSignal((n) => n + 1);
               } else {
                 setPendingReject(false);
                 if (target !== card.status) move(target);
@@ -184,7 +192,7 @@ const DrawerBody: React.FC<{
 
       {showFit && (card.fit ? <FitReportCard matchId={card.fit.matchId} /> : <p className="text-sm text-muted">{tc.noFit}</p>)}
 
-      <OfferSection card={card} jdId={jdId} />
+      <OfferSection card={card} jdId={jdId} focusSignal={offerSignal} />
 
       {/* Ghi chú nội bộ */}
       <div className="flex flex-col gap-2">

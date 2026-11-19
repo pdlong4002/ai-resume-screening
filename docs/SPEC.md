@@ -365,7 +365,7 @@ POST   /jds/{id}/pipeline                           {resumeIds} thêm từ Kho �
 PATCH  /jds/applications/{applicationId}/recruiter-note   {note} ghi chú nội bộ
 GET    /jds/applications/{applicationId}/history  lịch sử bước (chủ tin: có người chuyển + lý do; ứng viên: không)
 POST   /jds/applications/{applicationId}/withdraw ứng viên rút đơn → REJECTED (WITHDRAWN)
-POST   /jds/applications/{applicationId}/offers   {startDate?, salaryText?, note?, expiresAt?} chủ tin gửi offer (thẻ ở INTERVIEW/OFFER) → thẻ OFFER, thông báo OFFER_SENT
+POST   /jds/applications/{applicationId}/offers   {startDate?, salaryText?, note?, expiresAt?} chủ tin gửi offer (thẻ còn ở bước đang chạy, F24) → thẻ OFFER, thông báo OFFER_SENT
 
 # Match
 POST   /matches                             {resumeId, jdId} → MatchResponse   [rate limit]

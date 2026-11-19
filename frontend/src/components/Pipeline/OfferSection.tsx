@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { pipelineService } from '../../services';
 import type { JobApplicationResponse } from '../../types';
@@ -9,6 +9,8 @@ import { historyKey, pipelineKey } from './pipelineUtils';
 export interface OfferSectionProps {
   card: JobApplicationResponse;
   jdId: number;
+  /** F24: mỗi lần tăng (kéo / chọn Offer) thì cuộn tới form gửi offer và đặt con trỏ vào ô đầu; 0 = không làm gì */
+  focusSignal?: number;
 }
 
 /** Ngày YYYY-MM-DD (ô date) → cuối ngày đó theo giờ máy, dạng ISO: chọn "hôm nay" vẫn là hạn ở tương lai. */
@@ -16,19 +18,29 @@ const endOfDayIso = (date: string) => new Date(`${date}T23:59:59`).toISOString()
 
 /**
  * N18f: khu offer trong ngăn kéo thẻ.
- * - Thẻ ở Phỏng vấn / Offer, không có offer đang chờ (hoặc offer đã quá hạn): form gửi offer.
+ * - Hồ sơ còn ở bước đang chạy, không có offer đang chờ (hoặc offer đã quá hạn): form gửi offer (F24: mọi bước,
+ *   gửi xong thẻ sang cột Offer).
  * - Offer đang chờ: chi tiết + Rút offer; CV không có tài khoản ứng viên thì thêm nút ghi nhận kết quả.
  * Lỗi hiện tại chỗ (ngăn kéo là dialog, toast sẽ nằm dưới nền mờ).
  */
-export const OfferSection: React.FC<OfferSectionProps> = ({ card, jdId }) => {
+export const OfferSection: React.FC<OfferSectionProps> = ({ card, jdId, focusSignal = 0 }) => {
   const { t, lang } = useLanguageStore();
   const tc = t.pipelineCard;
   const queryClient = useQueryClient();
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
   const offer = card.offer;
   const pending = offer?.status === 'SENT' && !offer.expired;
-  const canSend = (card.status === 'INTERVIEW' || card.status === 'OFFER') && !pending;
+  const ended = card.status === 'HIRED' || card.status === 'REJECTED';
+  const canSend = !ended && !pending;
   const noAccount = card.candidateId == null;
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Chỉ chạm DOM (cuộn + focus), không đổi state
+  useEffect(() => {
+    if (focusSignal === 0 || !formRef.current) return;
+    formRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    formRef.current.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+  }, [focusSignal]);
 
   const [startDate, setStartDate] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
@@ -129,7 +141,7 @@ export const OfferSection: React.FC<OfferSectionProps> = ({ card, jdId }) => {
       )}
 
       {canSend ? (
-        <form onSubmit={send} className="flex flex-col gap-3">
+        <form ref={formRef} onSubmit={send} className="flex flex-col gap-3">
           <p className="text-xs text-ink-soft">{tc.sendOfferHint}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input type="date" label={tc.startDate} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
@@ -144,7 +156,7 @@ export const OfferSection: React.FC<OfferSectionProps> = ({ card, jdId }) => {
           </div>
         </form>
       ) : (
-        !offer && <p className="text-xs text-muted">{tc.offerOnlyLater}</p>
+        ended && !offer && <p className="text-xs text-muted">{tc.offerEnded}</p>
       )}
 
       {error && (

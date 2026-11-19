@@ -4,7 +4,7 @@ import { useLanguageStore } from '../../store';
 import { avatarSrc } from '../../utils';
 import { Avatar, Badge, cn, type BadgeTone } from '../../ui';
 import { MoveToSelect } from './MoveToSelect';
-import { daysInStage, STALE_DAYS } from './pipelineUtils';
+import { daysInStage, offerMissing, STALE_DAYS } from './pipelineUtils';
 
 export interface PipelineCardProps {
   card: JobApplicationResponse;
@@ -12,6 +12,8 @@ export interface PipelineCardProps {
   draggable?: boolean;
   busy?: boolean;
   onOpen: (card: JobApplicationResponse) => void;
+  /** F24: mở ngăn kéo thẳng tới form gửi offer */
+  onOpenOffer?: (card: JobApplicationResponse) => void;
   onMove: (card: JobApplicationResponse, target: JobApplicationStatus) => void;
   onDragStart?: (card: JobApplicationResponse) => void;
   onDragEnd?: () => void;
@@ -23,7 +25,7 @@ const fitTone = (score: number): BadgeTone => (score >= 75 ? 'success' : score >
  * N18: một thẻ ứng viên trên bảng. Tên là nút mở ngăn kéo chi tiết; "Chuyển sang…" là ô chọn riêng
  * (không lồng trong nút). Kéo-thả chỉ là cách nhanh hơn, mọi việc vẫn làm được bằng bàn phím.
  */
-export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, busy, onOpen, onMove, onDragStart, onDragEnd }) => {
+export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, busy, onOpen, onOpenOffer, onMove, onDragStart, onDragEnd }) => {
   const { t, lang } = useLanguageStore();
   const tp = t.pipelinePage;
   const name = card.candidateName && card.candidateName !== 'N/A' ? card.candidateName : card.resumeFilename || '—';
@@ -77,6 +79,21 @@ export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, bus
             : offer.expiresAt
               ? tp.offerPendingUntil.replace('{date}', new Date(offer.expiresAt).toLocaleDateString(locale))
               : tp.offerPending}
+        </p>
+      )}
+      {offerMissing(card) && (
+        // F24: thẻ đã ở cột Offer nhưng chưa có offer đang chờ: nói rõ và đưa tới form
+        <p className="flex flex-wrap items-center justify-between gap-1 rounded-chip bg-warning-50 px-2 py-1 text-xs font-semibold text-warning-700">
+          {tp.noOffer}
+          {onOpenOffer && (
+            <button
+              type="button"
+              onClick={() => onOpenOffer(card)}
+              className="cursor-pointer font-bold text-brand-800 underline underline-offset-2"
+            >
+              {tp.sendOfferNow}
+            </button>
+          )}
         </p>
       )}
       {card.status === 'REJECTED' && card.rejectionReason && (
