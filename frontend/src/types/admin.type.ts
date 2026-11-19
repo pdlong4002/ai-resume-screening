@@ -11,7 +11,9 @@ export type AuditAction =
   | 'JD_STATUS_CHANGED'
   | 'JD_DELETED'
   | 'MATCH_DELETED'
-  | 'MATCH_SKILLS_CLAIMED';
+  | 'MATCH_SKILLS_CLAIMED'
+  | 'SKILL_MERGED'
+  | 'SKILL_DELETED';
 
 export interface AuditLogResponse {
   id: number;
@@ -27,4 +29,17 @@ export interface AuditLogResponse {
 export interface ReindexResponse {
   resumes: number;
   jds: number;
+}
+
+/** N6 (G43): skill trong trang quản lý từ điển. */
+export interface AdminSkill {
+  id: number;
+  canonicalName: string;
+  category?: string | null;
+  /** Hệ thống tự tạo khi gặp tên lạ, chờ duyệt hoặc gộp */
+  unmapped: boolean;
+  aliases: { id: number; alias: string }[];
+  related: { id: number; canonicalName: string }[];
+  resumeCount: number;
+  jdCount: number;
 }

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { adminService } from '../services';
 import type { AuditAction } from '../types';
 import { useLanguageStore } from '../store';
+import { SkillDictionaryTab } from '../components/Admin';
 import {
   Button,
   Card,
@@ -26,7 +27,7 @@ import {
   TR,
 } from '../ui';
 
-type AdminTab = 'system' | 'audit';
+type AdminTab = 'system' | 'skills' | 'audit';
 const PAGE_SIZE = 20;
 const ACTIONS: AuditAction[] = [
   'RESUME_UPLOADED',
@@ -41,6 +42,8 @@ const ACTIONS: AuditAction[] = [
   'JD_DELETED',
   'MATCH_DELETED',
   'MATCH_SKILLS_CLAIMED',
+  'SKILL_MERGED',
+  'SKILL_DELETED',
 ];
 
 const apiMessage = (err: unknown) =>
@@ -224,6 +227,7 @@ export const AdminPage: React.FC = () => {
       <Tabs<AdminTab>
         items={[
           { id: 'system', label: t.adminPage.tabSystem },
+          { id: 'skills', label: t.adminPage.tabSkills },
           { id: 'audit', label: t.adminPage.tabAudit },
         ]}
         value={tab}
@@ -233,7 +237,7 @@ export const AdminPage: React.FC = () => {
         className="self-start"
       />
       <TabPanel tab={tab} idPrefix="admin">
-        {tab === 'system' ? <SystemTab /> : <AuditTab />}
+        {tab === 'system' ? <SystemTab /> : tab === 'skills' ? <SkillDictionaryTab /> : <AuditTab />}
       </TabPanel>
     </div>
   );

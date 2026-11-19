@@ -33,6 +33,10 @@ Chọn ngày 2026-11-19 (làm thẳng trên `main`):
 
 - [x] **G100** N16 trang Tổng quan
 - [x] **G101** N17 nhóm Quản trị (Reindex + Nhật ký)
+- [x] Dọn 2 cảnh báo lint (`ScreeningDetailPage` sang React Query)
+- [x] **G41** N6a API admin quản lý skill
+- [x] **G42** N6b + A6b hàng chờ duyệt skill Unmapped (duyệt / gộp)
+- [x] **G43** N6c tab Từ điển skill trong trang Quản trị
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -79,10 +83,10 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19:** làm thẳng trên `main` (không tách nhánh, ít commit, chỉ push khi bạn bảo). `main` chưa push (hơn GitHub 14 commit sau commit G100–G101). Đã xóa thư mục `template/` (bạn đồng ý).
-  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD ở kết quả match, Tổng quan, Quản trị).
+- **Bàn giao 2026-11-19:** làm thẳng trên `main` (không tách nhánh, ít commit, chỉ push khi bạn bảo). `main` chưa push (hơn GitHub 15 commit sau commit G41–G43). Đã xóa thư mục `template/` (bạn đồng ý).
+  - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD ở kết quả match, Tổng quan, Quản trị), G41–G43 (từ điển skill trong Quản trị). Lint frontend 0 cảnh báo.
   - Sau khi chạy backend: đăng nhập ADMIN (`admin_e2e@example.com` / `AdminPass123!`) → menu **Quản trị** → **Reindex ngay** (formula v4).
-  - Đề xuất tiếp: G38–G39 Testcontainers, dọn 2 cảnh báo lint ở `ScreeningDetailPage`, G41–G43 quản lý skill (đặt vào nhóm Quản trị), N4 so sánh ứng viên, N5 pipeline, C1+ trợ lý AI.
+  - Đề xuất tiếp: G38–G39 Testcontainers, N4 so sánh ứng viên, N5 pipeline, C1+ trợ lý AI.
   - Chưa xem giao diện bằng mắt (kể cả mobile). Checklist test bên dưới.
   - Mockup đã duyệt: https://claude.ai/artifact/GFC1s4ksjnYrYSHUdZdTsN
 - **Git (2026-11-18):** `main` có mọi thứ đến G92 và UI rebuild đến U6k.
@@ -163,6 +167,16 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19: dọn lint + G41–G43 (từ điển skill cho ADMIN)
+
+- Thời gian: ước lượng ~120 phút / thực tế ~60 phút.
+- Lint: `ScreeningDetailPage` tải thông tin phiên + thống kê và danh sách ứng viên bằng React Query (`keepPreviousData` khi đổi trang/bộ lọc; tự làm mới 3,5 giây khi còn CV chưa có điểm qua `refetchInterval`; đổi quyết định / ghi chú sửa thẳng cache). Frontend còn **0 cảnh báo lint**.
+- G41 (N6a): `AdminSkillController` `/api/admin/skills`: tìm kiếm + phân trang (kèm alias, skill liên quan, số CV/JD đang dùng), tạo, sửa, xóa (chỉ khi không CV/JD nào dùng), thêm/xóa alias (không trùng tên skill hay alias khác), thêm/xóa quan hệ "liên quan" (lưu hai chiều). `SkillAdminService(Impl)`.
+- G42 (N6b + A6b): hàng chờ duyệt = skill nhóm `Unmapped` (`?unmapped=true`). Duyệt = đặt nhóm thật. Gộp (`POST /{id}/merge`): chuyển `resume_skills` / `jd_skills` sang skill đích (bỏ dòng trùng khóa), chuyển alias, xóa quan hệ của nguồn, tên nguồn thành alias của đích, xóa nguồn; ghi Nhật ký (`SKILL_MERGED`, `SKILL_DELETED`). Test `SkillAdminServiceTest` (gộp, hàng chờ, chặn xóa skill đang dùng, quan hệ hai chiều, alias trùng).
+- G43 (N6c): tab "Từ điển skill" trong trang Quản trị: hàng chờ duyệt (có số đếm) / tất cả skill, tìm kiếm, tạo skill; ngăn kéo sửa skill: tên + nhóm (Duyệt), alias, skill liên quan (ô tìm skill), gộp vào skill khác (xác nhận tại chỗ), xóa (tắt khi đang dùng). Lỗi hiện trong ngăn kéo, toast sau khi đóng.
+- Lưu ý: đổi từ điển chỉ ảnh hưởng các lần match sau; kết quả match đã lưu (và cache Redis) không tự tính lại.
+- Kiểm tra: `./mvnw test` toàn bộ qua; `npm run build` + lint (0 cảnh báo).
 
 ### 2026-11-19: G100 + G101 (Tổng quan, Quản trị)
 

@@ -100,7 +100,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [ ] **N3 🟡 ⏱~120p Recruiter tự chỉnh trọng số theo từng JD**: lưu weights riêng cho mỗi JD và đưa vào formula version.
 - [ ] **N4 🟡 ⏱~90p So sánh 2–3 ứng viên cạnh nhau** trong một screening.
 - [ ] **N5 🟡 ⏱~120p Pipeline ứng tuyển**: mở rộng `job_applications` hiện có (APPLIED/REVIEWING/SHORTLISTED/REJECTED) thêm INTERVIEW và OFFER, kèm thông báo cho ứng viên. Thông báo chỉ làm dạng in-app hoặc email, vì real-time nằm ngoài phạm vi (mục 2 của spec).
-- [ ] **N6 🟢 ⏱~120p ADMIN quản lý từ điển kỹ năng và alias**: `/api/admin/**` hiện chưa có endpoint nào.
+- [x] **N6 🟢 ⏱~120p ADMIN quản lý từ điển kỹ năng và alias**: `/api/admin/**` hiện chưa có endpoint nào.
 - [ ] **N7 🟢 ⏱~150p Đăng nhập Google OAuth và quên mật khẩu.**
 
 ### Tính năng tạo khác biệt (xem phần Định vị ở mục 1 của spec)
@@ -148,7 +148,7 @@ Phải đo được trước rồi mới sửa: không có bộ dữ liệu chu�
   - Kiểm tra `text-embedding-004` so với `gemini-embedding-001`. Đổi model embedding thì phải đổi số chiều và index lại toàn bộ.
 - [x] **A4 🟡 ⏱~45p Structured output chuẩn:** hiện chỉ nhét chỉ dẫn format vào prompt rồi cắt bỏ khung ```` ```json ````. Cách sửa: dùng `.entity(Class)` của Spring AI kèm JSON mode hoặc response schema của Gemini (endpoint OpenAI-compatible hỗ trợ `response_format`). Khi parse lỗi thì retry một lần, gửi kèm thông báo lỗi để LLM tự sửa.
 - [x] **A5 🟡 ⏱~90p Chia CV thành chunk theo section trước khi embed:** hiện cả CV được embed thành một vector, nên CV dài dễ bị cắt bớt (giới hạn token của model embedding) và bị loãng nghĩa. Cách sửa: chia theo section, rồi tính semantic score bằng max/avg trên các chunk. Đổi cách tính thì bump `formula-version`. Phụ thuộc F1. Làm nền cho C2 và N9.
-- [ ] **A6 🟡 ⏱~60p Skill "Unmapped" làm bẩn từ điển:** `SkillServiceImpl.normalizeSkill` tự tạo skill mới cho mọi tên chưa biết, nên lỗi chính tả như `Postgress` thành một skill riêng và không bao giờ khớp với PostgreSQL. Cách sửa:
+- [x] **A6 🟡 ⏱~60p Skill "Unmapped" làm bẩn từ điển:** `SkillServiceImpl.normalizeSkill` tự tạo skill mới cho mọi tên chưa biết, nên lỗi chính tả như `Postgress` thành một skill riêng và không bao giờ khớp với PostgreSQL. Cách sửa:
   - Trước khi tạo mới, thử fuzzy match (khoảng cách chỉnh sửa ≤ 2 sau khi chuẩn hóa) hoặc so embedding với các skill đã có.
   - Đưa skill unmapped vào hàng chờ duyệt cho admin (N6), thay vì để nó thành skill chính thức.
 - [x] **A7 🟡 ⏱~45p Explanation chung chung:** LLM hiện chỉ nhận danh sách tên skill, nên lời khuyên thường na ná nhau. Cách sửa: gửi kèm bằng chứng (N9), trọng số của từng skill còn thiếu và yêu cầu số năm. Guardrail vẫn giữ nguyên.
@@ -286,9 +286,9 @@ Cách dùng:
 | [ ] | G38 | **F11a** cài Testcontainers (MySQL + Redis) + test chạy Flyway migration | 45 | |
 | [ ] | G39 | **F11b** integration test upload → task → READY | 45 | G38 |
 | [x] | G40 | **A6a** fuzzy match skill trước khi tạo skill unmapped | 20 | |
-| [ ] | G41 | **N6a** API admin: CRUD skill, alias, relation | 25 | |
-| [ ] | G42 | **N6b + A6b** hàng chờ duyệt skill unmapped (API) | 20 | G40, G41 |
-| [ ] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
+| [x] | G41 | **N6a** API admin: CRUD skill, alias, relation | 25 | |
+| [x] | G42 | **N6b + A6b** hàng chờ duyệt skill unmapped (API) | 20 | G40, G41 |
+| [x] | G43 | **N6c** FE trang admin quản lý skill | 45 | G42 |
 | [x] | G44 | **A8a** đánh giá chất lượng text sau Tika, báo sớm nếu text quá kém | 15 | |
 | [x] | G45 | **A8b** dùng Gemini đọc thẳng PDF làm phương án dự phòng | 30 | G44 |
 | [x] | G90 | **F18** sửa `RedisConfig` để cache match và rate limit thật sự dùng Redis | 30 | ➕ Redis (Docker) |

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -21,6 +22,7 @@ import type {
   ResumeResponse,
   TaskResponse,
   ScreeningStatsResponse,
+  PageResponse,
 } from '../types';
 import { Badge, Button, Card, cn, IconButton, PageHeader, Toggle } from '../ui';
 import { ParsedResumeModal } from '../components/Resume';
@@ -44,15 +46,9 @@ export const ScreeningDetailPage: React.FC = () => {
   const { t } = useLanguageStore();
 
   // Screening header & results state
-  const [screening, setScreening] = useState<ScreeningResponse | null>(null);
-  const [items, setItems] = useState<ScreeningItemResponse[]>([]);
-  const [totalElements, setTotalElements] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loadingScreening, setLoadingScreening] = useState(true);
-  const [loadingItems, setLoadingItems] = useState(true);
+  const queryClient = useQueryClient();
   const [isTogglingBlind, setIsTogglingBlind] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [stats, setStats] = useState<ScreeningStatsResponse | null>(null);
 
   // Pagination & filter state
   const [page, setPage] = useState(1);
@@ -85,68 +81,76 @@ export const ScreeningDetailPage: React.FC = () => {
   // Import from Talent Pool Modal state
   const [isImportTalentModalOpen, setIsImportTalentModalOpen] = useState(false);
   const [importNonce, setImportNonce] = useState(0);
-  const existingResumeIds = useMemo(() => items.map((i) => i.resumeId), [items]);
-
-  // Fetch Screening info
-  const fetchScreeningInfo = useCallback(async () => {
-    if (!screeningId) return;
-    try {
-      const [data, statsData] = await Promise.all([
+  // Dữ liệu server qua React Query (trước là useEffect + setState, gây cảnh báo set-state-in-effect)
+  const infoKey = ['screenings', screeningId, 'info'];
+  const infoQuery = useQuery({
+    queryKey: infoKey,
+    enabled: screeningId > 0,
+    queryFn: async () => {
+      const [screeningData, statsData] = await Promise.all([
         screeningService.getScreeningById(screeningId),
         // N15: thống kê cả phiên; lỗi thống kê không làm hỏng trang
         screeningService.getScreeningStats(screeningId).catch(() => null),
       ]);
-      setScreening(data);
-      setStats(statsData);
-    } catch {
-      toast.error(t.screeningDetailPage.loadFailed);
-    } finally {
-      setLoadingScreening(false);
-    }
-  }, [screeningId, t.screeningDetailPage.loadFailed]);
+      return { screening: screeningData, stats: statsData as ScreeningStatsResponse | null };
+    },
+  });
+  const screening: ScreeningResponse | null = infoQuery.data?.screening ?? null;
+  const stats = infoQuery.data?.stats ?? null;
+  const loadingScreening = infoQuery.isLoading;
 
-  // Fetch Screening results
-  const fetchResults = useCallback(async () => {
-    if (!screeningId) return;
-    setLoadingItems(true);
-    try {
-      let sort = 'score';
-      let direction: 'asc' | 'desc' = 'desc';
-
-      if (sortOption === 'score_asc') {
-        sort = 'score';
-        direction = 'asc';
-      } else if (sortOption === 'name_asc') {
-        sort = 'candidateName';
-        direction = 'asc';
-      }
-
-      const res = await screeningService.getScreeningResults(screeningId, {
+  const sortParams =
+    sortOption === 'score_asc'
+      ? { sort: 'score', direction: 'asc' as const }
+      : sortOption === 'name_asc'
+        ? { sort: 'candidateName', direction: 'asc' as const }
+        : { sort: 'score', direction: 'desc' as const };
+  const resultsKey = ['screenings', screeningId, 'results', page, pageSize, sortOption, decisionFilter, minScoreFilter];
+  const resultsQuery = useQuery({
+    queryKey: resultsKey,
+    enabled: screeningId > 0,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      screeningService.getScreeningResults(screeningId, {
         page,
         size: pageSize,
-        sort,
-        direction,
+        ...sortParams,
         decision: decisionFilter !== 'ALL' ? decisionFilter : undefined,
         minScore: minScoreFilter,
-      });
+      }),
+  });
+  const items = useMemo(() => resultsQuery.data?.items ?? [], [resultsQuery.data]);
+  const totalElements = resultsQuery.data?.totalElements ?? 0;
+  const totalPages = resultsQuery.data?.totalPages || 1;
+  const loadingItems = resultsQuery.isLoading;
+  const existingResumeIds = useMemo(() => items.map((i) => i.resumeId), [items]);
 
-      setItems(res.items || []);
-      setTotalElements(res.totalElements || 0);
-      setTotalPages(res.totalPages || 1);
-    } catch {
-      toast.error(t.screeningDetailPage.resultsFailed);
-    } finally {
-      setLoadingItems(false);
-    }
-  }, [screeningId, page, pageSize, sortOption, decisionFilter, minScoreFilter, t.screeningDetailPage.resultsFailed]);
-
+  // Lỗi tải dữ liệu: chỉ toast (không đổi state)
   useEffect(() => {
-    fetchScreeningInfo();
-  }, [fetchScreeningInfo]);
-
+    if (infoQuery.isError) toast.error(t.screeningDetailPage.loadFailed);
+  }, [infoQuery.isError, t.screeningDetailPage.loadFailed]);
   useEffect(() => {
-    fetchResults();
-  }, [fetchResults]);
+    if (resultsQuery.isError) toast.error(t.screeningDetailPage.resultsFailed);
+  }, [resultsQuery.isError, t.screeningDetailPage.resultsFailed]);
+
+  // Tải lại = đánh dấu query cũ (giữ tên hàm cũ cho các chỗ gọi)
+  const fetchScreeningInfo = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['screenings', screeningId, 'info'] }),
+    [queryClient, screeningId],
+  );
+  const fetchResults = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['screenings', screeningId, 'results'] }),
+    [queryClient, screeningId],
+  );
+  /** Sửa một ứng viên ngay trong cache của trang hiện tại (đổi quyết định, ghi chú). */
+  const patchItem = useCallback(
+    (itemId: number, patch: Partial<ScreeningItemResponse>) =>
+      queryClient.setQueriesData<PageResponse<ScreeningItemResponse>>(
+        { queryKey: ['screenings', screeningId, 'results'] },
+        (prev) => (prev ? { ...prev, items: prev.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)) } : prev),
+      ),
+    [queryClient, screeningId],
+  );
 
   // Khi batch task kết thúc: thông báo một lần, tắt polling, tải lại dữ liệu
   const handleTaskFinished = useCallback((task: TaskResponse) => {
@@ -183,21 +187,18 @@ export const ScreeningDetailPage: React.FC = () => {
         }
       : null;
 
-  // Auto-refresh candidate list if any item is still waiting for match score calculation
-  useEffect(() => {
-    if (activeTaskId) return; // Handled by active task polling
-    const hasUnscored = items.some(
-      (item) => (item.score === null || item.score === undefined) && item.resumeStatus !== 'FAILED'
-    );
-    if (!hasUnscored || items.length === 0) return;
-
-    const timer = setTimeout(() => {
-      fetchResults();
-      fetchScreeningInfo();
-    }, 3500);
-
-    return () => clearTimeout(timer);
-  }, [items, activeTaskId, fetchResults, fetchScreeningInfo]);
+  // CV còn đang chờ điểm (và không có batch task đang theo dõi): tự làm mới mỗi 3,5 giây
+  const hasUnscored =
+    !activeTaskId && items.some((item) => (item.score === null || item.score === undefined) && item.resumeStatus !== 'FAILED');
+  useQuery({
+    queryKey: ['screenings', screeningId, 'autoRefresh'],
+    enabled: hasUnscored,
+    refetchInterval: hasUnscored ? 3500 : false,
+    queryFn: async () => {
+      await Promise.all([fetchResults(), fetchScreeningInfo()]);
+      return Date.now();
+    },
+  });
 
   // Filter items in memory by candidate name search
   const displayedItems = useMemo(() => {
@@ -220,7 +221,9 @@ export const ScreeningDetailPage: React.FC = () => {
     setIsTogglingBlind(true);
     try {
       const updated = await screeningService.updateBlindMode(screeningId, enabled);
-      setScreening(updated);
+      queryClient.setQueryData<{ screening: ScreeningResponse; stats: ScreeningStatsResponse | null }>(infoKey, (prev) =>
+        prev ? { ...prev, screening: updated } : prev,
+      );
       setSelectedCandidate(null);
       setIsResumeModalOpen(false);
       if (enabled && sortOption === 'name_asc') setSortOption('score_desc');
@@ -316,9 +319,7 @@ export const ScreeningDetailPage: React.FC = () => {
         { decision: newDecision }
       );
 
-      setItems((prev) =>
-        prev.map((item) => (item.id === candidateId ? { ...item, decision: updated.decision } : item))
-      );
+      patchItem(candidateId, { decision: updated.decision });
 
       // Cập nhật drawer nếu đang mở đúng ứng viên này (functional update: không phụ thuộc selectedCandidate)
       setSelectedCandidate((prev) =>
@@ -330,7 +331,7 @@ export const ScreeningDetailPage: React.FC = () => {
     } catch {
       return false;
     }
-  }, [screeningId, fetchScreeningInfo]);
+  }, [screeningId, fetchScreeningInfo, patchItem]);
 
   // Bảng xếp hạng không nằm trong hộp thoại nên báo lỗi bằng toast
   const handleTableDecision = useCallback(async (candidateId: number, newDecision: ScreeningDecision) => {
@@ -343,7 +344,7 @@ export const ScreeningDetailPage: React.FC = () => {
     setIsSavingNote(true);
     try {
       const updated = await screeningService.updateItemDecision(screeningId, selectedCandidate.id, { note: candidateNote });
-      setItems((prev) => prev.map((item) => (item.id === selectedCandidate.id ? { ...item, note: updated.note } : item)));
+      patchItem(selectedCandidate.id, { note: updated.note });
       setSelectedCandidate((prev) => (prev ? { ...prev, note: updated.note } : null));
       return true;
     } catch {
