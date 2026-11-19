@@ -63,6 +63,10 @@ Chọn ngày 2026-11-19, đợt 4: N18 pipeline tuyển dụng (thiết kế `do
 - [x] **G109** N18g FE nối Lọc hồ sơ + Tin tuyển dụng
 - [x] **G110** N18h FE phía ứng viên + chuông recruiter
 
+Chọn ngày 2026-11-19 (bạn chọn phương án B sau khi thử N18):
+
+- [x] **G111** F23 luật quanh bước Đã tuyển
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -193,6 +197,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G102** (N18 mockup), **G103, G104, G106** (N18 lượt 1: backend pipeline + offer), 2026-11-19
 - [x] **G105, G107, G108** (N18 lượt 2: phiên lọc → pipeline, trang Tuyển dụng, kéo-thả, ngăn kéo thẻ), 2026-11-19
 - [x] **G109, G110** (N18 lượt 3: nối Lọc hồ sơ + Tin tuyển dụng vào pipeline, offer phía ứng viên, chuông recruiter) → **N18 xong**, 2026-11-19
+- [x] **G111** (F23 luật quanh bước Đã tuyển), 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -210,6 +215,15 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19 (tối): G111 = F23 luật quanh bước Đã tuyển (bạn báo sau khi thử N18, chọn phương án B)
+- Thời gian: ước lượng ~40 phút / thực tế ~25 phút
+- Đã làm:
+  - Lỗi bạn thấy: ô "Bước hiện tại" ghi "Đã tuyển (Chỉ thành Đã tuyển khi ứng viên nhận offer)" cả khi thẻ đang ở Đã tuyển. Câu nhắc giờ chỉ hiện khi Đã tuyển là bước muốn tới và đang bị khóa (`hiredLockedFor`).
+  - Backend (`ApplicationPipelineServiceImpl.moveStage`): thẻ HIRED chỉ chuyển sang REJECTED (bước khác → INVALID_INPUT), không gửi lý do thì `CANCELLED_AFTER_HIRE` (lý do mới, cột VARCHAR nên không cần migration). Thẻ có tài khoản đang REJECTED mà offer gần nhất ACCEPTED thì đưa lại HIRED được (sửa loại nhầm). Test thêm trong `OfferServiceTest` (2 test).
+  - Frontend: `canMoveTo` khớp luật mới (kéo-thả, "Chuyển sang…", ngăn kéo); chọn "Đã loại" cho thẻ đã tuyển từ bảng thì mở ngăn kéo với phần chọn lý do mở sẵn (lý do mặc định "Hủy sau khi tuyển"); ngăn kéo thẻ đã tuyển ghi rõ "chỉ có thể hủy"; phía ứng viên ẩn "Bạn đã nhận offer này" khi đơn đã bị loại.
+- File chính: `ApplicationPipelineServiceImpl`, `ApplicationPipelineService`, `RejectionReason`, `OfferServiceTest`; FE `pipelineUtils.ts`, `MoveToSelect.tsx`, `PipelineCardDrawer.tsx`, `PipelinePage.tsx`, `ApplicationsPage.tsx`, `jd.type.ts`, locales; `pipeline.md` mục 3, SPEC §7–§8.
+- Kiểm tra: `./mvnw test` 331 test qua, 2 lớp integration test Skipped 0; `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
 
 ### 2026-11-19 (tối): N18 lượt 3 = G109, G110 (nối Lọc hồ sơ / Tin tuyển dụng, offer phía ứng viên, chuông recruiter) → N18 xong
 - Thời gian: ước lượng ~75 phút / thực tế ~35 phút

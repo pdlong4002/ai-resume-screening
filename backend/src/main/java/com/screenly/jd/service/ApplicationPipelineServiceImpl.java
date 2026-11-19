@@ -67,13 +67,36 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         JobDescription jd = findJd(app.getJdId());
         User actor = requireJdOwner(jd);
 
-        if (status == JobApplicationStatus.HIRED && app.getCandidateId() != null) {
-            // Ứng viên có tài khoản: chỉ thành "Đã tuyển" khi chính họ nhận offer (N18d)
+        JobApplicationStatus current = app.getStatus();
+        // F23: đã tuyển thì chỉ có thể hủy (sang Đã loại), không lùi về các bước trước
+        if (current == JobApplicationStatus.HIRED && status != JobApplicationStatus.HIRED
+                && status != JobApplicationStatus.REJECTED) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Ứng viên đã tuyển chỉ có thể chuyển sang Đã loại.");
+        }
+        if (status == JobApplicationStatus.HIRED && current != JobApplicationStatus.HIRED
+                && app.getCandidateId() != null && !canRestoreHire(app)) {
+            // Ứng viên có tài khoản: chỉ thành "Đã tuyển" khi chính họ nhận offer (N18d),
+            // hoặc đưa lại sau khi bị loại nhầm nếu offer gần nhất đã được nhận (F23)
             throw new AppException(ErrorCode.INVALID_INPUT,
                     "Ứng viên có tài khoản chỉ chuyển sang Đã tuyển khi họ nhận offer.");
         }
-        transition(app, jd, status, reason, actor.getId(), true);
+        RejectionReason effectiveReason = reason;
+        if (current == JobApplicationStatus.HIRED && status == JobApplicationStatus.REJECTED && reason == null) {
+            effectiveReason = RejectionReason.CANCELLED_AFTER_HIRE;
+        }
+        transition(app, jd, status, effectiveReason, actor.getId(), true);
         return mapper.toResponse(app, JobApplicationMapper.View.RECRUITER);
+    }
+
+    /** F23: thẻ đang Đã loại và offer gần nhất đã được nhận (loại nhầm sau khi tuyển). */
+    private boolean canRestoreHire(JobApplication app) {
+        if (app.getStatus() != JobApplicationStatus.REJECTED) {
+            return false;
+        }
+        return offerRepository.findByApplicationIdInOrderByCreatedAtDescIdDesc(List.of(app.getId())).stream()
+                .findFirst()
+                .map(offer -> offer.getStatus() == OfferStatus.ACCEPTED)
+                .orElse(false);
     }
 
     @Override

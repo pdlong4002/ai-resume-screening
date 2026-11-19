@@ -21,6 +21,8 @@ public interface ApplicationPipelineService {
     /**
      * Recruiter chủ tin (hoặc ADMIN) chuyển thẻ sang bước khác. Đặt lại đúng bước hiện tại thì không làm gì.
      * Vào REJECTED không kèm lý do thì lấy NOT_FIT. Thẻ có tài khoản ứng viên chỉ vào HIRED qua việc ứng viên nhận offer.
+     * F23: thẻ HIRED chỉ chuyển được sang REJECTED (không lý do thì CANCELLED_AFTER_HIRE); thẻ có tài khoản đang
+     * REJECTED được đưa lại HIRED nếu offer gần nhất đã được nhận (sửa loại nhầm).
      */
     JobApplicationResponse moveStage(Long applicationId, JobApplicationStatus status, RejectionReason reason);
 

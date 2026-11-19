@@ -29,6 +29,7 @@ export const PipelinePage: React.FC = () => {
   const [source, setSource] = useState<ApplicationSource | ''>('');
   const [busyIds, setBusyIds] = useState<Set<number>>(new Set());
   const [openCardId, setOpenCardId] = useState<number | null>(null);
+  const [rejectIntent, setRejectIntent] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [addOpen, setAddOpen] = useState(false);
   const [addNonce, setAddNonce] = useState(0);
@@ -57,6 +58,12 @@ export const PipelinePage: React.FC = () => {
   // Kéo-thả và "Chuyển sang…" trên bảng: bảng không nằm trong dialog nên lỗi báo bằng toast
   const moveFromBoard = useCallback(
     async (card: JobApplicationResponse, target: JobApplicationStatus) => {
+      // F23: hủy người đã tuyển phải qua bước chọn lý do: mở ngăn kéo với phần lý do mở sẵn
+      if (card.status === 'HIRED' && target === 'REJECTED') {
+        setRejectIntent(true);
+        setOpenCardId(card.id);
+        return;
+      }
       setBusyIds((prev) => new Set(prev).add(card.id));
       try {
         await move(card.id, target);
@@ -189,10 +196,22 @@ export const PipelinePage: React.FC = () => {
           }
         />
       ) : (
-        <PipelineBoard board={board} visible={visible} busyIds={busyIds} onOpen={(c) => setOpenCardId(c.id)} onMove={moveFromBoard} />
+        <PipelineBoard board={board} visible={visible} busyIds={busyIds} onOpen={(c) => {
+            setRejectIntent(false);
+            setOpenCardId(c.id);
+          }} onMove={moveFromBoard} />
       )}
 
-      <PipelineCardDrawer card={openCard} jdId={jdId} onClose={() => setOpenCardId(null)} onMove={moveFromDrawer} />
+      <PipelineCardDrawer
+        card={openCard}
+        jdId={jdId}
+        onClose={() => {
+          setOpenCardId(null);
+          setRejectIntent(false);
+        }}
+        onMove={moveFromDrawer}
+        startRejecting={rejectIntent}
+      />
 
       <ImportTalentModal
         key={addNonce}

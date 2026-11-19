@@ -64,6 +64,8 @@ const OfferCard: React.FC<{
   const to = t.candidateOffer;
   const offer = app.offer;
   if (!offer || offer.status === 'WITHDRAWN' || offer.status === 'EXPIRED') return null;
+  // F23: đã nhận offer nhưng sau đó bị hủy (Đã loại): không hiện "Bạn đã nhận offer này" nữa
+  if (offer.status === 'ACCEPTED' && app.status === 'REJECTED') return null;
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
   const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString(locale) : '—');
 

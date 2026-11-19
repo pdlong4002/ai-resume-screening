@@ -30,10 +30,11 @@ Mới ứng tuyển → Đang xem xét → Vào vòng trong → Phỏng vấn �
 ```
 
 - Giữ nguyên các giá trị enum đã có (`JobApplicationStatus`), chỉ thêm `HIRED`. Không đổi tên để khỏi migrate dữ liệu cũ.
-- Chuyển bước **tự do** (tiến hoặc lùi), trừ hai luật:
+- Chuyển bước **tự do** (tiến hoặc lùi), trừ các luật:
   - Chỉ vào `HIRED` khi offer đã được nhận, hoặc recruiter tự đánh dấu với CV không có tài khoản ứng viên.
   - Rời `OFFER` khi offer còn đang chờ thì offer đó tự chuyển sang `WITHDRAWN` (rút lại).
-- **Lý do loại** (khi vào `REJECTED`): `NOT_FIT` (không phù hợp), `CANDIDATE_DECLINED` (ứng viên từ chối offer), `WITHDRAWN` (ứng viên rút đơn), `OTHER` (khác, kèm ghi chú). Ứng viên chỉ thấy câu chung "chưa được chọn", không thấy lý do nội bộ.
+  - **F23:** `HIRED` chỉ chuyển được sang `REJECTED` (hủy sau khi tuyển, lý do mặc định `CANCELLED_AFTER_HIRE`, giao diện bắt chọn lý do). Thẻ có tài khoản đang `REJECTED` mà offer gần nhất đã được nhận thì được đưa lại `HIRED` (sửa loại nhầm). Phía ứng viên: đơn đã bị loại thì không hiện "Bạn đã nhận offer này".
+- **Lý do loại** (khi vào `REJECTED`): `NOT_FIT` (không phù hợp), `CANDIDATE_DECLINED` (ứng viên từ chối offer), `WITHDRAWN` (ứng viên rút đơn), `CANCELLED_AFTER_HIRE` (hủy sau khi tuyển, F23), `OTHER` (khác, kèm ghi chú). Ứng viên chỉ thấy câu chung "chưa được chọn", không thấy lý do nội bộ.
 
 ## 4. Nguồn đưa ứng viên vào pipeline
 

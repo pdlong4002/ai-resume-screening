@@ -80,6 +80,9 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F22 🔴 ⏱~20p Thêm ứng viên từ Kho vào phiên lọc báo thành công nhưng không thêm ai** (bạn báo 2026-11-18)
   - Vấn đề: import từ Kho ứng viên chỉ nhận CV recruiter sở hữu, nhưng Kho (và hộp "Thêm từ Kho ứng viên") hiện cả CV ứng viên đã ứng tuyển vào JD của recruiter. CV đó bị loại âm thầm (`acceptedFiles = 0`, không có batch task), còn giao diện vẫn báo "Đã thêm N" theo số đã chọn.
   - Cách sửa: import dùng cùng phạm vi với Kho (CV của mình hoặc CV đã ứng tuyển vào JD của mình, `hasApplicationWithResumeToOwner`); giao diện báo đúng số CV được nhận, không nhận CV nào thì báo lỗi trong hộp thoại. Kèm: tải CV lên phiên thì danh sách tải lại ngay (item tạo lúc upload), không đợi cả lô chạy xong.
+- [x] **F23 🟡 ⏱~40p Pipeline: luật quanh bước Đã tuyển** (bạn chọn phương án B ngày 2026-11-19, sau khi thử N18)
+  - Vấn đề: ô "Bước hiện tại" ghi "Đã tuyển (Chỉ thành Đã tuyển khi ứng viên nhận offer)" cả khi thẻ đang ở Đã tuyển; Đã tuyển chuyển tự do sang mọi bước (kể cả lùi về Mới ứng tuyển); loại sau khi tuyển thì ứng viên vẫn thấy "Bạn đã nhận offer này"; loại nhầm thì không đưa lại Đã tuyển được.
+  - Cách sửa: câu nhắc khóa chỉ hiện khi Đã tuyển là bước muốn chuyển tới; Đã tuyển chỉ được chuyển sang Đã loại, qua bước chọn lý do (lý do mới `CANCELLED_AFTER_HIRE`, "Hủy sau khi tuyển"); Đã loại → Đã tuyển được nếu offer gần nhất đã được nhận; phía ứng viên ẩn "Bạn đã nhận offer này" khi đơn đã bị loại.
 - [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -393,6 +396,7 @@ Cách dùng:
 | [x] | G108 | **N18f** FE kéo-thả + "Chuyển sang…" + ngăn kéo chi tiết thẻ | 45 | G107, G106 |
 | [x] | G109 | **N18g** FE nút "Đưa vào tuyển dụng" ở Lọc hồ sơ; danh sách ứng viên dùng "Mở pipeline" thay ô chọn trạng thái | 30 | G105, G107 |
 | [x] | G110 | **N18h** FE ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter | 45 | G106 |
+| [x] | G111 | **F23** luật quanh bước Đã tuyển (chỉ sang Đã loại kèm lý do, loại nhầm đưa lại được, sửa nhãn ô bước) | 40 | G110 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

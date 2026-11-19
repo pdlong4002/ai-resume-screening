@@ -5,5 +5,7 @@ public enum RejectionReason {
     NOT_FIT,
     CANDIDATE_DECLINED,
     WITHDRAWN,
+    /** F23: đã tuyển rồi hủy (không đến nhận việc, hủy hợp đồng…) */
+    CANCELLED_AFTER_HIRE,
     OTHER
 }

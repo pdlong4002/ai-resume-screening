@@ -2,7 +2,7 @@ import React from 'react';
 import type { JobApplicationResponse, JobApplicationStatus } from '../../types';
 import { useLanguageStore } from '../../store';
 import { Select } from '../../ui';
-import { canMoveTo, MOVE_TARGETS } from './pipelineUtils';
+import { canMoveTo, hiredLockedFor, MOVE_TARGETS } from './pipelineUtils';
 
 export interface MoveToSelectProps {
   card: JobApplicationResponse;
@@ -32,7 +32,7 @@ export const MoveToSelect: React.FC<MoveToSelectProps> = ({ card, name, disabled
       }}
       options={MOVE_TARGETS.filter((s) => s !== card.status).map((s) => ({
         value: s,
-        label: s === 'HIRED' && card.candidateId != null ? `${tp.stages[s]} (${tp.hiredLocked})` : tp.stages[s],
+        label: s === 'HIRED' && hiredLockedFor(card) ? `${tp.stages[s]} (${tp.hiredLocked})` : tp.stages[s],
         disabled: !canMoveTo(card, s),
       }))}
     />

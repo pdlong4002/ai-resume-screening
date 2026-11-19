@@ -212,6 +212,38 @@ class OfferServiceTest {
         assertThat(notificationRepository.count()).isZero();
     }
 
+    /** F23: đã tuyển chỉ hủy được (sang Đã loại), loại nhầm thì đưa lại Đã tuyển được nhờ offer đã nhận. */
+    @Test
+    void hiredCard_OnlyGoesToRejected_AndCanBeRestored() {
+        Long offerId = sendAsRecruiter();
+        login(candidate);
+        offerService.respond(offerId, true, null);
+
+        login(recruiter);
+        assertInvalid(() -> pipelineService.moveStage(card.getId(), JobApplicationStatus.INTERVIEW, null));
+        assertInvalid(() -> pipelineService.moveStage(card.getId(), JobApplicationStatus.APPLIED, null));
+
+        JobApplicationResponse cancelled = pipelineService.moveStage(card.getId(), JobApplicationStatus.REJECTED, null);
+        assertThat(cancelled.getRejectionReason()).isEqualTo(RejectionReason.CANCELLED_AFTER_HIRE);
+        // Offer vẫn là đã nhận (lịch sử), không bị rút
+        assertThat(offerRepository.findById(offerId).orElseThrow().getStatus()).isEqualTo(OfferStatus.ACCEPTED);
+
+        JobApplicationResponse restored = pipelineService.moveStage(card.getId(), JobApplicationStatus.HIRED, null);
+        assertThat(restored.getStatus()).isEqualTo(JobApplicationStatus.HIRED);
+        assertThat(restored.getRejectionReason()).isNull();
+    }
+
+    /** F23: chưa từng nhận offer thì đang Đã loại cũng không nhảy lên Đã tuyển được. */
+    @Test
+    void rejectedCardWithoutAcceptedOffer_CannotBeHired() {
+        Long offerId = sendAsRecruiter();
+        login(candidate);
+        offerService.respond(offerId, false, null);
+
+        login(recruiter);
+        assertInvalid(() -> pipelineService.moveStage(card.getId(), JobApplicationStatus.HIRED, null));
+    }
+
     private Long sendAsRecruiter() {
         login(recruiter);
         Long offerId = offerService.send(card.getId(), request(Instant.now().plus(3, ChronoUnit.DAYS))).getOffer().getId();

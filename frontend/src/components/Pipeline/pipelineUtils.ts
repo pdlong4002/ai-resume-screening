@@ -9,7 +9,7 @@ export const BOARD_STAGES: JobApplicationStatus[] = ['APPLIED', 'REVIEWING', 'SH
 /** Mọi bước recruiter chọn được trong "Chuyển sang…" (kể cả REJECTED). */
 export const MOVE_TARGETS: JobApplicationStatus[] = [...BOARD_STAGES, 'REJECTED'];
 
-export const REJECTION_REASONS: RejectionReason[] = ['NOT_FIT', 'CANDIDATE_DECLINED', 'WITHDRAWN', 'OTHER'];
+export const REJECTION_REASONS: RejectionReason[] = ['NOT_FIT', 'CANDIDATE_DECLINED', 'WITHDRAWN', 'CANCELLED_AFTER_HIRE', 'OTHER'];
 
 export const STALE_DAYS = 7;
 
@@ -22,13 +22,26 @@ export function daysInStage(card: JobApplicationResponse, now = Date.now()): num
   return Math.max(0, Math.floor((now - new Date(since).getTime()) / 86_400_000));
 }
 
+/** F23: thẻ đang Đã loại, có tài khoản, offer gần nhất đã nhận: được đưa lại Đã tuyển (sửa loại nhầm). */
+export function canRestoreHire(card: JobApplicationResponse): boolean {
+  return card.status === 'REJECTED' && card.offer?.status === 'ACCEPTED';
+}
+
+/** Đã tuyển là bước muốn tới nhưng bị khóa (ứng viên có tài khoản chưa nhận offer). */
+export function hiredLockedFor(card: JobApplicationResponse): boolean {
+  return card.status !== 'HIRED' && card.candidateId != null && !canRestoreHire(card);
+}
+
 /**
- * Thẻ có được chuyển sang bước này không. Thẻ có tài khoản ứng viên chỉ thành Đã tuyển khi họ nhận offer;
- * kéo vào đúng cột đang đứng cũng không tính.
+ * Thẻ có được chuyển sang bước này không (khớp luật backend):
+ * - Kéo vào đúng cột đang đứng không tính.
+ * - Đã tuyển chỉ chuyển được sang Đã loại (F23).
+ * - Thẻ có tài khoản ứng viên chỉ thành Đã tuyển khi họ nhận offer, hoặc được đưa lại sau khi loại nhầm.
  */
 export function canMoveTo(card: JobApplicationResponse, target: JobApplicationStatus): boolean {
   if (card.status === target) return false;
-  if (target === 'HIRED' && card.candidateId != null) return false;
+  if (card.status === 'HIRED') return target === 'REJECTED';
+  if (target === 'HIRED') return !hiredLockedFor(card);
   return true;
 }
 

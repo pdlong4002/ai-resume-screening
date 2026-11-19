@@ -8,7 +8,7 @@ import { Badge, Button, Drawer, Select, Skeleton, Textarea } from '../../ui';
 import { FitReportCard } from '../Match';
 import { ResumePdfPreviewModal } from '../Resume';
 import { OfferSection } from './OfferSection';
-import { canMoveTo, historyKey, MOVE_TARGETS, pipelineKey, REJECTION_REASONS } from './pipelineUtils';
+import { canMoveTo, hiredLockedFor, historyKey, MOVE_TARGETS, pipelineKey, REJECTION_REASONS } from './pipelineUtils';
 
 export interface PipelineCardDrawerProps {
   /** Thẻ đọc từ dữ liệu bảng hiện tại (không giữ bản sao), null = đóng */
@@ -16,13 +16,15 @@ export interface PipelineCardDrawerProps {
   jdId: number;
   onClose: () => void;
   onMove: (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason) => Promise<void>;
+  /** Mở sẵn phần chọn lý do loại (khi chọn "Đã loại" từ bảng cho thẻ cần lý do) */
+  startRejecting?: boolean;
 }
 
 /**
  * N18f: ngăn kéo chi tiết thẻ: đổi bước (loại kèm lý do), xem CV, Fit Report, offer, ghi chú nội bộ, lịch sử.
  * Ngăn kéo là dialog nên mọi lỗi hiện tại chỗ. Nội dung đặt key theo id thẻ để form làm mới khi mở thẻ khác.
  */
-export const PipelineCardDrawer: React.FC<PipelineCardDrawerProps> = ({ card, jdId, onClose, onMove }) => {
+export const PipelineCardDrawer: React.FC<PipelineCardDrawerProps> = ({ card, jdId, onClose, onMove, startRejecting = false }) => {
   const { t } = useLanguageStore();
   const name = card ? (card.candidateName && card.candidateName !== 'N/A' ? card.candidateName : card.resumeFilename || '—') : '';
 
@@ -47,7 +49,7 @@ export const PipelineCardDrawer: React.FC<PipelineCardDrawerProps> = ({ card, jd
         </Button>
       }
     >
-      {card && <DrawerBody key={card.id} card={card} name={name} jdId={jdId} onMove={onMove} />}
+      {card && <DrawerBody key={card.id} card={card} name={name} jdId={jdId} onMove={onMove} startRejecting={startRejecting} />}
     </Drawer>
   );
 };
@@ -57,15 +59,19 @@ const DrawerBody: React.FC<{
   name: string;
   jdId: number;
   onMove: PipelineCardDrawerProps['onMove'];
-}> = ({ card, name, jdId, onMove }) => {
+  startRejecting: boolean;
+}> = ({ card, name, jdId, onMove, startRejecting }) => {
   const { t, lang } = useLanguageStore();
   const tc = t.pipelineCard;
   const tp = t.pipelinePage;
   const queryClient = useQueryClient();
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
 
-  const [pendingReject, setPendingReject] = useState(false);
-  const [reason, setReason] = useState<RejectionReason>(card.rejectionReason ?? 'NOT_FIT');
+  const [pendingReject, setPendingReject] = useState(startRejecting);
+  // F23: hủy sau khi tuyển có lý do riêng
+  const [reason, setReason] = useState<RejectionReason>(
+    card.rejectionReason ?? (card.status === 'HIRED' ? 'CANCELLED_AFTER_HIRE' : 'NOT_FIT'),
+  );
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState(false);
   const [note, setNote] = useState(card.recruiterNote ?? '');
@@ -125,8 +131,9 @@ const DrawerBody: React.FC<{
             }}
             options={MOVE_TARGETS.map((s) => ({
               value: s,
-              label: s === 'HIRED' && card.candidateId != null ? `${tp.stages[s]} (${tp.hiredLocked})` : tp.stages[s],
-              disabled: s !== card.status && s !== 'REJECTED' && !canMoveTo(card, s),
+              // Câu nhắc khóa chỉ cho bước muốn tới, không cho bước đang đứng (F23)
+              label: s === 'HIRED' && hiredLockedFor(card) ? `${tp.stages[s]} (${tp.hiredLocked})` : tp.stages[s],
+              disabled: s !== card.status && !canMoveTo(card, s),
             }))}
           />
           <Button variant="secondary" leftIcon={<FileText className="size-4" aria-hidden="true" />} onClick={() => setShowCv(true)}>
@@ -141,6 +148,8 @@ const DrawerBody: React.FC<{
             {showFit ? tc.hideFit : tc.fitReport}
           </Button>
         </div>
+
+        {card.status === 'HIRED' && !pendingReject && <p className="text-xs text-muted">{tp.hiredOnlyReject}</p>}
 
         {(pendingReject || card.status === 'REJECTED') && (
           <div className="flex flex-wrap items-end gap-2 rounded-control border border-line p-3">

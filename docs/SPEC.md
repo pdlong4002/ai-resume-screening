@@ -305,7 +305,7 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | `resume_skills` | resume_id, skill_id | PK(resume_id, skill_id) |
 | `job_descriptions` | id, owner_id, title, raw_text, source_type (`TEXT/SAMPLE/URL`), parsed_json, min_years, education_level, status (`OPEN/CLOSED`) | index(owner_id) |
 | `jd_skills` | jd_id, skill_id, type (`REQUIRED/PREFERRED`) | PK(jd_id, skill_id) |
-| `job_applications` | id, jd_id, candidate_id (NULL khi thẻ do recruiter thêm), resume_id, note (lời nhắn của ứng viên), status (`APPLIED/REVIEWING/SHORTLISTED/INTERVIEW/OFFER/HIRED/REJECTED`; INTERVIEW + OFFER từ V11, HIRED từ V13), source (`APPLICATION/SCREENING/TALENT_POOL`), stage_changed_at, rejection_reason (`NOT_FIT/CANDIDATE_DECLINED/WITHDRAWN/OTHER`), recruiter_note, added_by | Mỗi dòng = một thẻ pipeline (N18, `docs/pipeline.md`). UNIQUE(jd_id, resume_id) từ V13; index theo jd, candidate, resume; FK cascade. candidate_id chỉ có khi source = APPLICATION |
+| `job_applications` | id, jd_id, candidate_id (NULL khi thẻ do recruiter thêm), resume_id, note (lời nhắn của ứng viên), status (`APPLIED/REVIEWING/SHORTLISTED/INTERVIEW/OFFER/HIRED/REJECTED`; INTERVIEW + OFFER từ V11, HIRED từ V13), source (`APPLICATION/SCREENING/TALENT_POOL`), stage_changed_at, rejection_reason (`NOT_FIT/CANDIDATE_DECLINED/WITHDRAWN/CANCELLED_AFTER_HIRE/OTHER`), recruiter_note, added_by | Mỗi dòng = một thẻ pipeline (N18, `docs/pipeline.md`). UNIQUE(jd_id, resume_id) từ V13; index theo jd, candidate, resume; FK cascade. candidate_id chỉ có khi source = APPLICATION |
 | `application_stage_events` | id, application_id, from_status (NULL = thẻ mới), to_status, rejection_reason, actor_id, created_at | V13 (N18). Lịch sử bước; ứng viên xem thì không thấy người chuyển và lý do |
 | `offers` | id, application_id, status (`SENT/ACCEPTED/DECLINED/WITHDRAWN/EXPIRED`), start_date, salary_text, note, expires_at, decline_reason, sent_by, responded_at | V14 (N18). Tối đa một offer SENT mỗi hồ sơ (service kiểm tra). Không có job hết hạn: API trả `expired` khi đọc, nhận offer quá hạn bị chặn |
 | `match_results` | id, resume_id, jd_id, score, breakdown (JSON), explanation (JSON), claimed_skills (JSON, V5), claimed_score (V5), formula_version | **unique(resume_id, jd_id, formula_version)**, index(jd_id, score DESC) |
@@ -359,7 +359,7 @@ POST   /jds/{id}/apply                      {resumeId, note}
 GET    /jds/{id}/applications               (chủ JD) mỗi hồ sơ có `fit` = tóm tắt Fit Report (N8)
 GET    /jds/my-applications                 mỗi hồ sơ có `fit`
 DELETE /jds/applications/{applicationId}
-PATCH  /jds/applications/{applicationId}/status   {status, rejectionReason?} → chủ JD/ADMIN đổi bước (N5, N18); ghi lịch sử + audit, báo cho ứng viên. HIRED cho thẻ có ứng viên chỉ qua nhận offer
+PATCH  /jds/applications/{applicationId}/status   {status, rejectionReason?} → chủ JD/ADMIN đổi bước (N5, N18); ghi lịch sử + audit, báo cho ứng viên. HIRED cho thẻ có ứng viên chỉ qua nhận offer (hoặc đưa lại sau khi loại nhầm nếu offer gần nhất đã nhận); thẻ HIRED chỉ sang REJECTED, mặc định lý do CANCELLED_AFTER_HIRE (F23)
 GET    /jds/{id}/pipeline                           bảng pipeline: mỗi bước một cột, thẻ chờ lâu nhất trước, kèm Fit (N18)
 POST   /jds/{id}/pipeline                           {resumeIds} thêm từ Kho ứng viên (bước REVIEWING); chỉ CV của mình hoặc CV đã ứng tuyển vào tin của mình → [{resumeId, outcome ADDED/ALREADY_IN_PIPELINE/NOT_FOUND/FORBIDDEN}]
 PATCH  /jds/applications/{applicationId}/recruiter-note   {note} ghi chú nội bộ

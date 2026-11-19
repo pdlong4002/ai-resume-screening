@@ -26,7 +26,7 @@ export type JobApplicationStatus = 'APPLIED' | 'REVIEWING' | 'SHORTLISTED' | 'IN
 export type ApplicationSource = 'APPLICATION' | 'SCREENING' | 'TALENT_POOL';
 
 /** N18: lý do loại (chỉ recruiter thấy) */
-export type RejectionReason = 'NOT_FIT' | 'CANDIDATE_DECLINED' | 'WITHDRAWN' | 'OTHER';
+export type RejectionReason = 'NOT_FIT' | 'CANDIDATE_DECLINED' | 'WITHDRAWN' | 'CANCELLED_AFTER_HIRE' | 'OTHER';
 
 export type OfferStatus = 'SENT' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED';
 
