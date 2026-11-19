@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 import { toast } from 'sonner';
-import { screeningService } from '../services';
+import { pipelineService, screeningService } from '../services';
 import type {
   ScreeningResponse,
   ScreeningItemResponse,
@@ -25,7 +25,7 @@ import type {
   ScreeningStatsResponse,
   PageResponse,
 } from '../types';
-import { Badge, Button, Card, cn, IconButton, PageHeader, Toggle } from '../ui';
+import { Badge, Button, Card, cn, ConfirmDialog, IconButton, PageHeader, Toggle } from '../ui';
 import { ParsedResumeModal } from '../components/Resume';
 import { JobDescriptionModal } from '../components/JD';
 import {
@@ -93,6 +93,10 @@ export const ScreeningDetailPage: React.FC = () => {
           : [...prev, candidateId],
     );
   }, []);
+
+  // N18 (G109): đưa người đã Shortlist sang bảng Tuyển dụng (phiên ẩn danh: hỏi xác nhận trước)
+  const [movingToPipelineId, setMovingToPipelineId] = useState<number | null>(null);
+  const [confirmPipeline, setConfirmPipeline] = useState<ScreeningItemResponse | null>(null);
 
   // Import from Talent Pool Modal state
   const [isImportTalentModalOpen, setIsImportTalentModalOpen] = useState(false);
@@ -167,6 +171,28 @@ export const ScreeningDetailPage: React.FC = () => {
       ),
     [queryClient, screeningId],
   );
+
+  // Bảng xếp hạng không nằm trong dialog nên báo bằng toast; hộp xác nhận ẩn danh đóng trước khi toast
+  const moveToPipeline = useCallback(async (candidate: ScreeningItemResponse) => {
+    setConfirmPipeline(null);
+    setMovingToPipelineId(candidate.id);
+    try {
+      const [result] = await pipelineService.moveScreeningItems(screeningId, [candidate.id]);
+      if (result?.outcome === 'ADDED') toast.success(t.applicationPipeline.moved);
+      else if (result?.outcome === 'ALREADY_IN_PIPELINE') toast.info(t.applicationPipeline.movedAlready);
+      else toast.error(t.applicationPipeline.moveFailed);
+      await fetchResults();
+    } catch {
+      toast.error(t.applicationPipeline.moveFailed);
+    } finally {
+      setMovingToPipelineId(null);
+    }
+  }, [screeningId, fetchResults, t.applicationPipeline]);
+
+  const requestMoveToPipeline = useCallback((candidate: ScreeningItemResponse) => {
+    if (screening?.blindMode) setConfirmPipeline(candidate);
+    else moveToPipeline(candidate);
+  }, [screening?.blindMode, moveToPipeline]);
 
   // Khi batch task kết thúc: thông báo một lần, tắt polling, tải lại dữ liệu
   const handleTaskFinished = useCallback((task: TaskResponse) => {
@@ -562,6 +588,8 @@ export const ScreeningDetailPage: React.FC = () => {
         handleUpdateDecision={handleTableDecision}
         compareIds={compareIds}
         toggleCompare={toggleCompare}
+        onMoveToPipeline={requestMoveToPipeline}
+        movingToPipelineId={movingToPipelineId}
       />
 
       {/* N4: thanh so sánh, dính đáy màn hình khi đã chọn ứng viên */}
@@ -592,6 +620,15 @@ export const ScreeningDetailPage: React.FC = () => {
           </div>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={confirmPipeline !== null}
+        onClose={() => setConfirmPipeline(null)}
+        onConfirm={() => confirmPipeline && moveToPipeline(confirmPipeline)}
+        title={t.applicationPipeline.blindTitle}
+        message={t.applicationPipeline.blindMessage}
+        confirmLabel={t.applicationPipeline.blindConfirm}
+      />
 
       <CandidateCompareModal
         key={compareIds.join(',')}

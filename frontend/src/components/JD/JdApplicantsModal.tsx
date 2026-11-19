@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, ClipboardCheck, Clock, FileText, GraduationCap, Mail, Trash2, Users } from 'lucide-react';
+import { Calendar, ClipboardCheck, Clock, FileText, GraduationCap, Mail, SquareKanban, Trash2, Users } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { jdService } from '../../services';
-import type { JdResponse, JobApplicationResponse, JobApplicationStatus } from '../../types';
+import type { JdResponse, JobApplicationResponse } from '../../types';
 import { useLanguageStore } from '../../store';
-import { Avatar, Badge, Button, ConfirmDialog, Drawer, EmptyState, IconButton, Select, Skeleton, type BadgeTone } from '../../ui';
+import { Avatar, Badge, Button, ConfirmDialog, Drawer, EmptyState, IconButton, Skeleton, type BadgeTone } from '../../ui';
 import { ResumePdfPreviewModal } from '../Resume';
-import { APPLICATION_STATUSES, avatarSrc } from '../../utils';
+import { APPLICATION_STATUS_TONE, avatarSrc } from '../../utils';
 import { FitReportCard } from '../Match';
 
 interface JdApplicantsModalProps {
@@ -29,6 +30,7 @@ const apiMessage = (err: unknown) =>
 export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({ isOpen, onClose, jd, onApplicationDeleted }) => {
   const { t, lang } = useLanguageStore();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [previewApp, setPreviewApp] = useState<JobApplicationResponse | null>(null);
   const [deleteApp, setDeleteApp] = useState<JobApplicationResponse | null>(null);
@@ -36,9 +38,6 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({ isOpen, on
   const [error, setError] = useState<string | null>(null);
   // N8: Fit Report đang mở (theo id hồ sơ ứng tuyển)
   const [openFitId, setOpenFitId] = useState<number | null>(null);
-  // N5: hồ sơ đang lưu trạng thái + hồ sơ vừa lưu lỗi (báo ngay dưới ô chọn, không toast vì ngăn kéo đang mở)
-  const [savingStatusId, setSavingStatusId] = useState<number | null>(null);
-  const [statusErrorId, setStatusErrorId] = useState<number | null>(null);
 
   const key = ['applications', 'jd', jd?.id];
   const appsQuery = useQuery({
@@ -67,21 +66,6 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({ isOpen, on
     }
   };
 
-  const changeStatus = async (app: JobApplicationResponse, status: JobApplicationStatus) => {
-    if (status === app.status) return;
-    setSavingStatusId(app.id);
-    setStatusErrorId(null);
-    try {
-      const updated = await jdService.updateApplicationStatus(app.id, status);
-      queryClient.setQueryData<JobApplicationResponse[]>(key, (prev) =>
-        prev?.map((a) => (a.id === app.id ? { ...a, status: updated.status } : a)),
-      );
-    } catch {
-      setStatusErrorId(app.id);
-    } finally {
-      setSavingStatusId(null);
-    }
-  };
 
   const formatExperience = (years: number) =>
     years === 0 ? t.common.fresher : `${Math.round(years * 10) / 10} ${t.common.years}`;
@@ -106,9 +90,20 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({ isOpen, on
           )
         }
         footer={
-          <Button variant="secondary" onClick={onClose}>
-            {t.ui.close}
-          </Button>
+          <>
+            {jd && (
+              <Button
+                variant="secondary"
+                leftIcon={<SquareKanban className="size-4" aria-hidden="true" />}
+                onClick={() => navigate(`/pipeline?jd=${jd.id}`)}
+              >
+                {t.applicationPipeline.openPipeline}
+              </Button>
+            )}
+            <Button variant="secondary" onClick={onClose}>
+              {t.ui.close}
+            </Button>
+          </>
         }
       >
         <div className="flex flex-col gap-3">
@@ -179,33 +174,11 @@ export const JdApplicantsModal: React.FC<JdApplicantsModalProps> = ({ isOpen, on
                       </div>
                     </div>
 
-                    {/* N5: bước trong pipeline; đổi là ứng viên nhận thông báo */}
-                    <div className="flex flex-col gap-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Select
-                          aria-label={t.applicationPipeline.statusLabel.replace('{name}', name)}
-                          aria-describedby={`app-status-hint-${app.id}`}
-                          containerClassName="w-48"
-                          value={app.status}
-                          disabled={savingStatusId === app.id}
-                          onChange={(e) => changeStatus(app, e.target.value as JobApplicationStatus)}
-                          options={APPLICATION_STATUSES.map((s) => ({ value: s, label: t.applicationsPage.status[s] }))}
-                        />
-                        {savingStatusId === app.id && (
-                          <span role="status" className="text-xs text-muted">
-                            {t.applicationPipeline.saving}
-                          </span>
-                        )}
-                      </div>
-                      <p id={`app-status-hint-${app.id}`} className="text-xs text-muted">
-                        {t.applicationPipeline.notifyHint}
-                      </p>
-                      {statusErrorId === app.id && (
-                        <p role="alert" className="text-xs text-danger-700">
-                          {t.applicationPipeline.saveFailed}
-                        </p>
-                      )}
-                    </div>
+                    {/* N18 (G109): đổi bước ở trang Tuyển dụng; ở đây chỉ hiện bước hiện tại */}
+                    <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                      {t.applicationPipeline.currentStage}
+                      <Badge tone={APPLICATION_STATUS_TONE[app.status] ?? 'neutral'}>{t.pipelinePage.stages[app.status]}</Badge>
+                    </p>
 
                     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                       {app.resumeExperienceYears != null && (

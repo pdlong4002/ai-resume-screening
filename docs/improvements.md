@@ -127,7 +127,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Cách làm: `GET /api/screenings/{id}/stats` tính trên cả phiên (match mới nhất của mỗi CV, bỏ CV chưa có điểm): điểm TB/cao/thấp, 5 khoảng điểm, TB từng thành phần (chỉ tính CV có thành phần đó), số quyết định. Không có tên/email nên dùng được cả khi ẩn danh.
 - [x] **N16 🟡 ⏱~60p Trang Tổng quan** (bạn chọn 2026-11-19): trang đầu tiên sau đăng nhập (`/dashboard`, `/` chuyển về đây). Ứng viên: CV sẵn sàng, điểm cao nhất, số match, đơn ứng tuyển, kỹ năng nên học (gộp skill thiếu qua các match), match / đơn gần đây. Recruiter: tin đang mở, ứng viên ứng tuyển, phiên đang chạy, CV trong kho, phiên gần đây, tin nhiều ứng viên nhất. Chỉ dùng API có sẵn.
 - [x] **N17 🟡 ⏱~45p Nhóm Quản trị cho ADMIN** (bạn chọn 2026-11-19): menu "Quản trị" (`/admin`, chỉ ADMIN): nút Reindex vector (trước phải gọi API qua Swagger) và Nhật ký hoạt động (API mới `GET /api/admin/audit-logs`, lọc theo hành động, phân trang, kèm email người thực hiện).
-- [ ] **N18 🔴 ⏱~360p Pipeline tuyển dụng** (bạn chọn 2026-11-19, thiết kế đầy đủ ở `docs/pipeline.md`): trang "Tuyển dụng" dạng bảng cột theo từng tin (Mới → Xem xét → Vòng trong → Phỏng vấn → Offer → Đã tuyển, Đã loại kèm lý do); nối phiên lọc và Kho ứng viên vào pipeline; offer hai chiều (ứng viên Nhận/Từ chối); lịch sử bước; thông báo cho cả recruiter. Đã chốt Q1–Q7 theo khuyến nghị (dừng ở Đã tuyển, offer có lương dạng chữ, bấm nút để đưa từ phiên lọc, làm mockup trước, phiên ẩn danh cho đưa sang kèm xác nhận, rút đơn = Đã loại, tự viết kéo-thả).
+- [x] **N18 🔴 ⏱~360p Pipeline tuyển dụng** (bạn chọn 2026-11-19, thiết kế đầy đủ ở `docs/pipeline.md`): trang "Tuyển dụng" dạng bảng cột theo từng tin (Mới → Xem xét → Vòng trong → Phỏng vấn → Offer → Đã tuyển, Đã loại kèm lý do); nối phiên lọc và Kho ứng viên vào pipeline; offer hai chiều (ứng viên Nhận/Từ chối); lịch sử bước; thông báo cho cả recruiter. Đã chốt Q1–Q7 theo khuyến nghị (dừng ở Đã tuyển, offer có lương dạng chữ, bấm nút để đưa từ phiên lọc, làm mockup trước, phiên ẩn danh cho đưa sang kèm xác nhận, rút đơn = Đã loại, tự viết kéo-thả).
 - [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -391,8 +391,8 @@ Cách dùng:
 | [x] | G106 | **N18d** offer: bảng `offers`, gửi / rút / nhận / từ chối / hết hạn, thông báo 2 chiều | 45 | G103 |
 | [x] | G107 | **N18e** FE trang Tuyển dụng + menu + bảng cột (mobile dạng Tabs) | 45 | G104 |
 | [x] | G108 | **N18f** FE kéo-thả + "Chuyển sang…" + ngăn kéo chi tiết thẻ | 45 | G107, G106 |
-| [ ] | G109 | **N18g** FE nút "Đưa vào tuyển dụng" ở Lọc hồ sơ; danh sách ứng viên dùng "Mở pipeline" thay ô chọn trạng thái | 30 | G105, G107 |
-| [ ] | G110 | **N18h** FE ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter | 45 | G106 |
+| [x] | G109 | **N18g** FE nút "Đưa vào tuyển dụng" ở Lọc hồ sơ; danh sách ứng viên dùng "Mở pipeline" thay ô chọn trạng thái | 30 | G105, G107 |
+| [x] | G110 | **N18h** FE ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter | 45 | G106 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

@@ -76,6 +76,21 @@ export const pipelineService = {
     return response.data.result;
   },
 
+  /** Ứng viên trả lời offer của mình. POST /api/offers/{id}/respond */
+  respondOffer: async (offerId: number, accepted: boolean, reason?: string): Promise<JobApplicationResponse> => {
+    const response = await apiClient.post<ApiResponse<JobApplicationResponse>>(API_ENDPOINTS.OFFERS.RESPOND(offerId), {
+      accepted,
+      reason,
+    });
+    return response.data.result;
+  },
+
+  /** Ứng viên rút đơn (thành Đã loại, không xóa). POST /api/jds/applications/{id}/withdraw */
+  withdrawApplication: async (applicationId: number): Promise<JobApplicationResponse> => {
+    const response = await apiClient.post<ApiResponse<JobApplicationResponse>>(API_ENDPOINTS.JDS.APPLICATION_WITHDRAW(applicationId));
+    return response.data.result;
+  },
+
   /** POST /api/screenings/{id}/items/to-pipeline */
   moveScreeningItems: async (screeningId: number, itemIds: number[]): Promise<AddToPipelineResult[]> => {
     const response = await apiClient.post<ApiResponse<AddToPipelineResult[]>>(API_ENDPOINTS.SCREENINGS.TO_PIPELINE(screeningId), {

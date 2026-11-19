@@ -1,6 +1,6 @@
 # Pipeline tuyển dụng (đề xuất N18)
 
-> Trạng thái: **đã chốt 2026-11-19** (Q1–Q7 theo khuyến nghị, xem mục 8). Đã vào backlog: mục `N18`, nhóm G102–G110 trong `improvements.md`. Bước đầu là mockup (G102). Mockup (4 màn: bảng Tuyển dụng, ngăn kéo thẻ, Đơn ứng tuyển có offer, bảng trên mobile): <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
+> Trạng thái: **đã làm xong 2026-11-19** (G102–G110). Đã chốt 2026-11-19 (Q1–Q7 theo khuyến nghị, xem mục 8). Đã vào backlog: mục `N18`, nhóm G102–G110 trong `improvements.md`. Bước đầu là mockup (G102). Mockup (4 màn: bảng Tuyển dụng, ngăn kéo thẻ, Đơn ứng tuyển có offer, bảng trên mobile): <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
 > Ngày viết: 2026-11-19. Dựa trên code sau N5 (G83–G85, commit `c96a37e`).
 
 ## 1. Vấn đề hiện tại

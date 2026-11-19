@@ -7,8 +7,6 @@ import type {
   JdResponse,
   JdSampleResponse,
   JdSubmitResponse,
-  JobApplicationResponse,
-  JobApplicationStatus,
 } from '../types';
 
 export const jdService = {
@@ -145,20 +143,5 @@ export const jdService = {
     await apiClient.delete<ApiResponse<void>>(
       API_ENDPOINTS.JDS.APPLICATION_DELETE(applicationId)
     );
-  },
-
-  /**
-   * N5: recruiter chuyển hồ sơ sang bước khác của pipeline (ứng viên nhận thông báo)
-   * Endpoint: PATCH /api/jds/applications/{applicationId}/status
-   */
-  updateApplicationStatus: async (
-    applicationId: number | string,
-    status: JobApplicationStatus
-  ): Promise<JobApplicationResponse> => {
-    const response = await apiClient.patch<ApiResponse<JobApplicationResponse>>(
-      API_ENDPOINTS.JDS.APPLICATION_STATUS(applicationId),
-      { status }
-    );
-    return response.data.result;
   },
 };

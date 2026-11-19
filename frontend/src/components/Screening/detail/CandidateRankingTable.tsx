@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Search, UploadCloud, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Search, SquareKanban, UploadCloud, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { ScreeningDecision, ScreeningItemResponse, ScreeningResponse } from '../../../types';
 import { useLanguageStore } from '../../../store';
 import { avatarSrc } from '../../../utils';
@@ -50,6 +51,9 @@ export interface CandidateRankingTableProps {
   /** N4: id các ứng viên đang chọn để so sánh (tối đa {@link MAX_COMPARE}) */
   compareIds: number[];
   toggleCompare: (candidateId: number) => void;
+  /** N18: đưa một ứng viên đã Shortlist sang bảng Tuyển dụng */
+  onMoveToPipeline: (candidate: ScreeningItemResponse) => void;
+  movingToPipelineId: number | null;
 }
 
 /** N4: số ứng viên so sánh cùng lúc (khớp giới hạn của backend). */
@@ -85,6 +89,8 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
   handleUpdateDecision,
   compareIds,
   toggleCompare,
+  onMoveToPipeline,
+  movingToPipelineId,
 }) => {
   const { t } = useLanguageStore();
   const blind = screening?.blindMode ?? false;
@@ -285,13 +291,37 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
                       </div>
                     </TD>
                     <TD className="text-right" onClick={(e) => e.stopPropagation()}>
-                      <div className="inline-flex items-center gap-1">
-                        <Button variant="secondary" size="sm" onClick={() => openCandidateDrawer(c, 'cv')}>
-                          {t.screening.viewCv}
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => openCandidateDrawer(c, 'match')}>
-                          {t.screening.aiScore}
-                        </Button>
+                      <div className="inline-flex flex-col items-end gap-1.5">
+                        <div className="inline-flex items-center gap-1">
+                          <Button variant="secondary" size="sm" onClick={() => openCandidateDrawer(c, 'cv')}>
+                            {t.screening.viewCv}
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={() => openCandidateDrawer(c, 'match')}>
+                            {t.screening.aiScore}
+                          </Button>
+                        </div>
+                        {/* N18 (G109): người đã Shortlist đưa sang bảng Tuyển dụng; đã có thì hiện bước hiện tại */}
+                        {c.pipelineStatus ? (
+                          <Link
+                            to={`/pipeline?jd=${screening?.jdId ?? ''}`}
+                            className="text-xs font-semibold text-brand-800 underline-offset-2 hover:underline"
+                          >
+                            {t.applicationPipeline.inPipeline.replace('{stage}', t.pipelinePage.stages[c.pipelineStatus])}
+                          </Link>
+                        ) : (
+                          c.decision === 'SHORTLISTED' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              leftIcon={<SquareKanban className="size-3.5" aria-hidden="true" />}
+                              loading={movingToPipelineId === c.id}
+                              aria-label={t.applicationPipeline.moveLabel.replace('{name}', name)}
+                              onClick={() => onMoveToPipeline(c)}
+                            >
+                              {t.applicationPipeline.moveToPipeline}
+                            </Button>
+                          )
+                        )}
                       </div>
                     </TD>
                   </TR>

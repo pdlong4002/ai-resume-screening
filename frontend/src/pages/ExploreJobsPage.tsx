@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Briefcase, Calendar, Clock, GraduationCap, RefreshCw, Search, Sparkles, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { jdService } from '../services';
+import { jdService, pipelineService } from '../services';
 import type { JdResponse, JobApplicationResponse } from '../types';
 import { JobDescriptionModal, ApplyJobModal, JdApplicantsModal } from '../components/JD';
 import { NewMatchDialog } from '../components/Match';
@@ -105,7 +105,8 @@ export const ExploreJobsPage: React.FC = () => {
     if (!withdrawApp) return;
     setIsWithdrawing(true);
     try {
-      await jdService.deleteJobApplication(withdrawApp.id);
+      // N18 (Q6): rút đơn = Đã loại (nhà tuyển dụng vẫn thấy lịch sử), không xóa
+      await pipelineService.withdrawApplication(withdrawApp.id);
       setWithdrawApp(null);
       toast.success(t.exploreJobsPage.withdrawSuccess);
       refresh();
@@ -375,7 +376,7 @@ export const ExploreJobsPage: React.FC = () => {
                             </Button>
                           </>
                         ) : applied ? (
-                          app && (
+                          app && app.status !== 'HIRED' && app.status !== 'REJECTED' && (
                             <Button variant="secondary" size="sm" onClick={() => setWithdrawApp(app)}>
                               {t.exploreJobsPage.withdraw}
                             </Button>

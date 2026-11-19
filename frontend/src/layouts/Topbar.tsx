@@ -101,8 +101,8 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
 export function Topbar({ onOpenMobileNav, onLogout }: TopbarProps) {
   const { t } = useLanguageStore();
   const { user } = useAuthStore();
-  // N5: hiện chỉ ứng viên nhận thông báo (đổi trạng thái đơn ứng tuyển), nên chỉ họ thấy chuông
-  const showNotifications = user?.role === 'CANDIDATE';
+  // N5: ứng viên nhận thông báo đổi bước / offer; N18: recruiter (và ADMIN chủ tin) nhận thông báo ứng viên trả lời offer
+  const showNotifications = user != null;
   return (
     <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 sm:px-6 lg:px-8">
       <div className="flex items-center gap-2">

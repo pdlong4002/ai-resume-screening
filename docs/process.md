@@ -60,8 +60,8 @@ Chọn ngày 2026-11-19, đợt 4: N18 pipeline tuyển dụng (thiết kế `do
 - [x] **G106** N18d offer hai chiều
 - [x] **G107** N18e FE trang Tuyển dụng
 - [x] **G108** N18f FE kéo-thả + ngăn kéo thẻ
-- [ ] **G109** N18g FE nối Lọc hồ sơ + Tin tuyển dụng
-- [ ] **G110** N18h FE phía ứng viên + chuông recruiter
+- [x] **G109** N18g FE nối Lọc hồ sơ + Tin tuyển dụng
+- [x] **G110** N18h FE phía ứng viên + chuông recruiter
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -108,13 +108,13 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
-- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng, lượt 1 + 2 xong.**
+- **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110), đã push.**
   - Thiết kế: `docs/pipeline.md` (Q1–Q7 theo khuyến nghị + 2 luật chốt khi code ở mục 4). Mockup đã duyệt: <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
-  - Xong: G102 (mockup), G103, G104, G106 (backend, lượt 1), G105 (đưa người Shortlist từ phiên lọc sang pipeline, backend), G107 (trang **Tuyển dụng** `/pipeline` + menu), G108 (kéo-thả, "Chuyển sang…", ngăn kéo thẻ: bước + lý do loại, xem CV, Fit, offer, ghi chú, lịch sử). Commit local, **chưa push** (push gộp sau khi xong N18).
-  - **Việc tiếp theo: lượt 3 = G109 → G110** (~75p): nút "Đưa vào tuyển dụng" ở Lọc hồ sơ (API G105 đã có) + "Mở pipeline" ở Tin tuyển dụng thay ô chọn trạng thái; phía ứng viên: thẻ offer Nhận/Từ chối, lịch sử ngắn, rút đơn = Đã loại; chuông cho recruiter.
-  - Trong lúc chờ lượt 3: nút "Rút đơn" của ứng viên vẫn gọi API xóa; ứng viên chưa có nút Nhận/Từ chối offer trên giao diện (API đã có).
-  - Migration mới V13, V14: lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng (DB local đã kiểm tra: không có hồ sơ trùng).
-  - **Chưa xem bằng mắt** bảng Tuyển dụng: kéo-thả (đặc biệt Firefox), dạng tab trên mobile, ngăn kéo thẻ (đã thêm vào checklist).
+  - Recruiter: trang **Tuyển dụng** `/pipeline` (bảng cột, kéo-thả, "Chuyển sang…", ngăn kéo thẻ có offer / ghi chú / lịch sử), nút "Đưa vào tuyển dụng" ở Lọc hồ sơ, "Mở bảng Tuyển dụng" ở danh sách ứng viên của tin, chuông thông báo khi ứng viên trả lời offer. Ứng viên: thẻ offer Nhận/Từ chối, lịch sử đơn, rút đơn = Đã loại (cả trang Đơn ứng tuyển và Việc làm).
+  - Migration mới V11–V14: lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng (DB local đã kiểm tra: không có hồ sơ trùng).
+  - **Chưa xem bằng mắt** toàn bộ N18 (checklist mục N18).
+  - **Ổ C: đầy (0 GB trống) lúc 2026-11-19 tối.** Docker giữ ~69,6 GB image (~15 GB thu hồi được: container đã dừng, image không dùng). Chưa xóa gì, chờ bạn quyết. Trong lúc đầy: `npm run …` lỗi ENOSPC (cache npm ở C:), chạy thẳng `node_modules/.bin/oxlint`, `tsc`, `vite` thì được; test backend có thể lỗi vì file tạm ở C:.
+  - Đề xuất tiếp (chờ bạn chọn): xem tay N18 + checklist; G71–G72 README; G10–G12 bộ đánh giá AI (cần ~30 CV + 10 JD mẫu); C1+ trợ lý AI; G66–G70 Docker + deploy.
 - **Bàn giao 2026-11-19 (đợt 3):** làm thẳng trên `main` (không tách nhánh, ít commit). Đã push lên GitHub toàn bộ, gồm G38–G39, G81–G82 và G83–G85 (bạn để Claude quyết việc push sau N5).
   - Trên `main` có: UI rebuild U1–U8, G93, G13–G14 (formula v4), G45, G94–G101 (sửa xóa/thêm ứng viên, ảnh đại diện V10, thống kê cả phiên, Đơn ứng tuyển, Trợ giúp, nút Xem JD, Tổng quan, Quản trị: Reindex + Nhật ký), G41–G43 (Từ điển skill), G38–G39 (Testcontainers), G81–G82 (so sánh ứng viên), G83–G85 (pipeline ứng tuyển INTERVIEW/OFFER V11 + thông báo in-app V12). Lint frontend 0 cảnh báo; backend 304 test qua (5 integration test chạy trên Docker, V1–V12 trên MySQL 8.4).
   - **Migration mới V11, V12:** lần chạy backend tới trên MySQL90 local, Flyway tự áp dụng.
@@ -192,6 +192,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G83, G84, G85** (N5 pipeline ứng tuyển INTERVIEW/OFFER + thông báo in-app), 2026-11-19
 - [x] **G102** (N18 mockup), **G103, G104, G106** (N18 lượt 1: backend pipeline + offer), 2026-11-19
 - [x] **G105, G107, G108** (N18 lượt 2: phiên lọc → pipeline, trang Tuyển dụng, kéo-thả, ngăn kéo thẻ), 2026-11-19
+- [x] **G109, G110** (N18 lượt 3: nối Lọc hồ sơ + Tin tuyển dụng vào pipeline, offer phía ứng viên, chuông recruiter) → **N18 xong**, 2026-11-19
 
 ## Cách ghi Nhật ký
 
@@ -209,6 +210,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-19 (tối): N18 lượt 3 = G109, G110 (nối Lọc hồ sơ / Tin tuyển dụng, offer phía ứng viên, chuông recruiter) → N18 xong
+- Thời gian: ước lượng ~75 phút / thực tế ~35 phút
+- Đã làm (chỉ frontend; API đã có từ lượt 1–2):
+  - G109: bảng xếp hạng phiên lọc có nút "Đưa vào tuyển dụng" cho người đã Shortlist (phiên ẩn danh: hộp xác nhận lộ danh tính trước), người đã có trong bảng thì hiện "Tuyển dụng: <bước>" dẫn tới `/pipeline?jd=`. Danh sách ứng viên của tin (`JdApplicantsModal`): bỏ ô chọn trạng thái của G85, chỉ hiện bước hiện tại + nút "Mở bảng Tuyển dụng". Bỏ `jdService.updateApplicationStatus` (đã thay bằng `pipelineService.moveStage`).
+  - G110: trang Đơn ứng tuyển: thẻ offer (ngày bắt đầu, lương, hạn trả lời + số ngày còn lại, lời nhắn) với Nhận (hộp xác nhận) / Từ chối (hộp có lý do, lỗi hiện trong hộp); offer quá hạn / đã trả lời hiện trạng thái; "Lịch sử đơn" tải khi mở; thanh bước có Đã tuyển. Rút đơn ở trang Đơn ứng tuyển và Việc làm gọi API rút đơn (thành Đã loại), ẩn khi đơn đã kết thúc; câu xác nhận nói rõ không nộp lại được. Chuông hiện cho mọi vai trò; thông báo OFFER_RESPONDED mở thẳng bảng Tuyển dụng của tin; câu trống riêng cho recruiter.
+- File chính: `CandidateRankingTable.tsx`, `ScreeningDetailPage.tsx`, `JdApplicantsModal.tsx`, `ApplicationsPage.tsx`, `ExploreJobsPage.tsx`, `NotificationBell.tsx`, `Topbar.tsx`, `pipeline.service.ts`, `jd.service.ts`, locales.
+- Kiểm tra: `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK (chạy thẳng binary vì ổ C: đầy làm `npm run` lỗi ENOSPC). Không đổi backend trong lượt này (lần chạy đủ gần nhất: 329 test qua ở lượt 2).
+- Còn lại / lưu ý:
+  - Ổ C: đầy: chưa dọn, chờ bạn (xem mục Đang làm).
+  - Chưa xem bằng mắt toàn bộ N18.
+  - Sau khi rút đơn, ứng viên không nộp lại được vào cùng tin (luật cũ chặn theo ứng viên + tin).
 
 ### 2026-11-19 (tối): N18 lượt 2 = G105, G107, G108 (phiên lọc → pipeline, trang Tuyển dụng, kéo-thả, ngăn kéo thẻ)
 - Thời gian: ước lượng ~120 phút / thực tế ~50 phút

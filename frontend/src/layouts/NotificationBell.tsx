@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Bell, BellOff, CheckCheck } from 'lucide-react';
 import { notificationService } from '../services';
 import type { NotificationResponse } from '../types';
-import { useLanguageStore } from '../store';
+import { useAuthStore, useLanguageStore } from '../store';
 import { Button, cn, Drawer, EmptyState, IconButton, Skeleton } from '../ui';
 import { formatRelativeTime } from '../utils';
 
@@ -18,6 +18,7 @@ const UNREAD_POLL_MS = 60_000;
  */
 export function NotificationBell() {
   const { t, lang } = useLanguageStore();
+  const { user } = useAuthStore();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -69,8 +70,14 @@ export function NotificationBell() {
       }
       refresh();
     }
-    queryClient.invalidateQueries({ queryKey: ['applications', 'me'] });
     setOpen(false);
+    // N18: thông báo cho recruiter (ứng viên trả lời offer) mở thẳng bảng Tuyển dụng của tin đó
+    if (n.type === 'OFFER_RESPONDED' && n.metadata?.jdId) {
+      queryClient.invalidateQueries({ queryKey: ['pipeline', n.metadata.jdId] });
+      navigate(`/pipeline?jd=${n.metadata.jdId}`);
+      return;
+    }
+    queryClient.invalidateQueries({ queryKey: ['applications', 'me'] });
     navigate('/applications');
   };
 
@@ -143,7 +150,7 @@ export function NotificationBell() {
             }
           />
         ) : items.length === 0 ? (
-          <EmptyState icon={<Bell className="size-6" />} title={t.notifications.empty} description={t.notifications.emptyHint} />
+          <EmptyState icon={<Bell className="size-6" />} title={t.notifications.empty} description={user?.role === 'CANDIDATE' ? t.notifications.emptyHint : t.notifications.emptyHintRecruiter} />
         ) : (
           <div className="flex flex-col gap-3">
             <ul className="flex flex-col gap-2">
