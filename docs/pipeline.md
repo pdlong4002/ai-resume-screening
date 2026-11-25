@@ -93,7 +93,7 @@ Tuyển dụng ▸ [Backend Engineer ▾]   Tìm ứng viên…            [+ Th
 
 | Sự kiện | Người nhận | Loại thông báo |
 | --- | --- | --- |
-| Đổi bước | Ứng viên | `APPLICATION_STATUS_CHANGED` (đã có) |
+| Đổi bước (F27: chỉ lần đầu vào Phỏng vấn và lần đầu bị loại; các bước khác và kéo qua lại không báo) | Ứng viên | `APPLICATION_STATUS_CHANGED` (đã có) |
 | Gửi offer | Ứng viên | `OFFER_SENT` (mới) |
 | Ứng viên nhận / từ chối offer | Recruiter chủ tin | `OFFER_RESPONDED` (mới) |
 | Ứng viên mới tự ứng tuyển | Recruiter chủ tin | `APPLICATION_RECEIVED` (mới) |

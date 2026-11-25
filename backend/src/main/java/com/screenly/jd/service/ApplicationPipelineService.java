@@ -52,7 +52,8 @@ public interface ApplicationPipelineService {
     /**
      * Điểm duy nhất đổi bước (dùng nội bộ module jd: ứng tuyển, offer…; quyền do nơi gọi kiểm tra):
      * trạng thái, thời điểm vào bước, lý do loại, lịch sử, audit và (tùy) thông báo cho ứng viên.
-     * notifyCandidate = false khi nơi gọi tự gửi thông báo riêng (ví dụ gửi offer).
+     * notifyCandidate = false khi nơi gọi tự gửi thông báo riêng (ví dụ gửi offer). F27: kể cả khi true, chỉ báo khi vào
+     * INTERVIEW hoặc REJECTED lần đầu.
      *
      * @return false nếu thẻ đã ở đúng bước (và đúng lý do) đó, không làm gì
      */

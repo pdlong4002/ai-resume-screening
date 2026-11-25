@@ -313,7 +313,7 @@ Migration nằm ở `backend/src/main/resources/db/migration`, từ V1 đến V4
 | `screening_items` | id, screening_id, resume_id, decision (`PENDING/SHORTLISTED/REJECTED`), note, decided_at | unique(screening_id, resume_id) |
 | `processing_tasks` | id, type (`PARSE_RESUME/PARSE_JD/MATCH_PAIR/SCREENING_BATCH`), ref_id, owner_id, status (`PENDING/RUNNING/DONE/FAILED`), attempts, error_message, progress_total/done/failed (V6) | index(owner_id, status) |
 | `audit_logs` | id, actor_id, action, entity_type, entity_id, metadata (JSON) | index(actor_id), index(entity_type, entity_id). Ghi sau khi transaction commit (module `audit`); metadata không chứa nội dung/tên file CV |
-| `notifications` | id, user_id, type (`APPLICATION_STATUS_CHANGED`, `OFFER_SENT`, `APPLICATION_INVITED` (F25) cho ứng viên; `OFFER_RESPONDED` cho recruiter, N18), ref_id, metadata (JSON: jdId, jdTitle, from, to), read_at, created_at | V12 (N5). index(user_id, created_at), index(user_id, read_at); FK user cascade. Tạo đồng bộ trong transaction đổi trạng thái; frontend dựng câu theo ngôn ngữ từ metadata |
+| `notifications` | id, user_id, type (`APPLICATION_STATUS_CHANGED` (F27: chỉ lần đầu vào INTERVIEW / REJECTED), `OFFER_SENT`, `APPLICATION_INVITED` (F25) cho ứng viên; `OFFER_RESPONDED` cho recruiter, N18), ref_id, metadata (JSON: jdId, jdTitle, from, to), read_at, created_at | V12 (N5). index(user_id, created_at), index(user_id, read_at); FK user cascade. Tạo đồng bộ trong transaction đổi trạng thái; frontend dựng câu theo ngôn ngữ từ metadata |
 
 ### 7.3 Vector & so khớp ngữ nghĩa
 

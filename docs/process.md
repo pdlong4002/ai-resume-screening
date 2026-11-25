@@ -70,6 +70,10 @@ Chọn ngày 2026-11-19 (bạn chọn phương án B sau khi thử N18):
 - [x] **G113** F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên
 - [x] **G114** F26 nhãn CV nhà tuyển dụng tải lên
 
+Chọn ngày 2026-11-25:
+
+- [x] **G115** F27 bớt thông báo khi recruiter chuyển bước
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -205,6 +209,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G112** (F24 bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer), 2026-11-19
 - [x] **G113** (F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên), 2026-11-19
 - [x] **G114** (F26 nhãn CV nhà tuyển dụng tải lên), 2026-11-19
+- [x] **G115** (F27 chỉ báo ứng viên khi lần đầu vào Phỏng vấn / bị loại), 2026-11-25
 
 ## Cách ghi Nhật ký
 
@@ -222,6 +227,11 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-25: G115 = F27 bớt thông báo khi recruiter chuyển bước (bạn chọn phương án A)
+- Thời gian: ước lượng ~20 phút / thực tế ~15 phút
+- Đã làm: `ApplicationPipelineServiceImpl.transition` chỉ phát `JobApplicationStatusChangedEvent` khi vào INTERVIEW hoặc REJECTED **lần đầu** (kiểm qua lịch sử bước, `ApplicationStageEventRepository.existsByApplicationIdAndToStatus`). Offer vẫn có `OFFER_SENT` riêng; rút đơn / nhận / từ chối offer vẫn không báo (như cũ). Frontend không đổi (đã có câu riêng cho bị loại, không lộ lý do). `NotificationServiceTest` viết lại theo luật mới (kéo qua lại 8 lần → 2 thông báo).
+- Kiểm tra: `./mvnw test` 332 test qua; 5 integration test bị bỏ qua vì Docker Desktop chưa bật (F27 không có migration nên không ảnh hưởng).
 
 ### 2026-11-19 (tối): G114 = F26 nhãn "CV nhà tuyển dụng tải lên" + ghi N19 vào backlog
 - Thời gian: ước lượng ~10 phút / thực tế ~10 phút

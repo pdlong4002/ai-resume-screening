@@ -74,22 +74,30 @@ class NotificationServiceTest {
     @Test
     void statusChangeNotifiesTheCandidate() {
         login(recruiter);
+        // F27: chỉ lần đầu vào Phỏng vấn và lần đầu bị loại mới báo; kéo qua lại / các bước khác thì không
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.REVIEWING, null);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.INTERVIEW, null);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.SHORTLISTED, null);
         pipelineService.moveStage(application.getId(), JobApplicationStatus.INTERVIEW, null);
         pipelineService.moveStage(application.getId(), JobApplicationStatus.OFFER, null);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.REJECTED, null);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.REVIEWING, null);
+        pipelineService.moveStage(application.getId(), JobApplicationStatus.REJECTED, null);
 
         login(candidate);
         assertThat(notificationService.countMyUnread()).isEqualTo(2);
         PageResponse<NotificationResponse> page = notificationService.getMyNotifications(1, 10);
 
         assertThat(page.getTotalElements()).isEqualTo(2);
+        assertThat(page.getItems()).extracting(n -> n.getMetadata().get("to")).containsExactly("REJECTED", "INTERVIEW");
         NotificationResponse newest = page.getItems().getFirst();
         assertThat(newest.getType()).isEqualTo(NotificationType.APPLICATION_STATUS_CHANGED);
         assertThat(newest.getRefId()).isEqualTo(application.getId());
         assertThat(newest.isRead()).isFalse();
         assertThat(newest.getMetadata())
                 .containsEntry("jdTitle", "Data Engineer")
-                .containsEntry("from", "INTERVIEW")
-                .containsEntry("to", "OFFER");
+                .containsEntry("from", "OFFER")
+                .containsEntry("to", "REJECTED");
 
         // Recruiter không nhận thông báo của chính hành động mình làm
         login(recruiter);

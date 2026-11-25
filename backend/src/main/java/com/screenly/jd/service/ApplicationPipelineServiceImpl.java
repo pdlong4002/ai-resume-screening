@@ -314,6 +314,12 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
             }
         }
 
+        // F27: chỉ báo ứng viên khi vào Phỏng vấn / bị loại, và chỉ lần đầu (recruiter kéo qua lại thì không báo lại).
+        // Offer có thông báo riêng (OFFER_SENT); các bước khác ứng viên tự xem ở trang Đơn ứng tuyển.
+        boolean notify = notifyCandidate && from != to
+                && (to == JobApplicationStatus.INTERVIEW || to == JobApplicationStatus.REJECTED)
+                && !stageEventRepository.existsByApplicationIdAndToStatus(app.getId(), to);
+
         stageEventRepository.save(ApplicationStageEvent.builder()
                 .applicationId(app.getId())
                 .fromStatus(from)
@@ -331,7 +337,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         }
         auditLogService.record(AuditAction.APPLICATION_STATUS_CHANGED, "JOB_APPLICATION", app.getId(), audit);
 
-        if (notifyCandidate && from != to) {
+        if (notify) {
             eventPublisher.publishEvent(new JobApplicationStatusChangedEvent(
                     app.getId(), app.getCandidateId(), jd.getId(), jd.getTitle(), from, to));
         }

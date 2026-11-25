@@ -90,6 +90,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
     - `matching` gọi thẳng repository của resume, jd và skill.
     - `screening` gọi thẳng repository của jd, matching và resume.
 - [x] **F26 🟢 ⏱~10p Ghi rõ thẻ có CV do nhà tuyển dụng tải lên** (bạn đồng ý 2026-11-19): thẻ và ngăn kéo ghi "CV tải lên bởi nhà tuyển dụng · không gắn tài khoản ứng viên: bạn tự ghi nhận kết quả", để không thắc mắc vì sao thẻ này vào thẳng Đã tuyển được còn thẻ ứng viên tự nộp thì không.
+- [x] **F27 🟡 ⏱~20p Ứng viên nhận thông báo mỗi lần recruiter chuyển bước** (bạn báo 2026-11-25, chọn phương án A): recruiter hay kéo thẻ qua lại nên ứng viên nhận nhiều thông báo vô nghĩa. Giờ chỉ báo lần đầu vào Phỏng vấn và lần đầu bị loại (câu chung "chưa phù hợp", không lộ lý do); Offer có thông báo riêng; các bước khác ứng viên tự xem ở Đơn ứng tuyển.
     - `jd` gọi thẳng repository của auth, resume và screening.
     - `task` gọi thẳng repository của screening.
   - Cách sửa: không cần refactor cả loạt ngay. Khi sửa module nào thì chuyển các lời gọi đó sang service tương ứng. Code mới không được thêm vi phạm.
@@ -404,6 +405,7 @@ Cách dùng:
 | [x] | G112 | **F24** bảng 5 cột + mục Đã tuyển thu gọn, chuyển sang Offer = gửi offer, nhãn "Chưa gửi offer" | 40 | G111 |
 | [x] | G113 | **F25** thẻ từ Kho / phiên lọc gắn tài khoản ứng viên + thông báo mời + V15 + câu ở khu Offer | 45 | G112 |
 | [x] | G114 | **F26** nhãn "CV nhà tuyển dụng tải lên" trên thẻ và ngăn kéo | 10 | G113 |
+| [x] | G115 | **F27** chỉ báo ứng viên khi lần đầu vào Phỏng vấn / bị loại | 20 | G114 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |
