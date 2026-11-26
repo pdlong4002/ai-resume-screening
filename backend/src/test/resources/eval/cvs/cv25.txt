@@ -1,0 +1,18 @@
+TO NGOC DIEP
+QA Automation Engineer
+to.ngoc.diep@example.com | 09xx xxx xxx
+
+SUMMARY
+QA Automation Engineer looking to build reliable products.
+
+WORK EXPERIENCE
+QA Engineer | LogiGear | Jul 2018 - Jul 2023
+- Automated UI tests with Selenium and Java
+- Tested APIs with Postman
+- Built test pipelines with Jenkins
+
+EDUCATION
+Bachelor of Computer Science - HCMC University of Technology (2018)
+
+SKILLS
+Selenium, Java, Postman, Jenkins, Cypress, Git

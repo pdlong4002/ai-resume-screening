@@ -1,0 +1,17 @@
+DANG KHANH LINH
+Full-stack JavaScript Developer
+dang.khanh.linh@example.com | 09xx xxx xxx
+
+SUMMARY
+Full-stack JavaScript Developer looking to build reliable products.
+
+WORK EXPERIENCE
+Full-stack Developer | NashTech | Sep 2019 - Sep 2023
+- Built APIs with Node.js, Express.js and MongoDB
+- Built admin UI with React
+
+EDUCATION
+Bachelor of Information Systems - Can Tho University (2019)
+
+SKILLS
+Node.js, Express.js, MongoDB, React, JavaScript, TypeScript, Docker, Git

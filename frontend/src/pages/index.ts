@@ -15,3 +15,4 @@ export * from './HelpPage';
 export * from './DashboardPage';
 export * from './AdminPage';
 export * from './PipelinePage';
+export * from './ImportJdPage';

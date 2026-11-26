@@ -1,0 +1,21 @@
+PHAM QUOC DUNG
+Senior Frontend Engineer
+pham.quoc.dung@example.com | 09xx xxx xxx
+
+SUMMARY
+Senior Frontend Engineer looking to build reliable products.
+
+WORK EXPERIENCE
+Frontend Developer | KMS Technology | Jun 2018 - Jun 2021
+- Built dashboards with React, Redux and TypeScript
+- Styled components with Sass
+
+Senior Frontend Engineer | Grab Vietnam | Jul 2021 - Jul 2024
+- Led migration to Next.js
+- Wrote tests with Jest and Cypress
+
+EDUCATION
+Bachelor of Information Technology - Da Nang University of Technology (2018)
+
+SKILLS
+React, ReactJs, Redux, TypeScript, Next.js, Sass, Jest, Cypress, HTML5, CSS3, Git

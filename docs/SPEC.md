@@ -354,6 +354,7 @@ GET    /jds/samples | /jds/me
 GET    /jds/{id}                            (theo quy tắc xem JD ở mục 11)
 GET    /jds/explore?keyword=                JD chưa CLOSED do recruiter/admin đăng, cùng JD mẫu
 PATCH  /jds/{id}/status                     OPEN/CLOSED
+PUT    /jds/{id}/weights                    N3: {skill, semantic, experience, education} phần trăm, tổng 100 (chủ tin / ADMIN); body trống = về mặc định. Formula version thêm hậu tố `-w{skill}.{semantic}.{exp}.{edu}` nên match với trọng số khác nằm ở khóa cache / DB khác
 DELETE /jds/{id}
 POST   /jds/{id}/apply                      {resumeId, note}
 GET    /jds/{id}/applications               (chủ JD) mỗi hồ sơ có `fit` = tóm tắt Fit Report (N8)
@@ -375,6 +376,7 @@ DELETE /matches/{id}
 POST   /matches/semantic-search             {query, topK≤50, threshold} (chỉ recruiter/admin; recruiter chỉ thấy CV của mình)
 GET    /matches/similarity?resumeId=&jdId= (cùng quy tắc quyền với xem match)
 POST   /matches/{id}/simulate               {skills} → điểm mô phỏng + mức tăng của từng skill còn thiếu (chỉ engine, không gọi LLM)
+POST   /matches/{id}/rewrite-suggestions    N2: AI viết lại dòng kinh nghiệm / dự án của CV cho JD (chỉ chủ CV / ADMIN, rate limit 5/phút, không lưu). Guardrail loại bản viết lại nhắc skill ứng viên chưa có (kể cả skill thiếu) hoặc con số không có trong câu gốc → {suggestions[{section, source, original, rewritten}], missingSkills}
 PUT    /matches/{id}/claimed-skills         {skills} → lưu skill tự xác nhận; điểm chính thức không đổi (chỉ chủ CV/admin)
 GET    /matches/history?resumeId=           chuỗi phiên bản CV + điểm từng JD qua các phiên bản (N10; quyền xem CV)
 

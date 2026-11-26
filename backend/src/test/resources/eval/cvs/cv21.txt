@@ -1,0 +1,16 @@
+DUONG KIM XUAN
+Junior Android Developer (fresh graduate)
+duong.kim.xuan@example.com | 09xx xxx xxx
+
+SUMMARY
+Junior Android Developer (fresh graduate) looking to build reliable products.
+
+PROJECTS
+Expense Tracker: Android app in Kotlin with Jetpack Compose and SQLite
+Flutter Quiz: Small quiz app with Flutter
+
+EDUCATION
+Bachelor of Information Technology - Hanoi University of Industry (2024)
+
+SKILLS
+Kotlin, Jetpack Compose, SQLite, Flutter, Dart

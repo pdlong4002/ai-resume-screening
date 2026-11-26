@@ -1,0 +1,18 @@
+ĐỖ THỊ OANH
+Kỹ sư dữ liệu
+do.thi.oanh@example.com | 09xx xxx xxx
+
+GIỚI THIỆU
+Kỹ sư dữ liệu, mong muốn đóng góp vào sản phẩm chất lượng.
+
+KINH NGHIỆM LÀM VIỆC
+Kỹ sư dữ liệu | MoMo | 06/2021 - 12/2023
+- Xây dựng ETL bằng Python và Pandas
+- Lập lịch job với Apache Airflow
+- Quản lý kho dữ liệu trên Google Cloud Platform
+
+HỌC VẤN
+Cử nhân Hệ thống thông tin quản lý - Đại học Kinh tế Quốc dân (2021)
+
+KỸ NĂNG
+Python, Pandas, SQL, Airflow, Google Cloud, Git

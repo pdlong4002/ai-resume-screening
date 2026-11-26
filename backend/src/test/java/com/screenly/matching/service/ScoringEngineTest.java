@@ -1,5 +1,6 @@
 package com.screenly.matching.service;
 
+import com.screenly.jd.entity.JobDescription;
 import com.screenly.ai.dto.ExperienceDto;
 import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.resume.entity.Resume;
@@ -222,6 +223,33 @@ public class ScoringEngineTest {
         assertEquals("v4", result.getFormulaVersion());
         assertEquals(1, result.getMatched().size());
         assertTrue(result.getMatched().contains("Java"));
+    }
+
+    /** N3: trọng số riêng của JD thay trọng số mặc định và đổi formula version (khóa cache / DB khác). */
+    @Test
+    void calculateScore_UsesJdCustomWeights_AndVersionCarriesThem() {
+        Skill java = Skill.builder().id(1L).canonicalName("Java").build();
+        JobDescription jd = JobDescription.builder()
+                .weightSkill(10).weightSemantic(70).weightExperience(10).weightEducation(10).build();
+
+        ScoringInput input = ScoringInput.builder()
+                .candidateSkills(List.of(java))
+                .jdRequiredSkills(List.of(java))         // Skill = 100
+                .rawSemanticScore(0.70)                  // Semantic = 50
+                .candidateTotalYears(4.0)
+                .jdMinYears(4)
+                .candidateTechnologies(List.of("Java"))  // Exp = 100
+                .candidateEducationLevel("BACHELOR")
+                .jdEducationLevel("BACHELOR")            // Edu = 100
+                .weights(ScoringEngine.customWeights(jd))
+                .build();
+
+        ScoringResult result = scoringEngine.calculateScore(input);
+
+        // 0.10*100 + 0.70*50 + 0.10*100 + 0.10*100 = 65 (mặc định là 88)
+        assertEquals(65, result.getScore());
+        assertEquals("v4-w10.70.10.10", result.getFormulaVersion());
+        assertEquals("v4", scoringEngine.formulaVersion(ScoringEngine.customWeights(JobDescription.builder().build())));
     }
 
     @Test

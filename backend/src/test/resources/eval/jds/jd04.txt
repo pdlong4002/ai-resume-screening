@@ -1,0 +1,13 @@
+Data Engineer
+
+Responsibilities
+- Build and maintain features as a Data Engineer
+- Review code and improve quality with the team
+
+Requirements
+- At least 3 years of professional experience
+- Bachelor degree in Computer Science or a related field
+- Strong skills in Python, SQL, Apache Spark, Apache Airflow
+
+Nice to have
+- Experience with Apache Kafka, AWS

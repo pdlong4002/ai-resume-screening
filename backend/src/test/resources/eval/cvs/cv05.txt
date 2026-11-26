@@ -1,0 +1,14 @@
+HOÀNG THU HÀ
+hoang.thu.ha@example.com | 09xx xxx xxx
+
+KỸ NĂNG                           Lập trình viên Frontend
+Javascrip
+React                             KINH NGHIỆM LÀM VIỆC
+Tailwind                          Lập trình viên Frontend | Công ty Sun Asterisk | 01/2022 - 01/2024
+TanStack Query                    - Xây dựng giao diện bằng React và Tailwind CSS
+HTML                              - Gọi API với TanStack Query
+CSS
+Git
+
+HỌC VẤN
+Cao đẳng Thiết kế web - Cao đẳng FPT Polytechnic (2021)

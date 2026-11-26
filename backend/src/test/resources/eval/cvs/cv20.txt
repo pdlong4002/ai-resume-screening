@@ -1,0 +1,12 @@
+HÀ VĂN VIỆT
+ha.van.viet@example.com | 09xx xxx xxx
+
+KỸ NĂNG                           Lập trình viên di động
+React Native
+TypeScript                        KINH NGHIỆM LÀM VIỆC
+Redux                             Lập trình viên di động | Công ty Rikkeisoft | 08/2022 - 02/2024
+JavaScript                        - Phát triển ứng dụng bằng React Native và TypeScript
+Git                               - Quản lý trạng thái bằng Redux
+
+HỌC VẤN
+Cử nhân Kỹ thuật phần mềm - Đại học Cần Thơ (2022)

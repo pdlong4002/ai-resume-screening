@@ -1,5 +1,6 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.dto.JdWeights;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.event.JobApplicationSubmittedEvent;
 import org.springframework.context.ApplicationEventPublisher;
@@ -403,6 +404,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .rawText(jd.getRawText())
                 .sourceType(jd.getSourceType())
                 .minYears(jd.getMinYears())
+                .weights(weightsOf(jd))
                 .educationLevel(jd.getEducationLevel())
                 .status(jd.getStatus())
                 .applicationsCount(applicationsCount)
@@ -463,6 +465,36 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 Map.of("from", String.valueOf(previousStatus), "to", saved.getStatus().name()));
         log.info("Updated JD id={} status to {}", id, jd.getStatus());
         return toJdResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public JdResponse updateJdWeights(Long id, JdWeights weights) {
+        JobDescription jd = jdRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!jd.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền chỉnh trọng số của tin tuyển dụng này.");
+        }
+        if (weights != null && weights.total() != 100) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Tổng trọng số phải bằng 100%.");
+        }
+        jd.setWeightSkill(weights != null ? weights.skill() : null);
+        jd.setWeightSemantic(weights != null ? weights.semantic() : null);
+        jd.setWeightExperience(weights != null ? weights.experience() : null);
+        jd.setWeightEducation(weights != null ? weights.education() : null);
+        JobDescription saved = jdRepository.save(jd);
+        log.info("Updated scoring weights of JD id={} (custom={})", id, weights != null);
+        return toJdResponse(saved);
+    }
+
+    /** N3: trọng số riêng nếu đủ cả 4 cột, ngược lại null (mặc định cấu hình). */
+    static JdWeights weightsOf(JobDescription jd) {
+        if (jd.getWeightSkill() == null || jd.getWeightSemantic() == null
+                || jd.getWeightExperience() == null || jd.getWeightEducation() == null) {
+            return null;
+        }
+        return new JdWeights(jd.getWeightSkill(), jd.getWeightSemantic(), jd.getWeightExperience(), jd.getWeightEducation());
     }
 
     @Override

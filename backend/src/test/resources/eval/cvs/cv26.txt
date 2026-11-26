@@ -1,0 +1,18 @@
+VƯƠNG THỊ GIANG
+Kiểm thử phần mềm
+vuong.thi.giang@example.com | 09xx xxx xxx
+
+GIỚI THIỆU
+Kiểm thử phần mềm, mong muốn đóng góp vào sản phẩm chất lượng.
+
+KINH NGHIỆM LÀM VIỆC
+Tester | Công ty NAB Innovation Centre | 06/2022 - 06/2024
+- Viết test case và kiểm thử thủ công
+- Kiểm thử API bằng Postman
+- Viết test tự động bằng Playwright
+
+HỌC VẤN
+Cử nhân Hệ thống thông tin - Đại học Mở TP.HCM (2022)
+
+KỸ NĂNG
+Postman, Playwright, SQL, Agile

@@ -193,7 +193,7 @@ public class MatchExplanationServiceImpl implements MatchExplanationService {
      * Checks if text contains any skill from the known skills dictionary that is NOT in the allowed set.
      * Returns the name of the unpermitted skill if found, or null if all mentioned skills are allowed.
      */
-    String findHallucinatedSkillInText(
+    static String findHallucinatedSkillInText(
             String text,
             Set<String> allowedSkills,
             List<String> knownDictionarySkills
@@ -222,7 +222,12 @@ public class MatchExplanationServiceImpl implements MatchExplanationService {
      * Returns all known skills from database sorted by name length descending
      * so that multi-word skills (e.g. "Spring Boot") are matched before single words ("Spring").
      */
-    private List<String> getKnownSkillsDictionary() {
+    List<String> getKnownSkillsDictionary() {
+        return loadSkillDictionary(skillRepository, skillAliasRepository);
+    }
+
+    /** Tên chuẩn + alias của mọi skill, dài trước ngắn (dùng chung với guardrail viết lại CV, N2). */
+    static List<String> loadSkillDictionary(SkillRepository skillRepository, SkillAliasRepository skillAliasRepository) {
         try {
             Set<String> dictionary = new HashSet<>();
             List<Skill> skills = skillRepository.findAll();

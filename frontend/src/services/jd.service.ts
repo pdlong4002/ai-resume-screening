@@ -7,6 +7,7 @@ import type {
   JdResponse,
   JdSampleResponse,
   JdSubmitResponse,
+  JdWeights,
 } from '../types';
 
 export const jdService = {
@@ -81,6 +82,15 @@ export const jdService = {
       { params: keyword ? { keyword } : undefined }
     );
     return response.data.result || [];
+  },
+
+  /**
+   * N3: trọng số chấm điểm riêng của tin (chủ tin); null = về mặc định.
+   * Endpoint: PUT /api/jds/{id}/weights
+   */
+  updateJdWeights: async (id: number | string, weights: JdWeights | null): Promise<JdResponse> => {
+    const response = await apiClient.put<ApiResponse<JdResponse>>(API_ENDPOINTS.JDS.WEIGHTS(id), weights);
+    return response.data.result;
   },
 
   /**

@@ -2,6 +2,7 @@ package com.screenly.jd.controller;
 
 import java.util.stream.Collectors;
 import java.util.Map;
+import com.screenly.jd.dto.JdWeights;
 import com.screenly.matching.service.FitReportService;
 import com.screenly.matching.dto.response.FitSummary;
 import com.screenly.common.dto.ApiResponse;
@@ -111,6 +112,14 @@ public class JobDescriptionController {
             @RequestBody @Valid JdStatusUpdateRequest request) {
         JdResponse response = jdService.updateJdStatus(id, request.getStatus());
         return ResponseEntity.ok(ApiResponse.success("Trạng thái tuyển dụng đã được cập nhật thành công", response));
+    }
+
+    @PutMapping("/{id}/weights")
+    @Operation(summary = "N3: set this JD's scoring weights in percent (sum 100); empty body resets to the defaults")
+    public ResponseEntity<ApiResponse<JdResponse>> updateJdWeights(
+            @PathVariable("id") Long id,
+            @RequestBody(required = false) @Valid JdWeights weights) {
+        return ResponseEntity.ok(ApiResponse.success(jdService.updateJdWeights(id, weights)));
     }
 
     @PostMapping("/{id}/apply")

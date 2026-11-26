@@ -1,0 +1,17 @@
+LY HOANG PHUC
+Career switcher: civil engineer to data engineering
+ly.hoang.phuc@example.com | 09xx xxx xxx
+
+WORK EXPERIENCE
+Site Engineer | Coteccons | Jul 2016 - Jul 2021
+- Managed construction schedules
+
+Junior Data Engineer | Base.vn | Jan 2022 - Jan 2023
+- Wrote SQL reports on MySQL
+- Automated imports with Python
+
+EDUCATION
+Bachelor of Civil Engineering - National University of Civil Engineering (2016)
+
+SKILLS
+Python, SQL, MySQL, Pandas, Excel

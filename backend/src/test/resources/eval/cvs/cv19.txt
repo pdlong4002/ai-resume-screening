@@ -1,0 +1,18 @@
+MAC THI UYEN
+Mobile Developer (Flutter)
+mac.thi.uyen@example.com | 09xx xxx xxx
+
+SUMMARY
+Mobile Developer (Flutter) looking to build reliable products.
+
+WORK EXPERIENCE
+Mobile Developer | Teko Vietnam | Jul 2019 - Jul 2023
+- Built apps with Flutter and Dart
+- Integrated Firebase authentication
+- Shipped features to iOS and Android
+
+EDUCATION
+Bachelor of Software Engineering - University of Information Technology (2019)
+
+SKILLS
+Flutter, Dart, Firebase, REST API, Git

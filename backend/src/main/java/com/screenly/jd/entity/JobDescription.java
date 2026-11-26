@@ -41,6 +41,19 @@ public class JobDescription extends BaseEntity {
     @Builder.Default
     private Integer minYears = 0;
 
+    // N3: trọng số chấm điểm riêng (phần trăm, tổng 100); cả 4 null = mặc định cấu hình
+    @Column(name = "weight_skill")
+    private Integer weightSkill;
+
+    @Column(name = "weight_semantic")
+    private Integer weightSemantic;
+
+    @Column(name = "weight_experience")
+    private Integer weightExperience;
+
+    @Column(name = "weight_education")
+    private Integer weightEducation;
+
     @Column(name = "education_level", length = 50)
     private String educationLevel;
 

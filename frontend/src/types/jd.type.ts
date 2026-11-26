@@ -54,6 +54,8 @@ export interface JdResponse {
   minYears?: number;
   educationLevel?: string;
   status?: JdStatus;
+  /** N3: trọng số chấm điểm riêng (phần trăm, tổng 100); null = mặc định */
+  weights?: JdWeights | null;
   applicationsCount?: number;
   hasApplied?: boolean;
   parsedData?: JdStructuredData;
@@ -175,4 +177,12 @@ export interface SendOfferRequest {
   salaryText?: string;
   note?: string;
   expiresAt?: string;
+}
+
+/** N3: trọng số chấm điểm riêng của một tin, theo phần trăm (tổng 100). */
+export interface JdWeights {
+  skill: number;
+  semantic: number;
+  experience: number;
+  education: number;
 }

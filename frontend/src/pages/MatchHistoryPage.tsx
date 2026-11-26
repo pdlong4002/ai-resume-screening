@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Calendar, CheckCircle2, FileText, Filter, History, Search, Sparkles, Trash2, XCircle } from 'lucide-react';
@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import { matchingService } from '../services';
 import type { MatchResponse } from '../types';
 import { LoadMoreButton } from '../common';
-import { NewMatchDialog } from '../components/Match';
+import { BookmarkletCard, NewMatchDialog } from '../components/Match';
+import { clearImportedJd, peekImportedJd } from '../utils';
 import { useLanguageStore } from '../store';
 import {
   Badge,
@@ -40,7 +41,10 @@ export const MatchHistoryPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [newMatch, setNewMatch] = useState(() => ({ open: searchParams.get('new') === '1', nonce: 0 }));
+  // N12: JD gửi từ bookmarklet (lấy ra một lần) mở sẵn hộp thoại so khớp
+  const [importedJd] = useState(peekImportedJd);
+  useEffect(() => clearImportedJd(), []);
+  const [newMatch, setNewMatch] = useState(() => ({ open: searchParams.get('new') === '1' || importedJd != null, nonce: 0 }));
   const [matchToDelete, setMatchToDelete] = useState<MatchResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -275,7 +279,14 @@ export const MatchHistoryPage: React.FC = () => {
         loading={isDeleting}
       />
 
-      <NewMatchDialog key={newMatch.nonce} open={newMatch.open} onClose={closeNewMatch} />
+      <NewMatchDialog
+        key={newMatch.nonce}
+        open={newMatch.open}
+        onClose={closeNewMatch}
+        initialJd={newMatch.nonce === 0 ? (importedJd ?? undefined) : undefined}
+      />
+
+      <BookmarkletCard />
     </div>
   );
 };

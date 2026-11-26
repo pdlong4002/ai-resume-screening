@@ -1,0 +1,18 @@
+CHAU MINH YEN
+.NET Developer
+chau.minh.yen@example.com | 09xx xxx xxx
+
+SUMMARY
+.NET Developer looking to build reliable products.
+
+WORK EXPERIENCE
+.NET Developer | Harvey Nash | May 2018 - May 2023
+- Built APIs with C# and ASP.NET Core
+- Stored data in Microsoft SQL Server
+- Hosted services on Microsoft Azure
+
+EDUCATION
+Bachelor of Computer Science - Ton Duc Thang University (2018)
+
+SKILLS
+C#, ASP.NET Core, .NET, SQL Server, Azure, Git

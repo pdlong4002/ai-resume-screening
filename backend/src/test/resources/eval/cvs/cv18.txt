@@ -1,0 +1,17 @@
+KIEU ANH TUAN
+Career switcher: network technician to cloud engineer
+kieu.anh.tuan@example.com | 09xx xxx xxx
+
+WORK EXPERIENCE
+Network Technician | VNPT | Jun 2015 - Jun 2021
+- Maintained office networks
+
+Junior Cloud Engineer | Bizfly Cloud | Mar 2022 - Sep 2023
+- Provisioned servers on Microsoft Azure
+- Wrote Bash scripts on Linux
+
+EDUCATION
+Associate degree in Electronics - Saigon Technical College (2015)
+
+SKILLS
+Linux, Bash, Azure, Docker

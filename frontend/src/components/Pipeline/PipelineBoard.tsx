@@ -17,6 +17,19 @@ export interface PipelineBoardProps {
   onMove: (card: JobApplicationResponse, target: JobApplicationStatus) => void;
 }
 
+const SECTION_PREVIEW = 5;
+
+/** "Xem tất cả (n)" / "Thu gọn" dưới mục Đã tuyển, Đã loại; ẩn khi không vượt quá số hiện sẵn. */
+const ShowAllToggle: React.FC<{ total: number; expanded: boolean; onToggle: () => void }> = ({ total, expanded, onToggle }) => {
+  const tp = useLanguageStore().t.pipelinePage;
+  if (total <= SECTION_PREVIEW) return null;
+  return (
+    <Button variant="ghost" size="sm" className="mt-2" aria-expanded={expanded} onClick={onToggle}>
+      {expanded ? tp.showLess : tp.showAll.replace('{count}', String(total))}
+    </Button>
+  );
+};
+
 const nameOf = (card: JobApplicationResponse) =>
   card.candidateName && card.candidateName !== 'N/A' ? card.candidateName : card.resumeFilename || '—';
 
@@ -32,6 +45,8 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
   const [dragging, setDragging] = useState<JobApplicationResponse | null>(null);
   const [overStage, setOverStage] = useState<JobApplicationStatus | null>(null);
   const [mobileStage, setMobileStage] = useState<JobApplicationStatus>('APPLIED');
+  const [showAllHired, setShowAllHired] = useState(false);
+  const [showAllRejected, setShowAllRejected] = useState(false);
 
   const cardsOf = (status: JobApplicationStatus) =>
     (board.columns.find((c) => c.status === status)?.cards ?? []).filter(visible);
@@ -89,8 +104,13 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
     );
   };
 
-  const hired = cardsOf('HIRED');
-  const rejected = cardsOf('REJECTED');
+  // F28: mục thu gọn chỉ hiện vài người mới vào bước gần nhất; tìm kiếm vẫn lọc trên toàn bộ
+  const newestFirst = (cards: JobApplicationResponse[]) =>
+    [...cards].sort((a, b) => (b.stageChangedAt ?? '').localeCompare(a.stageChangedAt ?? ''));
+  const hiredAll = newestFirst(cardsOf('HIRED'));
+  const rejectedAll = newestFirst(cardsOf('REJECTED'));
+  const hired = showAllHired ? hiredAll : hiredAll.slice(0, SECTION_PREVIEW);
+  const rejected = showAllRejected ? rejectedAll : rejectedAll.slice(0, SECTION_PREVIEW);
   const hiredDrop = dropProps('HIRED');
   const hiredBlocked = dragging != null && dragging.status !== 'HIRED' && hiredLockedFor(dragging);
 
@@ -142,7 +162,7 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
           )}
         >
           <summary className="cursor-pointer text-sm font-bold text-ink">
-            {tp.hiredSummary.replace('{count}', String(hired.length))}
+            {tp.hiredSummary.replace('{count}', String(hiredAll.length))}
           </summary>
           {(hiredDrop.accepts || hiredBlocked) && (
             <p
@@ -177,11 +197,12 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
               ))}
             </ul>
           )}
+          <ShowAllToggle total={hiredAll.length} expanded={showAllHired} onToggle={() => setShowAllHired((v) => !v)} />
         </details>
 
         <details className="rounded-card border border-line bg-surface p-3">
           <summary className="cursor-pointer text-sm font-bold text-ink">
-            {tp.rejectedSummary.replace('{count}', String(rejected.length))}
+            {tp.rejectedSummary.replace('{count}', String(rejectedAll.length))}
           </summary>
           <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
             {rejected.length === 0 ? (
@@ -192,6 +213,7 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
               ))
             )}
           </div>
+          <ShowAllToggle total={rejectedAll.length} expanded={showAllRejected} onToggle={() => setShowAllRejected((v) => !v)} />
         </details>
       </div>
 

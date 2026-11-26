@@ -19,6 +19,7 @@ import {
   ScoreBreakdownBars,
   SkillsComparisonColumns,
   AiExplanationCard,
+  CvRewriteCard,
   WhatIfSimulator,
   ScoreHistoryCard,
   AnimatedNumber,
@@ -266,6 +267,9 @@ export const MatchResultPage: React.FC = () => {
 
       {/* AI Grounded Explanation Card */}
       <AiExplanationCard explanation={match.explanation} />
+
+      {/* N2: AI viết lại dòng CV cho JD này, chỉ chủ CV (backend vẫn kiểm tra quyền) */}
+      {canClaim && <CvRewriteCard matchId={match.id} />}
 
       <NewMatchDialog
         key={matchDialog.nonce}

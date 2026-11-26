@@ -15,6 +15,8 @@ export interface NewMatchDialogProps {
   initialResumeId?: number;
   /** Mở từ thẻ việc làm: JD đã có, chỉ cần chọn CV. */
   jd?: { id: number; title: string };
+  /** N12: JD gửi từ bookmarklet (trang tuyển dụng khác): mở sẵn ô dán text với nội dung này. */
+  initialJd?: { title: string; text: string };
 }
 
 type JdSource = 'sample' | 'text';
@@ -38,16 +40,16 @@ const ChoiceCard = ({ checked, children }: { checked: boolean; children: React.R
  * xong thì đóng, chuyển sang trang kết quả rồi mới toast.
  * Trang gọi đặt `key` để mỗi lần mở là trạng thái mới.
  */
-export const NewMatchDialog: React.FC<NewMatchDialogProps> = ({ open, onClose, initialResumeId, jd }) => {
+export const NewMatchDialog: React.FC<NewMatchDialogProps> = ({ open, onClose, initialResumeId, jd, initialJd }) => {
   const { t } = useLanguageStore();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [pickedResumeId, setPickedResumeId] = useState<number | null>(null);
-  const [source, setSource] = useState<JdSource>('sample');
+  const [source, setSource] = useState<JdSource>(initialJd ? 'text' : 'sample');
   const [pickedSampleId, setPickedSampleId] = useState<number | null>(null);
-  const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
+  const [title, setTitle] = useState(initialJd?.title ?? '');
+  const [text, setText] = useState(initialJd?.text ?? '');
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
   const busy = phase !== 'idle';

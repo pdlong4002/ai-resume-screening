@@ -1,0 +1,13 @@
+Data Analyst
+
+Responsibilities
+- Build and maintain features as a Data Analyst
+- Review code and improve quality with the team
+
+Requirements
+- At least 2 years of professional experience
+- Bachelor degree in Computer Science or a related field
+- Strong skills in SQL, Python
+
+Nice to have
+- Experience with Pandas, R

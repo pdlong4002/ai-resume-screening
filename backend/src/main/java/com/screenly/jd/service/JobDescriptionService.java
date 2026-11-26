@@ -1,5 +1,6 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.dto.JdWeights;
 import com.screenly.auth.entity.User;
 import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.entity.JobDescription;
@@ -77,6 +78,9 @@ public interface JobDescriptionService {
      * Bật / tắt trạng thái tuyển dụng của JD (OPEN / CLOSED).
      */
     JdResponse updateJdStatus(Long id, JdStatus status);
+
+    /** N3: trọng số chấm điểm riêng (chủ tin / ADMIN); null = về mặc định. Tổng phải bằng 100. */
+    JdResponse updateJdWeights(Long id, JdWeights weights);
 
     /**
      * Ứng viên nộp hồ sơ ứng tuyển vào một JD.

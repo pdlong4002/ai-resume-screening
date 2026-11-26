@@ -1,0 +1,22 @@
+NGUYEN VAN AN
+Senior Backend Engineer
+nguyen.van.an@example.com | 09xx xxx xxx
+
+SUMMARY
+Senior Backend Engineer looking to build reliable products.
+
+WORK EXPERIENCE
+Backend Engineer | FPT Software | Aug 2017 - Aug 2020
+- Built order APIs with Java and Spring Boot backed by MySQL
+- Wrote unit tests with JUnit and Mockito
+
+Senior Backend Engineer | Tiki | Sep 2020 - Mar 2024
+- Designed microservices with Spring Boot and Apache Kafka
+- Deployed services with Docker and Kubernetes
+- Cached product data in Redis
+
+EDUCATION
+Bachelor of Computer Science - HCMC University of Technology (2017)
+
+SKILLS
+Java, Spring Boot, Microservices, MySQL, Redis, Kafka, Docker, Kubernetes, JUnit, Mockito, Git

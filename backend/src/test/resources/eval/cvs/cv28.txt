@@ -1,0 +1,18 @@
+DOAN THI KHANH
+Data Analyst
+doan.thi.khanh@example.com | 09xx xxx xxx
+
+SUMMARY
+Data Analyst looking to build reliable products.
+
+WORK EXPERIENCE
+Data Analyst | Lazada Vietnam | Jun 2019 - Jun 2023
+- Analyzed sales with SQL and Python
+- Built dashboards and reports
+- Used Pandas for data cleaning
+
+EDUCATION
+Bachelor of Economics - Foreign Trade University (2019)
+
+SKILLS
+SQL, Python, Pandas, Excel, Power BI

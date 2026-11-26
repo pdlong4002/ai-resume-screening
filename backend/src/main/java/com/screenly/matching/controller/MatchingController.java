@@ -8,8 +8,10 @@ import com.screenly.matching.dto.response.SemanticSearchResultDto;
 import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 import com.screenly.resume.service.ResumeService;
 import com.screenly.matching.dto.request.MatchRequest;
+import com.screenly.matching.dto.response.CvRewriteResponse;
 import com.screenly.matching.dto.response.MatchResponse;
 import com.screenly.matching.service.MatchingService;
+import com.screenly.matching.service.CvRewriteService;
 import com.screenly.matching.service.MatchSimulationService;
 import com.screenly.matching.service.ScoreHistoryService;
 import com.screenly.matching.dto.response.ScoreHistoryResponse;
@@ -36,6 +38,7 @@ public class MatchingController {
     private final MatchingService matchingService;
     private final ResumeService resumeService;
     private final MatchSimulationService matchSimulationService;
+    private final CvRewriteService cvRewriteService;
     private final ScoreHistoryService scoreHistoryService;
 
     @RateLimit(limit = 15, durationInSeconds = 60, key = "match.calculate")
@@ -78,6 +81,13 @@ public class MatchingController {
         log.info("REST request to delete match result id={}", id);
         matchingService.deleteMatch(id);
         return ResponseEntity.ok(ApiResponse.success("Match result deleted successfully", null));
+    }
+
+    @RateLimit(limit = 5, durationInSeconds = 60, key = "match.rewrite")
+    @PostMapping("/{id}/rewrite-suggestions")
+    @Operation(summary = "N2: AI rewrites CV bullet points for this job (owner only; no new skills or numbers, score unchanged)")
+    public ResponseEntity<ApiResponse<CvRewriteResponse>> rewriteSuggestions(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(ApiResponse.success(cvRewriteService.suggest(id)));
     }
 
     @PostMapping("/{id}/simulate")

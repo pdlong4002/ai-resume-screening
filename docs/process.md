@@ -73,6 +73,15 @@ Chọn ngày 2026-11-19 (bạn chọn phương án B sau khi thử N18):
 Chọn ngày 2026-11-25:
 
 - [x] **G115** F27 bớt thông báo khi recruiter chuyển bước
+- [x] **G116** F28 mục Đã tuyển / Đã loại gọn lại
+
+Chọn ngày 2026-11-26:
+
+- [x] **G76** N2a API gợi ý viết lại bullet CV (có guardrail)
+- [x] **G77** N2b FE hiển thị gợi ý viết lại CV
+- [x] **G74, G75** N12 bookmarklet chấm JD trên web khác
+- [x] **G78, G79, G80** N3 trọng số chấm điểm theo từng tin
+- [x] **G10, G11, G12** A1 bộ dữ liệu + bộ chạy đánh giá AI (chờ chạy đủ một lần khi Gemini còn hạn mức)
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -210,6 +219,10 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G113** (F25 thẻ từ Kho / phiên lọc gắn tài khoản ứng viên), 2026-11-19
 - [x] **G114** (F26 nhãn CV nhà tuyển dụng tải lên), 2026-11-19
 - [x] **G115** (F27 chỉ báo ứng viên khi lần đầu vào Phỏng vấn / bị loại), 2026-11-25
+- [x] **G116** (F28 mục Đã tuyển / Đã loại hiện 5 người mới nhất), 2026-11-25
+- [x] **G76, G77** (N2 gợi ý viết lại CV theo JD) → **N2 xong**, 2026-11-26
+- [x] **G74, G75** (N12 bookmarklet chấm JD trên web khác) → **N12 xong**, 2026-11-26
+- [x] **G78, G79, G80** (N3 trọng số chấm điểm theo từng tin) → **N3 xong**, 2026-11-26
 
 ## Cách ghi Nhật ký
 
@@ -227,6 +240,41 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-26: G10, G11, G12 = A1 bộ dữ liệu chuẩn + bộ chạy đánh giá AI (chưa có số liệu)
+- Thời gian: ước lượng ~135 phút / thực tế ~60 phút (chưa tính lần chạy đủ)
+- Đã làm: `backend/src/test/resources/eval`: 30 CV + 10 JD **tự tạo** (tiếng Việt / Anh, bố cục 2 cột mô phỏng PDF bị trích sai thứ tự, skill viết sai chính tả, người mới ra trường, người đổi ngành) + `dataset.json` (đáp án: skill theo tên chuẩn trong từ điển, số năm = tổng các khoảng thời gian làm việc, học vấn, mức phù hợp 0–3 của từng CV với từng JD theo rubric cùng nhóm vai trò / đủ năm / nhóm gần). `AiEvaluationRunner` (chỉ chạy với `-Deval=true`, gọi Gemini thật, đọc key từ môi trường hoặc `../.env`): đi đúng pipeline (LLM → `StructuredDataValidator` → `normalizeSkills` → `ScoringEngine`, bỏ phần semantic), đo precision / recall / F1 skill, MAE số năm, đúng học vấn, độ ổn định (5 CV × 3 lần), Spearman thứ hạng theo JD; báo cáo `target/eval/report.md`; kết quả AI lưu đệm ở `target/eval/cache` để chạy tiếp khi hết hạn mức. `EvalMathTest` kiểm phép tính Spearman / Jaccard (chạy trong CI).
+- **Lần chạy thật 2026-11-26 dừng giữa chừng: Gemini 429 "exceeded your current quota"** (hạn mức gói miễn phí). Chưa có số liệu. A1 chưa tick.
+- Cách chạy tiếp: `cd backend && ./mvnw test -Dtest=AiEvaluationRunner -Deval=true` (không dùng `clean`, sẽ xóa cache); xong thì chép bảng tổng kết trong `target/eval/report.md` vào nhật ký này.
+- Giới hạn: dữ liệu tự tạo, đáp án do Claude đặt, "sạch" hơn CV thật; số liệu là mốc tham khảo. R1 phần PDF/DOCX + test tay Swagger chưa làm (G68). Chưa commit.
+
+### 2026-11-26: G78, G79, G80 = N3 trọng số chấm điểm theo từng tin
+- Thời gian: ước lượng ~120 phút / thực tế ~55 phút
+- Đã làm: V16 thêm 4 cột `weight_*` (phần trăm, NULL = mặc định) vào `job_descriptions`. `PUT /api/jds/{id}/weights` (chủ tin / ADMIN, tổng phải 100, body trống = về mặc định); `JdResponse.weights`. `ScoringEngine.customWeights(jd)` đưa vào `ScoringInput.weights`, engine dùng thay trọng số cấu hình; `formulaVersion(custom)` thêm hậu tố `-w60.20.10.10` (vừa cột VARCHAR(20)), dùng ở `MatchingServiceImpl` cho cả khóa cache lẫn khóa DB, nên đổi trọng số thì lần so khớp sau tự tính lại; điểm cũ giữ nguyên. FE: nút "Trọng số chấm điểm" / "Trọng số riêng" trên từng tin ở trang Tin tuyển dụng, hộp thoại 4 ô phần trăm, hiện tổng, chỉ cho lưu khi đúng 100, nút "Dùng mặc định".
+- Test: `ScoringEngineTest` (trọng số riêng đổi điểm 88 → 65 và version `v4-w10.70.10.10`), `PipelineBoardTest` (tổng khác 100 bị từ chối, chỉ chủ tin, về mặc định).
+- Kiểm tra: `./mvnw test` 337 test qua; **V16 chưa chạy thật trên MySQL** (integration test bỏ qua vì Docker Desktop chưa bật; lần chạy backend tới Flyway sẽ áp). `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
+- Lưu ý: kết quả lọc hồ sơ đã chấm trước khi đổi trọng số không tự cập nhật. Trọng số mặc định ở FE chép từ cấu hình backend (ghi `shortcut:` trong code). Chưa commit.
+
+### 2026-11-26: G74, G75 = N12 bookmarklet chấm JD trên web khác
+- Thời gian: ước lượng ~45 phút (2 nhóm) / thực tế ~25 phút
+- Đã làm (chỉ frontend): thẻ "Chấm điểm tin tuyển dụng trên web khác" ở trang Lịch sử so khớp với nút kéo lên thanh dấu trang (href gắn qua ref vì React 19 chặn `javascript:` trong JSX). Bookmarklet lấy đoạn bôi đen (> 80 ký tự) hoặc cả trang, tối đa 15.000 ký tự, mở `/import-jd#jd=...&title=...` ở tab mới. `ImportJdPage` (route công khai) cất JD vào sessionStorage rồi chuyển về `/history`; hộp thoại "So khớp mới" mở sẵn ô dán JD (`initialJd`). Chưa đăng nhập thì qua trang đăng nhập, JD vẫn còn. Phần # không gửi lên máy chủ nào, không cần endpoint / CORS mới (G74 bỏ phần đó).
+- Kiểm tra: `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK; tự kiểm (transpile + node): mã bookmarklet đúng cú pháp, gửi / đọc / xóa JD đúng.
+- Chưa thử trên trình duyệt thật (kéo bookmark, chạy trên TopCV / LinkedIn). Trang có CSP chặn `window.open` từ bookmarklet thì có thể không chạy (hiếm). Chưa commit.
+
+### 2026-11-26: G76, G77 = N2 gợi ý viết lại CV theo JD
+- Thời gian: ước lượng ~90 phút / thực tế ~70 phút
+- Đã làm:
+  - Backend: `POST /api/matches/{id}/rewrite-suggestions` (`CvRewriteService`), chỉ chủ CV / ADMIN, rate limit 5/phút. Lấy skill khớp / thiếu từ `ScoringEngine` (không embedding, điểm không đổi), tách mô tả kinh nghiệm + dự án thành tối đa 8 dòng, LLM (`CV_REWRITE_SYSTEM_PROMPT`, dòng CV bọc untrusted, giữ ngôn ngữ gốc) trả `index + rewritten`. Guardrail: bỏ bản viết lại sai số dòng / trùng dòng / y hệt câu gốc, nhắc skill trong từ điển mà ứng viên chưa có (kể cả skill thiếu của JD) trừ khi câu gốc đã có, hoặc thêm con số không có trong câu gốc. AI lỗi → danh sách rỗng (không bịa bản dự phòng). Không log nội dung CV. Dùng lại `findHallucinatedSkillInText` + từ điển skill của guardrail giải thích (đổi thành hàm tĩnh dùng chung).
+  - Frontend: thẻ "Viết lại CV cho JD này" ở trang kết quả so khớp (chỉ ứng viên), chỉ gọi AI khi bấm; mỗi dòng hiện câu gốc → gợi ý + nút Sao chép; hiện skill JD cần mà CV chưa có kèm câu "chỉ thêm nếu bạn thật sự đã dùng".
+- Test: `CvRewriteServiceTest` (giữ bản viết lại trung thực, loại skill thiếu / skill lạ / con số bịa / trùng dòng / sai số dòng; AI lỗi; recruiter bị chặn và không gọi AI).
+- Kiểm tra: `./mvnw test` 335 test qua (5 integration test bỏ qua vì Docker Desktop chưa bật, N2 không có migration); `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
+- Chưa thử với Gemini thật. Chưa commit (cùng F28; F27 đã commit local, chưa push).
+
+### 2026-11-25: G116 = F28 mục Đã tuyển / Đã loại gọn lại (bạn chọn phương án A)
+- Thời gian: ước lượng ~15 phút / thực tế ~10 phút
+- Đã làm: `PipelineBoard.tsx` sắp hai mục thu gọn theo người mới vào bước gần nhất (`stageChangedAt`), chỉ hiện 5, nút "Xem tất cả (n)" / "Thu gọn" (`aria-expanded`); số đếm trên tiêu đề vẫn là tổng. Không xóa / lưu trữ dữ liệu. Chỉ frontend.
+- Kiểm tra: `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
+- Chưa commit (bạn dặn), cùng với F27 đã commit local `3403607` chưa push.
 
 ### 2026-11-25: G115 = F27 bớt thông báo khi recruiter chuyển bước (bạn chọn phương án A)
 - Thời gian: ước lượng ~20 phút / thực tế ~15 phút

@@ -9,6 +9,7 @@ import { PageFallback } from '../common';
 // Import trực tiếp file page (không qua barrel '../pages') để bundler tách chunk được.
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('../pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const ImportJdPage = lazy(() => import('../pages/ImportJdPage').then((m) => ({ default: m.ImportJdPage })));
 const MyResumePage = lazy(() => import('../pages/MyResumePage').then((m) => ({ default: m.MyResumePage })));
 const MatchResultPage = lazy(() => import('../pages/MatchResultPage').then((m) => ({ default: m.MatchResultPage })));
 const MatchHistoryPage = lazy(() => import('../pages/MatchHistoryPage').then((m) => ({ default: m.MatchHistoryPage })));
@@ -35,6 +36,7 @@ export const AppRoutes: React.FC = () => {
         {/* Public Routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/import-jd" element={<ImportJdPage />} />
 
         {/* Protected Routes (Authentication Required) */}
         <Route element={<ProtectedRoute />}>

@@ -5,6 +5,7 @@ import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
+import com.screenly.jd.dto.JdWeights;
 import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.jd.dto.response.AddToPipelineResult.Outcome;
 import com.screenly.jd.dto.response.JobApplicationResponse;
@@ -163,6 +164,7 @@ class PipelineBoardTest {
                 });
     }
 
+/** N3: trọng số riêng của tin: tổng phải 100, chỉ chủ tin, gửi trống thì về mặc định. */    @Test    void jdWeights_MustSumTo100_OwnerOnly_AndCanReset() {        login(recruiter);        assertThatThrownBy(() -> jdService.updateJdWeights(jd.getId(), new JdWeights(50, 20, 20, 20)))                .isInstanceOf(AppException.class);        assertThat(jdService.updateJdWeights(jd.getId(), new JdWeights(60, 20, 10, 10)).getWeights())                .isEqualTo(new JdWeights(60, 20, 10, 10));        assertThat(jdService.updateJdWeights(jd.getId(), null).getWeights()).isNull();        login(candidate);        assertThatThrownBy(() -> jdService.updateJdWeights(jd.getId(), new JdWeights(60, 20, 10, 10)))                .isInstanceOf(AppException.class);    }
     @Test
     void candidateAlreadyOnBoardWithAnotherCv_IsNotAddedTwice() {
         Resume secondCv = saveResume(candidate.getId(), "candidate-v2.pdf");

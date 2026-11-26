@@ -1,0 +1,16 @@
+QUACH VAN HIEU
+Career switcher: teacher to software tester
+quach.van.hieu@example.com | 09xx xxx xxx
+
+WORK EXPERIENCE
+Math Teacher | Vinschool | Aug 2015 - Aug 2022
+- Taught high school mathematics
+
+Junior Tester | Smartosc | Jan 2023 - Jan 2024
+- Executed manual tests and logged bugs
+
+EDUCATION
+Bachelor of Mathematics - Hanoi National University of Education (2015)
+
+SKILLS
+Manual testing, SQL, Postman

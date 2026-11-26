@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Calendar, Clock, Eye, GraduationCap, Plus, RefreshCw, Rocket, Search, Trash2, Users } from 'lucide-react';
+import { Briefcase, Calendar, Clock, Eye, GraduationCap, Plus, RefreshCw, Rocket, Search, Trash2, Users, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService } from '../services';
 import type { JdResponse } from '../types';
-import { JobDescriptionModal, JdApplicantsModal } from '../components/JD';
+import { JobDescriptionModal, JdApplicantsModal, JdWeightsModal } from '../components/JD';
 import { useLanguageStore } from '../store';
 import {
   Badge,
@@ -212,6 +212,7 @@ export const JobOpeningsPage: React.FC = () => {
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('ALL');
   const [viewJdId, setViewJdId] = useState<number | null>(null);
   const [applicantsJd, setApplicantsJd] = useState<JdResponse | null>(null);
+  const [weightsJd, setWeightsJd] = useState<JdResponse | null>(null);
   const [deleteJd, setDeleteJd] = useState<JdResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [togglingId, setTogglingId] = useState<number | null>(null);
@@ -470,6 +471,14 @@ export const JobOpeningsPage: React.FC = () => {
                       >
                         {t.jobsPage.viewApplicants} ({jd.applicationsCount || 0})
                       </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
+                        onClick={() => setWeightsJd(jd)}
+                      >
+                        {jd.weights ? t.jdWeights.custom : t.jdWeights.button}
+                      </Button>
                       <div className="ml-auto flex flex-wrap items-center gap-2">
                         <Button variant="secondary" size="sm" loading={togglingId === jd.id} onClick={() => toggleStatus(jd)}>
                           {isClosed ? t.exploreJobsPage.reopenHiring : t.exploreJobsPage.closeHiring}
@@ -505,6 +514,11 @@ export const JobOpeningsPage: React.FC = () => {
       <JobDescriptionModal isOpen={viewJdId !== null} onClose={() => setViewJdId(null)} jdId={viewJdId} />
 
       <JdApplicantsModal isOpen={applicantsJd !== null} onClose={() => setApplicantsJd(null)} jd={applicantsJd} />
+      <JdWeightsModal
+        jd={weightsJd}
+        onClose={() => setWeightsJd(null)}
+        onSaved={(updated) => queryClient.setQueryData<JdResponse[]>(JDS_KEY, (prev) => prev?.map((j) => (j.id === updated.id ? { ...j, ...updated } : j)))}
+      />
 
       <CreateJdDialog key={create.nonce} open={create.open} onClose={() => setCreate((c) => ({ ...c, open: false }))} onCreated={handleCreated} />
     </div>

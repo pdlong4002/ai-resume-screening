@@ -118,3 +118,17 @@ export interface ScoreHistoryResponse {
   versions: ScoreHistoryVersion[];
   series: ScoreHistorySeries[];
 }
+
+/** N2: một dòng CV được AI viết lại (đã qua guardrail: không thêm skill hay con số mới). */
+export interface CvRewriteSuggestion {
+  section: 'EXPERIENCE' | 'PROJECT';
+  source: string | null;
+  original: string;
+  rewritten: string;
+}
+
+export interface CvRewriteResponse {
+  suggestions: CvRewriteSuggestion[];
+  /** Skill JD cần mà CV chưa có (engine tính): chỉ ghi vào CV nếu thật sự có */
+  missingSkills: string[];
+}

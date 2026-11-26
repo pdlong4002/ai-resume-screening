@@ -1,0 +1,13 @@
+.NET Backend Developer
+
+Responsibilities
+- Build and maintain features as a .NET Backend Developer
+- Review code and improve quality with the team
+
+Requirements
+- At least 2 years of professional experience
+- Bachelor degree in Computer Science or a related field
+- Strong skills in C#, ASP.NET Core, Microsoft SQL Server
+
+Nice to have
+- Experience with Microsoft Azure

@@ -1,5 +1,7 @@
 package com.screenly.matching.dto;
 
+import com.screenly.matching.config.MatchingProperties;
+
 import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.skill.entity.Skill;
 import lombok.AllArgsConstructor;
@@ -39,4 +41,7 @@ public class ScoringInput {
      * Dùng khi mô phỏng (What-If) để không phải gọi lại embedding.
      */
     private Double semanticComponentOverride;
+
+    /** N3: trọng số riêng của JD (tỉ lệ 0..1); null = mặc định cấu hình. Đổi trọng số thì đổi formula version. */
+    private MatchingProperties.Weights weights;
 }

@@ -1,0 +1,21 @@
+HUYNH TAN PHAT
+DevOps Engineer
+huynh.tan.phat@example.com | 09xx xxx xxx
+
+SUMMARY
+DevOps Engineer looking to build reliable products.
+
+WORK EXPERIENCE
+System Administrator | CMC Telecom | Mar 2017 - Mar 2019
+- Administered Linux servers and Nginx
+
+DevOps Engineer | One Mount | Apr 2019 - Apr 2024
+- Managed Kubernetes clusters on AWS with Terraform
+- Built CI/CD with Jenkins and GitHub Actions
+- Monitored with Prometheus and Grafana
+
+EDUCATION
+Bachelor of Network Engineering - Posts and Telecommunications Institute of Technology (2017)
+
+SKILLS
+Linux, Nginx, Docker, Kubernetes, AWS, Terraform, Jenkins, GitHub Actions, Prometheus, Grafana, Bash

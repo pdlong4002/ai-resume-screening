@@ -7,6 +7,7 @@ import type {
   PageResponse,
   ScoreHistoryResponse,
   SimulationResponse,
+  CvRewriteResponse,
 } from '../types';
 
 export const matchingService = {
@@ -51,6 +52,15 @@ export const matchingService = {
    */
   deleteMatch: async (id: number | string): Promise<void> => {
     await apiClient.delete(API_ENDPOINTS.MATCHES.DETAIL(id));
+  },
+
+  /**
+   * N2: AI viết lại các dòng mô tả trong CV cho JD này (chỉ chủ CV). Gọi Gemini mỗi lần nên chỉ gọi khi người dùng bấm.
+   * Endpoint: POST /api/matches/{id}/rewrite-suggestions
+   */
+  rewriteSuggestions: async (matchId: number | string): Promise<CvRewriteResponse> => {
+    const response = await apiClient.post<ApiResponse<CvRewriteResponse>>(API_ENDPOINTS.MATCHES.REWRITE_SUGGESTIONS(matchId));
+    return response.data.result;
   },
 
   /**

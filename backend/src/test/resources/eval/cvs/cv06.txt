@@ -1,0 +1,17 @@
+VO GIA HUY
+Career switcher: accountant to frontend developer
+vo.gia.huy@example.com | 09xx xxx xxx
+
+WORK EXPERIENCE
+Accountant | Deloitte Vietnam | Jul 2019 - Jul 2022
+- Prepared financial reports in Excel
+
+PROJECTS
+Personal Portfolio: Responsive site with React and Vite
+Todo App: Vue.js app with local storage
+
+EDUCATION
+Bachelor of Accounting - University of Economics HCMC (2019)
+
+SKILLS
+JavaScript, React, Vue.js, Vite, HTML5, CSS3

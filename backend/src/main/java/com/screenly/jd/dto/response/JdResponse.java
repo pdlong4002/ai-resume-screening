@@ -1,5 +1,7 @@
 package com.screenly.jd.dto.response;
 
+import com.screenly.jd.dto.JdWeights;
+
 import com.screenly.ai.dto.JdStructuredData;
 import com.screenly.jd.enums.JdSourceType;
 import lombok.AllArgsConstructor;
@@ -20,6 +22,8 @@ public class JdResponse {
     private String rawText;
     private JdSourceType sourceType;
     private Integer minYears;
+    /** N3: trọng số riêng (phần trăm); null = mặc định */
+    private JdWeights weights;
     private String educationLevel;
     private com.screenly.jd.enums.JdStatus status;
     private Long applicationsCount;

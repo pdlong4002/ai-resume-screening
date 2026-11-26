@@ -1,0 +1,1001 @@
+{
+  "note": "A1 eval set: synthetic CVs/JDs generated for Screenly (not real people). Gold skills use canonical dictionary names. years = sum of listed job periods. relevance rubric: same role family and enough relevant years = 3, same family below min years = 2, adjacent family = 1, otherwise 0 (manual overrides for cv20, cv24).",
+  "cvs": [
+    {
+      "id": "cv01",
+      "file": "cvs/cv01.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "java",
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "Microservices",
+        "MySQL",
+        "Redis",
+        "Apache Kafka",
+        "Docker",
+        "Kubernetes",
+        "JUnit",
+        "Mockito",
+        "Git"
+      ],
+      "years": 6.5,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv02",
+      "file": "cvs/cv02.txt",
+      "language": "vi",
+      "layout": "plain",
+      "family": "java",
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "Hibernate",
+        "PostgreSQL",
+        "RESTful API",
+        "Git"
+      ],
+      "years": 2.5,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv03",
+      "file": "cvs/cv03.txt",
+      "language": "en",
+      "layout": "two-col",
+      "family": "java",
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "JPA",
+        "MySQL",
+        "JWT",
+        "Git"
+      ],
+      "years": 0,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv04",
+      "file": "cvs/cv04.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "react",
+      "skills": [
+        "React",
+        "Redux",
+        "TypeScript",
+        "Next.js",
+        "Sass",
+        "Jest",
+        "Cypress",
+        "HTML5",
+        "CSS3",
+        "Git"
+      ],
+      "years": 6,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv05",
+      "file": "cvs/cv05.txt",
+      "language": "vi",
+      "layout": "two-col",
+      "family": "react",
+      "skills": [
+        "JavaScript",
+        "React",
+        "Tailwind CSS",
+        "TanStack Query",
+        "HTML5",
+        "CSS3",
+        "Git"
+      ],
+      "years": 2,
+      "education": "COLLEGE"
+    },
+    {
+      "id": "cv06",
+      "file": "cvs/cv06.txt",
+      "language": "en",
+      "layout": "compact",
+      "family": "react",
+      "skills": [
+        "JavaScript",
+        "React",
+        "Vue.js",
+        "Vite",
+        "HTML5",
+        "CSS3"
+      ],
+      "years": 3,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv07",
+      "file": "cvs/cv07.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "node",
+      "skills": [
+        "Node.js",
+        "Express.js",
+        "MongoDB",
+        "React",
+        "JavaScript",
+        "TypeScript",
+        "Docker",
+        "Git"
+      ],
+      "years": 4,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv08",
+      "file": "cvs/cv08.txt",
+      "language": "vi",
+      "layout": "plain",
+      "family": "node",
+      "skills": [
+        "Node.js",
+        "NestJS",
+        "TypeScript",
+        "PostgreSQL",
+        "RabbitMQ",
+        "GraphQL",
+        "Docker"
+      ],
+      "years": 2.5,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv09",
+      "file": "cvs/cv09.txt",
+      "language": "en",
+      "layout": "two-col",
+      "family": "node",
+      "skills": [
+        "JavaScript",
+        "Node.js",
+        "Express.js",
+        "MongoDB",
+        "React",
+        "JWT"
+      ],
+      "years": 0,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv10",
+      "file": "cvs/cv10.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "dataeng",
+      "skills": [
+        "Python",
+        "SQL",
+        "Apache Spark",
+        "Apache Airflow",
+        "Apache Kafka",
+        "PostgreSQL",
+        "Docker",
+        "AWS"
+      ],
+      "years": 5,
+      "education": "MASTER"
+    },
+    {
+      "id": "cv11",
+      "file": "cvs/cv11.txt",
+      "language": "vi",
+      "layout": "plain",
+      "family": "dataeng",
+      "skills": [
+        "Python",
+        "Pandas",
+        "SQL",
+        "Apache Airflow",
+        "Google Cloud Platform",
+        "Git"
+      ],
+      "years": 2.5,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv12",
+      "file": "cvs/cv12.txt",
+      "language": "en",
+      "layout": "compact",
+      "family": "dataeng",
+      "skills": [
+        "Python",
+        "SQL",
+        "MySQL",
+        "Pandas"
+      ],
+      "years": 6,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv13",
+      "file": "cvs/cv13.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "ml",
+      "skills": [
+        "Python",
+        "PyTorch",
+        "TensorFlow",
+        "Computer Vision",
+        "Hugging Face",
+        "Large Language Models",
+        "FastAPI",
+        "Docker"
+      ],
+      "years": 4.5,
+      "education": "MASTER"
+    },
+    {
+      "id": "cv14",
+      "file": "cvs/cv14.txt",
+      "language": "vi",
+      "layout": "two-col",
+      "family": "ml",
+      "skills": [
+        "Python",
+        "LangChain",
+        "Retrieval-Augmented Generation",
+        "NLP",
+        "Scikit-learn",
+        "Pandas",
+        "NumPy"
+      ],
+      "years": 2,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv15",
+      "file": "cvs/cv15.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "ml",
+      "skills": [
+        "Python",
+        "Pandas",
+        "NumPy",
+        "Scikit-learn",
+        "Keras",
+        "Machine Learning"
+      ],
+      "years": 0,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv16",
+      "file": "cvs/cv16.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "devops",
+      "skills": [
+        "Linux",
+        "Nginx",
+        "Docker",
+        "Kubernetes",
+        "AWS",
+        "Terraform",
+        "Jenkins",
+        "GitHub Actions",
+        "Prometheus",
+        "Grafana",
+        "Bash"
+      ],
+      "years": 7,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv17",
+      "file": "cvs/cv17.txt",
+      "language": "vi",
+      "layout": "plain",
+      "family": "devops",
+      "skills": [
+        "Docker",
+        "GitLab CI/CD",
+        "Ansible",
+        "Linux",
+        "Bash",
+        "Kubernetes"
+      ],
+      "years": 2.5,
+      "education": "COLLEGE"
+    },
+    {
+      "id": "cv18",
+      "file": "cvs/cv18.txt",
+      "language": "en",
+      "layout": "compact",
+      "family": "devops",
+      "skills": [
+        "Linux",
+        "Bash",
+        "Microsoft Azure",
+        "Docker"
+      ],
+      "years": 7.5,
+      "education": "COLLEGE"
+    },
+    {
+      "id": "cv19",
+      "file": "cvs/cv19.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "flutter",
+      "skills": [
+        "Flutter",
+        "Dart",
+        "Firebase Realtime Database",
+        "RESTful API",
+        "Git"
+      ],
+      "years": 4,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv20",
+      "file": "cvs/cv20.txt",
+      "language": "vi",
+      "layout": "two-col",
+      "family": "flutter",
+      "skills": [
+        "React Native",
+        "TypeScript",
+        "Redux",
+        "JavaScript",
+        "Git"
+      ],
+      "years": 1.5,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv21",
+      "file": "cvs/cv21.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "flutter",
+      "skills": [
+        "Kotlin",
+        "Jetpack Compose",
+        "SQLite",
+        "Flutter",
+        "Dart"
+      ],
+      "years": 0,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv22",
+      "file": "cvs/cv22.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "dotnet",
+      "skills": [
+        "C#",
+        "ASP.NET Core",
+        ".NET",
+        "Microsoft SQL Server",
+        "Microsoft Azure",
+        "Git"
+      ],
+      "years": 5,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv23",
+      "file": "cvs/cv23.txt",
+      "language": "vi",
+      "layout": "plain",
+      "family": "dotnet",
+      "skills": [
+        "C#",
+        "ASP.NET Core",
+        "Microsoft SQL Server",
+        "Scrum"
+      ],
+      "years": 2,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv24",
+      "file": "cvs/cv24.txt",
+      "language": "en",
+      "layout": "two-col",
+      "family": "dotnet",
+      "skills": [
+        "PHP",
+        "Laravel",
+        "MySQL",
+        "Redis",
+        "Git"
+      ],
+      "years": 3,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv25",
+      "file": "cvs/cv25.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "qa",
+      "skills": [
+        "Selenium",
+        "Java",
+        "Postman",
+        "Jenkins",
+        "Cypress",
+        "Git"
+      ],
+      "years": 5,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv26",
+      "file": "cvs/cv26.txt",
+      "language": "vi",
+      "layout": "plain",
+      "family": "qa",
+      "skills": [
+        "Postman",
+        "Playwright",
+        "SQL",
+        "Agile"
+      ],
+      "years": 2,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv27",
+      "file": "cvs/cv27.txt",
+      "language": "en",
+      "layout": "compact",
+      "family": "qa",
+      "skills": [
+        "SQL",
+        "Postman"
+      ],
+      "years": 8,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv28",
+      "file": "cvs/cv28.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "analyst",
+      "skills": [
+        "SQL",
+        "Python",
+        "Pandas"
+      ],
+      "years": 4,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv29",
+      "file": "cvs/cv29.txt",
+      "language": "vi",
+      "layout": "two-col",
+      "family": "analyst",
+      "skills": [
+        "SQL",
+        "Oracle Database",
+        "R"
+      ],
+      "years": 2,
+      "education": "BACHELOR"
+    },
+    {
+      "id": "cv30",
+      "file": "cvs/cv30.txt",
+      "language": "en",
+      "layout": "plain",
+      "family": "analyst",
+      "skills": [
+        "SQL"
+      ],
+      "years": 0,
+      "education": "HIGH_SCHOOL"
+    }
+  ],
+  "jds": [
+    {
+      "id": "jd01",
+      "file": "jds/jd01.txt",
+      "title": "Senior Java Backend Engineer",
+      "required": [
+        "Java",
+        "Spring Boot",
+        "Microservices",
+        "MySQL",
+        "Docker"
+      ],
+      "preferred": [
+        "Apache Kafka",
+        "Kubernetes",
+        "Redis"
+      ],
+      "minYears": 4,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 3,
+        "cv02": 2,
+        "cv03": 2,
+        "cv04": 0,
+        "cv05": 0,
+        "cv06": 0,
+        "cv07": 1,
+        "cv08": 1,
+        "cv09": 1,
+        "cv10": 0,
+        "cv11": 0,
+        "cv12": 0,
+        "cv13": 0,
+        "cv14": 0,
+        "cv15": 0,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 1,
+        "cv23": 1,
+        "cv24": 1,
+        "cv25": 1,
+        "cv26": 1,
+        "cv27": 1,
+        "cv28": 0,
+        "cv29": 0,
+        "cv30": 0
+      }
+    },
+    {
+      "id": "jd02",
+      "file": "jds/jd02.txt",
+      "title": "Frontend Engineer (React)",
+      "required": [
+        "React",
+        "TypeScript",
+        "HTML5",
+        "CSS3"
+      ],
+      "preferred": [
+        "Next.js",
+        "Redux",
+        "Jest"
+      ],
+      "minYears": 2,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 0,
+        "cv02": 0,
+        "cv03": 0,
+        "cv04": 3,
+        "cv05": 3,
+        "cv06": 2,
+        "cv07": 1,
+        "cv08": 1,
+        "cv09": 1,
+        "cv10": 0,
+        "cv11": 0,
+        "cv12": 0,
+        "cv13": 0,
+        "cv14": 0,
+        "cv15": 0,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 1,
+        "cv20": 1,
+        "cv21": 1,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 0,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 0,
+        "cv29": 0,
+        "cv30": 0
+      }
+    },
+    {
+      "id": "jd03",
+      "file": "jds/jd03.txt",
+      "title": "Node.js Backend Developer",
+      "required": [
+        "Node.js",
+        "TypeScript",
+        "PostgreSQL"
+      ],
+      "preferred": [
+        "NestJS",
+        "Docker",
+        "GraphQL"
+      ],
+      "minYears": 2,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 1,
+        "cv02": 1,
+        "cv03": 1,
+        "cv04": 1,
+        "cv05": 1,
+        "cv06": 1,
+        "cv07": 3,
+        "cv08": 3,
+        "cv09": 2,
+        "cv10": 0,
+        "cv11": 0,
+        "cv12": 0,
+        "cv13": 0,
+        "cv14": 0,
+        "cv15": 0,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 1,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 0,
+        "cv29": 0,
+        "cv30": 0
+      }
+    },
+    {
+      "id": "jd04",
+      "file": "jds/jd04.txt",
+      "title": "Data Engineer",
+      "required": [
+        "Python",
+        "SQL",
+        "Apache Spark",
+        "Apache Airflow"
+      ],
+      "preferred": [
+        "Apache Kafka",
+        "AWS"
+      ],
+      "minYears": 3,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 0,
+        "cv02": 0,
+        "cv03": 0,
+        "cv04": 0,
+        "cv05": 0,
+        "cv06": 0,
+        "cv07": 0,
+        "cv08": 0,
+        "cv09": 0,
+        "cv10": 3,
+        "cv11": 2,
+        "cv12": 2,
+        "cv13": 1,
+        "cv14": 1,
+        "cv15": 1,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 0,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 1,
+        "cv29": 1,
+        "cv30": 1
+      }
+    },
+    {
+      "id": "jd05",
+      "file": "jds/jd05.txt",
+      "title": "Machine Learning Engineer",
+      "required": [
+        "Python",
+        "PyTorch",
+        "Machine Learning"
+      ],
+      "preferred": [
+        "Large Language Models",
+        "Docker",
+        "FastAPI"
+      ],
+      "minYears": 3,
+      "education": "MASTER",
+      "relevance": {
+        "cv01": 0,
+        "cv02": 0,
+        "cv03": 0,
+        "cv04": 0,
+        "cv05": 0,
+        "cv06": 0,
+        "cv07": 0,
+        "cv08": 0,
+        "cv09": 0,
+        "cv10": 1,
+        "cv11": 1,
+        "cv12": 1,
+        "cv13": 3,
+        "cv14": 2,
+        "cv15": 2,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 0,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 1,
+        "cv29": 1,
+        "cv30": 1
+      }
+    },
+    {
+      "id": "jd06",
+      "file": "jds/jd06.txt",
+      "title": "DevOps Engineer",
+      "required": [
+        "Docker",
+        "Kubernetes",
+        "Linux",
+        "Terraform"
+      ],
+      "preferred": [
+        "AWS",
+        "Prometheus",
+        "Jenkins"
+      ],
+      "minYears": 3,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 1,
+        "cv02": 1,
+        "cv03": 1,
+        "cv04": 0,
+        "cv05": 0,
+        "cv06": 0,
+        "cv07": 0,
+        "cv08": 0,
+        "cv09": 0,
+        "cv10": 1,
+        "cv11": 1,
+        "cv12": 1,
+        "cv13": 0,
+        "cv14": 0,
+        "cv15": 0,
+        "cv16": 3,
+        "cv17": 2,
+        "cv18": 2,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 0,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 0,
+        "cv29": 0,
+        "cv30": 0
+      }
+    },
+    {
+      "id": "jd07",
+      "file": "jds/jd07.txt",
+      "title": "Flutter Mobile Developer",
+      "required": [
+        "Flutter",
+        "Dart"
+      ],
+      "preferred": [
+        "Firebase Realtime Database",
+        "RESTful API"
+      ],
+      "minYears": 2,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 0,
+        "cv02": 0,
+        "cv03": 0,
+        "cv04": 1,
+        "cv05": 1,
+        "cv06": 1,
+        "cv07": 0,
+        "cv08": 0,
+        "cv09": 0,
+        "cv10": 0,
+        "cv11": 0,
+        "cv12": 0,
+        "cv13": 0,
+        "cv14": 0,
+        "cv15": 0,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 3,
+        "cv20": 1,
+        "cv21": 2,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 0,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 0,
+        "cv29": 0,
+        "cv30": 0
+      }
+    },
+    {
+      "id": "jd08",
+      "file": "jds/jd08.txt",
+      "title": ".NET Backend Developer",
+      "required": [
+        "C#",
+        "ASP.NET Core",
+        "Microsoft SQL Server"
+      ],
+      "preferred": [
+        "Microsoft Azure"
+      ],
+      "minYears": 2,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 1,
+        "cv02": 1,
+        "cv03": 1,
+        "cv04": 0,
+        "cv05": 0,
+        "cv06": 0,
+        "cv07": 0,
+        "cv08": 0,
+        "cv09": 0,
+        "cv10": 0,
+        "cv11": 0,
+        "cv12": 0,
+        "cv13": 0,
+        "cv14": 0,
+        "cv15": 0,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 3,
+        "cv23": 3,
+        "cv24": 0,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 0,
+        "cv29": 0,
+        "cv30": 0
+      }
+    },
+    {
+      "id": "jd09",
+      "file": "jds/jd09.txt",
+      "title": "QA Automation Engineer",
+      "required": [
+        "Selenium",
+        "Postman"
+      ],
+      "preferred": [
+        "Cypress",
+        "Playwright",
+        "Jenkins",
+        "Java"
+      ],
+      "minYears": 2,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 1,
+        "cv02": 1,
+        "cv03": 1,
+        "cv04": 0,
+        "cv05": 0,
+        "cv06": 0,
+        "cv07": 0,
+        "cv08": 0,
+        "cv09": 0,
+        "cv10": 0,
+        "cv11": 0,
+        "cv12": 0,
+        "cv13": 0,
+        "cv14": 0,
+        "cv15": 0,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 0,
+        "cv25": 3,
+        "cv26": 3,
+        "cv27": 2,
+        "cv28": 0,
+        "cv29": 0,
+        "cv30": 0
+      }
+    },
+    {
+      "id": "jd10",
+      "file": "jds/jd10.txt",
+      "title": "Data Analyst",
+      "required": [
+        "SQL",
+        "Python"
+      ],
+      "preferred": [
+        "Pandas",
+        "R"
+      ],
+      "minYears": 2,
+      "education": "BACHELOR",
+      "relevance": {
+        "cv01": 0,
+        "cv02": 0,
+        "cv03": 0,
+        "cv04": 0,
+        "cv05": 0,
+        "cv06": 0,
+        "cv07": 0,
+        "cv08": 0,
+        "cv09": 0,
+        "cv10": 1,
+        "cv11": 1,
+        "cv12": 1,
+        "cv13": 1,
+        "cv14": 1,
+        "cv15": 1,
+        "cv16": 0,
+        "cv17": 0,
+        "cv18": 0,
+        "cv19": 0,
+        "cv20": 0,
+        "cv21": 0,
+        "cv22": 0,
+        "cv23": 0,
+        "cv24": 0,
+        "cv25": 0,
+        "cv26": 0,
+        "cv27": 0,
+        "cv28": 3,
+        "cv29": 3,
+        "cv30": 2
+      }
+    }
+  ]
+}

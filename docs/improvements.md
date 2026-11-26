@@ -91,6 +91,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
     - `screening` gọi thẳng repository của jd, matching và resume.
 - [x] **F26 🟢 ⏱~10p Ghi rõ thẻ có CV do nhà tuyển dụng tải lên** (bạn đồng ý 2026-11-19): thẻ và ngăn kéo ghi "CV tải lên bởi nhà tuyển dụng · không gắn tài khoản ứng viên: bạn tự ghi nhận kết quả", để không thắc mắc vì sao thẻ này vào thẳng Đã tuyển được còn thẻ ứng viên tự nộp thì không.
 - [x] **F27 🟡 ⏱~20p Ứng viên nhận thông báo mỗi lần recruiter chuyển bước** (bạn báo 2026-11-25, chọn phương án A): recruiter hay kéo thẻ qua lại nên ứng viên nhận nhiều thông báo vô nghĩa. Giờ chỉ báo lần đầu vào Phỏng vấn và lần đầu bị loại (câu chung "chưa phù hợp", không lộ lý do); Offer có thông báo riêng; các bước khác ứng viên tự xem ở Đơn ứng tuyển.
+- [x] **F28 🟢 ⏱~15p Mục Đã tuyển / Đã loại dài dần theo thời gian** (bạn báo 2026-11-25, chọn phương án A): không xóa người đã tuyển (hồ sơ tuyển dụng thật, có offer và lịch sử); hai mục thu gọn chỉ hiện 5 người mới vào bước gần nhất, kèm "Xem tất cả (n)" / "Thu gọn"; ô tìm kiếm vẫn lọc trên toàn bộ. Lưu trữ từng người (cần migration) để sau nếu thật sự cần.
     - `jd` gọi thẳng repository của auth, resume và screening.
     - `task` gọi thẳng repository của screening.
   - Cách sửa: không cần refactor cả loạt ngay. Khi sửa module nào thì chuyển các lời gọi đó sang service tương ứng. Code mới không được thêm vi phạm.
@@ -103,8 +104,8 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - **Simulator:** cho tick nhiều kỹ năng đang thiếu, mỗi kỹ năng hiện số điểm sẽ tăng thêm (ví dụ `[x] PostgreSQL (+5)`). Hiển thị `50 → 68 (+18)` và sắp các kỹ năng thiếu theo mức tăng điểm giảm dần.
   - Backend: `POST /api/matches/{id}/simulate` nhận `simulatedSkillIds` và trả về score cùng breakdown mới. `PATCH /api/matches/{id}/claim-skill` lưu override vào `match_results` (cần migration mới).
   - Frontend: sửa `SkillsComparisonColumns.tsx`, thêm widget hoặc drawer vào `MatchResultPage.tsx`.
-- [ ] **N2 🟡 ⏱~90p Gợi ý viết lại CV theo JD**: LLM viết lại từng bullet dựa trên danh sách kỹ năng còn thiếu mà engine đã tính.
-- [ ] **N3 🟡 ⏱~120p Recruiter tự chỉnh trọng số theo từng JD**: lưu weights riêng cho mỗi JD và đưa vào formula version.
+- [x] **N2 🟡 ⏱~90p Gợi ý viết lại CV theo JD**: LLM viết lại từng bullet dựa trên danh sách kỹ năng còn thiếu mà engine đã tính.
+- [x] **N3 🟡 ⏱~120p Recruiter tự chỉnh trọng số theo từng JD**: lưu weights riêng cho mỗi JD và đưa vào formula version.
 - [x] **N4 🟡 ⏱~90p So sánh 2–3 ứng viên cạnh nhau** trong một screening.
 - [x] **N5 🟡 ⏱~120p Pipeline ứng tuyển**: mở rộng `job_applications` hiện có (APPLIED/REVIEWING/SHORTLISTED/REJECTED) thêm INTERVIEW và OFFER, kèm thông báo cho ứng viên. Thông báo chỉ làm dạng in-app hoặc email, vì real-time nằm ngoài phạm vi (mục 2 của spec).
 - [x] **N6 🟢 ⏱~120p ADMIN quản lý từ điển kỹ năng và alias**: `/api/admin/**` hiện chưa có endpoint nào.
@@ -136,7 +137,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **N17 🟡 ⏱~45p Nhóm Quản trị cho ADMIN** (bạn chọn 2026-11-19): menu "Quản trị" (`/admin`, chỉ ADMIN): nút Reindex vector (trước phải gọi API qua Swagger) và Nhật ký hoạt động (API mới `GET /api/admin/audit-logs`, lọc theo hành động, phân trang, kèm email người thực hiện).
 - [x] **N18 🔴 ⏱~360p Pipeline tuyển dụng** (bạn chọn 2026-11-19, thiết kế đầy đủ ở `docs/pipeline.md`): trang "Tuyển dụng" dạng bảng cột theo từng tin (Mới → Xem xét → Vòng trong → Phỏng vấn → Offer → Đã tuyển, Đã loại kèm lý do); nối phiên lọc và Kho ứng viên vào pipeline; offer hai chiều (ứng viên Nhận/Từ chối); lịch sử bước; thông báo cho cả recruiter. Đã chốt Q1–Q7 theo khuyến nghị (dừng ở Đã tuyển, offer có lương dạng chữ, bấm nút để đưa từ phiên lọc, làm mockup trước, phiên ẩn danh cho đưa sang kèm xác nhận, rút đơn = Đã loại, tự viết kéo-thả).
 - [ ] **N19 🟢 ⏱~90p Liên kết CV nhà tuyển dụng tải lên với tài khoản ứng viên (có xác nhận)** (để sau, chờ bạn chọn): CV có email trùng một tài khoản ứng viên thì ứng viên nhận câu hỏi "Nhà tuyển dụng X có CV mang email của bạn, đây có phải bạn?"; chỉ gắn thẻ vào tài khoản khi ứng viên xác nhận (không tự gắn theo email vì có thể lộ đơn / offer cho nhầm người).
-- [ ] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
+- [x] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
 
@@ -254,9 +255,9 @@ Cách dùng:
 | [x] | G07 | **P1b** tương tự cho bước tạo JD · **F1c** endpoint/job index lại CV và JD cũ vào Redis | 45 | G05, ➕ Redis (Docker) |
 | [x] | G08 | **P2** lưu và dùng lại vector JD | 45 | G05, ➕ Redis (Docker) |
 | [x] | G09 | **A4** structured output chuẩn + retry kèm thông báo lỗi | 25 | |
-| [ ] | G10 | **A1a** định dạng bộ dữ liệu chuẩn (đáp án skill, số năm, học vấn, thứ hạng) + loader | 45 | ➕ khoảng 30 CV + 10 JD |
-| [ ] | G11 | **A1b** runner đánh giá bóc tách: precision/recall skill, sai số số năm, độ ổn định qua 3 lần chạy | 45 | G10 |
-| [ ] | G12 | **A1c** chỉ số xếp hạng (Spearman) + xuất báo cáo · **R1a** sắp xếp `data/samples` | 45 | G11 |
+| [x] | G10 | **A1a** định dạng bộ dữ liệu chuẩn (đáp án skill, số năm, học vấn, thứ hạng) + loader | 45 | ➕ khoảng 30 CV + 10 JD |
+| [x] | G11 | **A1b** runner đánh giá bóc tách: precision/recall skill, sai số số năm, độ ổn định qua 3 lần chạy | 45 | G10 |
+| [x] | G12 | **A1c** chỉ số xếp hạng (Spearman) + xuất báo cáo · ~~**R1a** sắp xếp `data/samples`~~ (dữ liệu nằm ở `backend/src/test/resources/eval`; PDF/DOCX mẫu + test tay Swagger để G68) | 45 | G11 |
 | [x] | G13 | **A5a** chia CV/JD thành chunk theo section + test | 25 | G05 |
 | [x] | G14 | **A5b** index chunk, semantic score = max/avg trên các chunk, bump `formula-version` | 45 | G13, ➕ Redis (Docker) |
 
@@ -352,8 +353,8 @@ Cách dùng:
 | [ ] | G71 | **R4a** README: kiến trúc, ERD, công thức điểm, chống hallucination | 30 | |
 | [ ] | G72 | **R4b** README: ADR, hướng dẫn chạy, ảnh demo · **F9** sửa mount `init.sql` | 40 | G71 |
 | [ ] | G73 | **R5** đo số liệu cho CV (dùng runner A1) | 45 | G12 |
-| [ ] | G74 | **N12a** endpoint + CORS cho bookmarklet | 15 | |
-| [ ] | G75 | **N12b** script bookmarklet + trang hướng dẫn | 30 | G74 |
+| [x] | G74 | **N12a** ~~endpoint + CORS~~ không cần: bookmarklet mở Screenly với JD trong phần # (không gọi API chéo trang, không đụng CORS) | 15 | |
+| [x] | G75 | **N12b** script bookmarklet + trang hướng dẫn | 30 | G74 |
 
 ### Giai đoạn 8: Rebuild giao diện (U*), ~840p
 
@@ -382,11 +383,11 @@ Cách dùng:
 
 | ✓ | Nhóm | Phần việc | ⏱ | Cần trước |
 | --- | --- | --- | --- | --- |
-| [ ] | G76 | **N2a** API gợi ý viết lại bullet CV (có guardrail) | 45 | G20 |
-| [ ] | G77 | **N2b** FE hiển thị gợi ý viết lại CV | 45 | G76 |
-| [ ] | G78 | **N3a** migration lưu trọng số riêng cho từng JD + validate | 45 | |
-| [ ] | G79 | **N3b** ScoringEngine dùng trọng số theo JD + formula version | 45 | G78 |
-| [ ] | G80 | **N3c** FE chỉnh trọng số khi tạo JD | 30 | G79 |
+| [x] | G76 | **N2a** API gợi ý viết lại bullet CV (có guardrail) | 45 | G20 |
+| [x] | G77 | **N2b** FE hiển thị gợi ý viết lại CV | 45 | G76 |
+| [x] | G78 | **N3a** migration lưu trọng số riêng cho từng JD + validate | 45 | |
+| [x] | G79 | **N3b** ScoringEngine dùng trọng số theo JD + formula version | 45 | G78 |
+| [x] | G80 | **N3c** FE chỉnh trọng số (làm ở danh sách Tin tuyển dụng, áp cho tin đã tạo) | 30 | G79 |
 | [x] | G81 | **N4a** API so sánh 2–3 ứng viên | 45 | |
 | [x] | G82 | **N4b** FE màn so sánh ứng viên | 45 | G81 |
 | [x] | G83 | **N5a** thêm trạng thái INTERVIEW/OFFER + API đổi trạng thái | 45 | |
@@ -406,6 +407,7 @@ Cách dùng:
 | [x] | G113 | **F25** thẻ từ Kho / phiên lọc gắn tài khoản ứng viên + thông báo mời + V15 + câu ở khu Offer | 45 | G112 |
 | [x] | G114 | **F26** nhãn "CV nhà tuyển dụng tải lên" trên thẻ và ngăn kéo | 10 | G113 |
 | [x] | G115 | **F27** chỉ báo ứng viên khi lần đầu vào Phỏng vấn / bị loại | 20 | G114 |
+| [x] | G116 | **F28** mục Đã tuyển / Đã loại hiện 5 người mới nhất + Xem tất cả | 15 | G115 |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

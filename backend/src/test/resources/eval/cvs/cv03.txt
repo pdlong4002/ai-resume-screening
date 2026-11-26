@@ -1,0 +1,13 @@
+LE MINH CHAU
+le.minh.chau@example.com | 09xx xxx xxx
+
+SKILLS                            Junior Java Developer (fresh graduate)
+Java
+Spring Boot                       PROJECTS
+JPA                               Library Management: Spring Boot REST API with JPA and MySQL, secured with JWT
+MySQL                             Chat App: Java socket chat application
+JWT
+Git
+
+EDUCATION
+Bachelor of Software Engineering - University of Science, VNU-HCM (2024)

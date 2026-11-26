@@ -54,6 +54,37 @@ public class ScoringEngine {
      * @param input Input criteria containing candidate details, JD requirements and semantic score
      * @return Complete deterministic scoring result with breakdown, explanations and applied weights
      */
+    /**
+     * N3: phiên bản công thức thực tế. JD có trọng số riêng thì thêm hậu tố phần trăm (vd "v4-w60.20.10.10"), để kết quả
+     * chấm với trọng số khác nằm ở khóa cache / DB khác và tự tính lại khi recruiter đổi trọng số.
+     */
+    public String formulaVersion(MatchingProperties.Weights custom) {
+        String base = StringUtils.hasText(properties.getFormulaVersion()) ? properties.getFormulaVersion() : "v3";
+        if (custom == null) {
+            return base;
+        }
+        return base + "-w" + percent(custom.getSkill()) + "." + percent(custom.getSemantic()) + "."
+                + percent(custom.getExperience()) + "." + percent(custom.getEducation());
+    }
+
+    /** N3: trọng số riêng của JD (phần trăm → tỉ lệ), hoặc null nếu JD dùng mặc định. */
+    public static MatchingProperties.Weights customWeights(JobDescription jd) {
+        if (jd == null || jd.getWeightSkill() == null || jd.getWeightSemantic() == null
+                || jd.getWeightExperience() == null || jd.getWeightEducation() == null) {
+            return null;
+        }
+        MatchingProperties.Weights w = new MatchingProperties.Weights();
+        w.setSkill(jd.getWeightSkill() / 100.0);
+        w.setSemantic(jd.getWeightSemantic() / 100.0);
+        w.setExperience(jd.getWeightExperience() / 100.0);
+        w.setEducation(jd.getWeightEducation() / 100.0);
+        return w;
+    }
+
+    private static long percent(double ratio) {
+        return Math.round(ratio * 100);
+    }
+
     public ScoringResult calculateScore(ScoringInput input) {
         if (input == null) {
             return ScoringResult.builder()
@@ -96,24 +127,26 @@ public class ScoringEngine {
         );
 
         // 5. Renormalization of weights
+        // N3: trọng số riêng của JD (nếu có), ngược lại mặc định cấu hình
+        MatchingProperties.Weights weights = input.getWeights() != null ? input.getWeights() : properties.getWeights();
         Map<String, Double> activeScores = new LinkedHashMap<>();
         Map<String, Double> baseWeights = new LinkedHashMap<>();
 
         if (skillScore != null) {
             activeScores.put("skill", skillScore);
-            baseWeights.put("skill", properties.getWeights().getSkill());
+            baseWeights.put("skill", weights.getSkill());
         }
         if (semanticScore != null) {
             activeScores.put("semantic", semanticScore);
-            baseWeights.put("semantic", properties.getWeights().getSemantic());
+            baseWeights.put("semantic", weights.getSemantic());
         }
         if (expScore != null) {
             activeScores.put("experience", expScore);
-            baseWeights.put("experience", properties.getWeights().getExperience());
+            baseWeights.put("experience", weights.getExperience());
         }
         if (eduScore != null) {
             activeScores.put("education", eduScore);
-            baseWeights.put("education", properties.getWeights().getEducation());
+            baseWeights.put("education", weights.getEducation());
         }
 
         double totalActiveBaseWeight = baseWeights.values().stream().mapToDouble(Double::doubleValue).sum();
@@ -152,7 +185,7 @@ public class ScoringEngine {
                 .partial(partial)
                 .missing(missing)
                 .weightsUsed(normalizedWeights)
-                .formulaVersion(properties.getFormulaVersion())
+                .formulaVersion(formulaVersion(input.getWeights()))
                 .build();
     }
 
@@ -444,6 +477,7 @@ public class ScoringEngine {
                 .jdPreferredSkills(jdPreferredSkills)
                 .jdMinYears(jd != null ? jd.getMinYears() : null)
                 .jdEducationLevel(jd != null ? jd.getEducationLevel() : null)
+                .weights(customWeights(jd))
                 .rawSemanticScore(rawSemanticScore)
                 .build();
     }
@@ -480,6 +514,7 @@ public class ScoringEngine {
                 .jdPreferredSkills(base.getJdPreferredSkills())
                 .jdMinYears(base.getJdMinYears())
                 .jdEducationLevel(base.getJdEducationLevel())
+                .weights(base.getWeights())
                 .rawSemanticScore(base.getRawSemanticScore())
                 .semanticComponentOverride(base.getSemanticComponentOverride())
                 .build();
