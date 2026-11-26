@@ -130,6 +130,12 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
+- **Bàn giao 2026-11-26 (tối)** → đã làm F27, F28, N2, N12, N3, A1 (code + dữ liệu), N20 lịch phỏng vấn, F12 dọn phụ thuộc module. Commit local tới `2aee27e`, **chưa push** (5 commit sau `daf560c`).
+  - **Chờ:** A1 chạy đủ một lần khi Gemini còn hạn mức: `cd backend && ./mvnw test -Dtest=AiEvaluationRunner -Deval=true` (không dùng `clean`; chạy lại tự tiếp từ chỗ dở), rồi chép bảng trong `backend/target/eval/report.md` vào nhật ký.
+  - **Chưa chạy thật trên MySQL:** V16 (trọng số JD), V17 (lịch phỏng vấn). Bật Docker Desktop rồi `./mvnw test` để integration test chạy, hoặc chạy backend để Flyway áp.
+  - **Chưa xem bằng mắt:** bảng Tuyển dụng (N18), N2 viết lại CV (Gemini thật), bookmarklet N12, hộp thoại trọng số N3, lịch phỏng vấn N20, F28.
+  - **Còn trong backlog:** N7 đăng nhập Google + quên mật khẩu (cần Google Cloud + email gửi), N19. Để cuối theo ý bạn: README (G71–G72), Docker (G66–G67), test tay Swagger (G68), deploy (G69–G70), R5 số liệu cho CV, chatbot C1–C7.
+  - Ngoài repo: `my-cv/` và `cnn.excalidraw` chưa commit (chờ bạn quyết). Hạn mức Claude tuần này còn khoảng 40% lúc bắt đầu buổi tối 26/11.
 - **Bàn giao 2026-11-19 (tối) → N18 pipeline tuyển dụng XONG (G102–G110) + sửa sau khi thử: F23 (G111), F24 (G112), F25 (G113), F26 (G114); tất cả đã push.**
   - Thiết kế: `docs/pipeline.md` (Q1–Q7 theo khuyến nghị + 2 luật chốt khi code ở mục 4). Mockup đã duyệt: <https://claude.ai/artifact/TzNEXgjub2YK4RaFniP5BH>.
   - Recruiter: trang **Tuyển dụng** `/pipeline` (bảng cột, kéo-thả, "Chuyển sang…", ngăn kéo thẻ có offer / ghi chú / lịch sử), nút "Đưa vào tuyển dụng" ở Lọc hồ sơ, "Mở bảng Tuyển dụng" ở danh sách ứng viên của tin, chuông thông báo khi ứng viên trả lời offer. Ứng viên: thẻ offer Nhận/Từ chối, lịch sử đơn, rút đơn = Đã loại (cả trang Đơn ứng tuyển và Việc làm).
