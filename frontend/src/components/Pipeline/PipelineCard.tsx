@@ -1,4 +1,5 @@
 import React from 'react';
+import { CalendarClock } from 'lucide-react';
 import type { JobApplicationResponse, JobApplicationStatus } from '../../types';
 import { useLanguageStore } from '../../store';
 import { avatarSrc } from '../../utils';
@@ -85,6 +86,15 @@ export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, bus
             : offer.expiresAt
               ? tp.offerPendingUntil.replace('{date}', new Date(offer.expiresAt).toLocaleDateString(locale))
               : tp.offerPending}
+        </p>
+      )}
+      {card.interview && card.status === 'INTERVIEW' && (
+        <p className="flex items-center gap-1 text-xs font-semibold text-brand-800">
+          <CalendarClock className="size-3.5" aria-hidden="true" />
+          {t.interview.onCard.replace(
+            '{date}',
+            new Date(card.interview.at).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'short', timeStyle: 'short' }),
+          )}
         </p>
       )}
       {offerMissing(card) && (

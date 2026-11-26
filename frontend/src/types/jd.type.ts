@@ -96,6 +96,8 @@ export interface JobApplicationResponse {
   invitedByRecruiter?: boolean;
   /** N18: offer gần nhất, null nếu chưa từng gửi */
   offer?: OfferResponse | null;
+  /** N20: lịch phỏng vấn hiện hành, null nếu chưa đặt */
+  interview?: InterviewInfo | null;
   /** Fit Report (N8): null nếu CV chưa được match với JD này */
   fit?: FitSummary | null;
 }
@@ -185,4 +187,21 @@ export interface JdWeights {
   semantic: number;
   experience: number;
   education: number;
+}
+
+/** N20: hình thức + lịch phỏng vấn (khớp InterviewInfo ở backend; at là ISO). */
+export type InterviewMode = 'ONLINE' | 'ONSITE' | 'PHONE';
+
+export interface InterviewInfo {
+  at: string;
+  mode: InterviewMode;
+  location?: string | null;
+  message?: string | null;
+}
+
+export interface ScheduleInterviewRequest {
+  at: string;
+  mode: InterviewMode;
+  location?: string;
+  message?: string;
 }

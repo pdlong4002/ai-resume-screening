@@ -1,5 +1,6 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.dto.response.PipelineBoardResponse;
@@ -39,6 +40,12 @@ public interface ApplicationPipelineService {
 
     /** N18b: ghi chú nội bộ (chủ tin / ADMIN); rỗng = xóa. */
     JobApplicationResponse updateRecruiterNote(Long applicationId, String note);
+
+    /**
+     * N20: đặt / sửa lịch phỏng vấn (chủ tin / ADMIN). Thẻ đã tuyển / đã loại thì không được. Thẻ chưa ở INTERVIEW thì
+     * chuyển sang (không kèm thông báo đổi bước); ứng viên có tài khoản nhận một thông báo INTERVIEW_SCHEDULED.
+     */
+    JobApplicationResponse scheduleInterview(Long applicationId, ScheduleInterviewRequest request);
 
     /** N18b: lịch sử bước. Chủ tin / ADMIN thấy người chuyển và lý do; ứng viên của thẻ thì không. */
     List<StageEventResponse> getHistory(Long applicationId);

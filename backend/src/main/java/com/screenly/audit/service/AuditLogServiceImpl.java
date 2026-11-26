@@ -8,7 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Page;
 import com.screenly.common.dto.PageResponse;
 import com.screenly.audit.dto.response.AuditLogResponse;
-import com.screenly.auth.repository.UserRepository;
+import com.screenly.auth.service.UserLookupService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.audit.entity.AuditLog;
 import com.screenly.audit.enums.AuditAction;
@@ -39,7 +39,7 @@ public class AuditLogServiceImpl implements AuditLogService {
     private final ApplicationEventPublisher eventPublisher;
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
-    private final UserRepository userRepository;
+    private final UserLookupService userLookupService;
 
     @Override
     public void record(AuditAction action, String entityType, Long entityId, Map<String, Object> metadata) {
@@ -96,7 +96,7 @@ public class AuditLogServiceImpl implements AuditLogService {
 
         Set<Long> actorIds = result.getContent().stream().map(AuditLog::getActorId)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, String> emails = actorIds.isEmpty() ? Map.of() : userRepository.findAllById(actorIds).stream()
+        Map<Long, String> emails = actorIds.isEmpty() ? Map.of() : userLookupService.findAllById(actorIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getEmail));
 
         return PageResponse.<AuditLogResponse>builder()

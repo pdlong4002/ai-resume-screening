@@ -29,6 +29,7 @@ import com.screenly.jd.dto.request.JdStatusUpdateRequest;
 import com.screenly.jd.dto.request.JobApplicationStatusUpdateRequest;
 import com.screenly.jd.dto.request.AddToPipelineRequest;
 import com.screenly.jd.dto.request.RecruiterNoteRequest;
+import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.jd.dto.response.PipelineBoardResponse;
 import com.screenly.jd.dto.response.StageEventResponse;
@@ -192,6 +193,14 @@ public class JobDescriptionController {
             @PathVariable("applicationId") Long applicationId,
             @RequestBody @Valid RecruiterNoteRequest request) {
         return ResponseEntity.ok(ApiResponse.success(pipelineService.updateRecruiterNote(applicationId, request.getNote())));
+    }
+
+    @PutMapping("/applications/{applicationId}/interview")
+    @Operation(summary = "N20: đặt / sửa lịch phỏng vấn (chủ tin); thẻ chưa ở Phỏng vấn thì tự chuyển sang, ứng viên nhận thông báo")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> scheduleInterview(
+            @PathVariable("applicationId") Long applicationId,
+            @RequestBody @Valid ScheduleInterviewRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(pipelineService.scheduleInterview(applicationId, request)));
     }
 
     @GetMapping("/applications/{applicationId}/history")

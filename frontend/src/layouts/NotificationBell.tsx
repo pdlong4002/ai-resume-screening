@@ -47,6 +47,10 @@ export function NotificationBell() {
     const title = n.metadata?.jdTitle || t.notifications.unknownJob;
     if (n.type === 'OFFER_SENT') return t.notifications.offerSent.replace('{title}', title);
     if (n.type === 'APPLICATION_INVITED') return t.notifications.invited.replace('{title}', title);
+    if (n.type === 'INTERVIEW_SCHEDULED' && n.metadata?.at) {
+      const date = new Date(n.metadata.at).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' });
+      return t.notifications.interviewScheduled.replace('{title}', title).replace('{date}', date);
+    }
     if (n.type === 'OFFER_RESPONDED') {
       const name = n.metadata?.candidateName || t.notifications.someone;
       const template = n.metadata?.accepted ? t.notifications.offerAccepted : t.notifications.offerDeclined;

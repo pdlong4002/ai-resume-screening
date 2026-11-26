@@ -47,6 +47,9 @@ public class JobApplicationResponse {
     /** F25: thẻ do nhà tuyển dụng đưa vào (từ Kho / phiên lọc), không phải ứng viên tự nộp. Hiện ở cả hai phía. */
     private boolean invitedByRecruiter;
 
+    /** N20: lịch phỏng vấn hiện hành, null nếu chưa đặt. Hiện ở cả hai phía. */
+    private InterviewInfo interview;
+
     /** Fit Report (N8): điểm + tóm tắt match của CV này với JD; null nếu CV chưa được match. */
     private FitSummary fit;
 }

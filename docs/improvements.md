@@ -137,6 +137,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **N17 🟡 ⏱~45p Nhóm Quản trị cho ADMIN** (bạn chọn 2026-11-19): menu "Quản trị" (`/admin`, chỉ ADMIN): nút Reindex vector (trước phải gọi API qua Swagger) và Nhật ký hoạt động (API mới `GET /api/admin/audit-logs`, lọc theo hành động, phân trang, kèm email người thực hiện).
 - [x] **N18 🔴 ⏱~360p Pipeline tuyển dụng** (bạn chọn 2026-11-19, thiết kế đầy đủ ở `docs/pipeline.md`): trang "Tuyển dụng" dạng bảng cột theo từng tin (Mới → Xem xét → Vòng trong → Phỏng vấn → Offer → Đã tuyển, Đã loại kèm lý do); nối phiên lọc và Kho ứng viên vào pipeline; offer hai chiều (ứng viên Nhận/Từ chối); lịch sử bước; thông báo cho cả recruiter. Đã chốt Q1–Q7 theo khuyến nghị (dừng ở Đã tuyển, offer có lương dạng chữ, bấm nút để đưa từ phiên lọc, làm mockup trước, phiên ẩn danh cho đưa sang kèm xác nhận, rút đơn = Đã loại, tự viết kéo-thả).
 - [ ] **N19 🟢 ⏱~90p Liên kết CV nhà tuyển dụng tải lên với tài khoản ứng viên (có xác nhận)** (để sau, chờ bạn chọn): CV có email trùng một tài khoản ứng viên thì ứng viên nhận câu hỏi "Nhà tuyển dụng X có CV mang email của bạn, đây có phải bạn?"; chỉ gắn thẻ vào tài khoản khi ứng viên xác nhận (không tự gắn theo email vì có thể lộ đơn / offer cho nhầm người).
+- [x] **N20 🟡 ⏱~90p Lịch phỏng vấn** (bạn chọn 2026-11-26): một lịch cho mỗi thẻ pipeline (ngày giờ, hình thức ONLINE / ONSITE / PHONE, địa điểm hoặc link, lời nhắn), sửa được; đặt lịch thì thẻ tự sang Phỏng vấn; ứng viên nhận một thông báo `INTERVIEW_SCHEDULED` (không kèm thông báo đổi bước) và thấy lịch ở Đơn ứng tuyển; thẻ trên bảng hiện ngày phỏng vấn.
 - [x] **N12 🟢 ⏱~60p Chấm điểm JD trên web khác:** bookmarklet gửi text JD đang mở sang Screenly, rồi hiện điểm và skill còn thiếu. Bản đầu dùng `POST /jds` sẵn có, chưa cần làm extension.
 
 ## 2b. Nâng cấp AI screening (A*)
@@ -408,6 +409,13 @@ Cách dùng:
 | [x] | G114 | **F26** nhãn "CV nhà tuyển dụng tải lên" trên thẻ và ngăn kéo | 10 | G113 |
 | [x] | G115 | **F27** chỉ báo ứng viên khi lần đầu vào Phỏng vấn / bị loại | 20 | G114 |
 | [x] | G116 | **F28** mục Đã tuyển / Đã loại hiện 5 người mới nhất + Xem tất cả | 15 | G115 |
+| [x] | G117 | **N20a** BE lịch phỏng vấn: V17, API đặt / sửa lịch, thông báo, DTO | 45 | |
+| [x] | G118 | **N20b** FE lịch phỏng vấn: form trong ngăn kéo thẻ, ngày trên thẻ, phía ứng viên, chuông | 45 | G117 |
+| [x] | G119 | **F12a** bỏ dùng `UserRepository` ngoài module auth (jd, screening, resume, audit) | 45 | |
+| [ ] | G120 | **F12b** bỏ dùng repository skill ngoài module skill (matching, screening) | 45 | |
+| [ ] | G121 | **F12c** bỏ dùng repository resume ngoài module resume (matching, jd, screening) | 45 | |
+| [ ] | G122 | **F12d** bỏ dùng repository jd ngoài module jd (matching, screening) | 45 | |
+| [ ] | G123 | **F12e** phần còn lại (task → screening, screening → matching, jd → screening) | 45 | |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

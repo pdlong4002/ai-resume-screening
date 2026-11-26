@@ -8,6 +8,7 @@ import { Badge, Button, Drawer, Select, Skeleton, Textarea } from '../../ui';
 import { FitReportCard } from '../Match';
 import { ResumePdfPreviewModal } from '../Resume';
 import { OfferSection } from './OfferSection';
+import { InterviewSection } from './InterviewSection';
 import { canMoveTo, hiredLockedFor, historyKey, MOVE_TARGETS, pipelineKey, REJECTION_REASONS, wantsOfferForm } from './pipelineUtils';
 
 export type DrawerIntent = 'reject' | 'offer' | null;
@@ -195,6 +196,7 @@ const DrawerBody: React.FC<{
 
       {showFit && (card.fit ? <FitReportCard matchId={card.fit.matchId} /> : <p className="text-sm text-muted">{tc.noFit}</p>)}
 
+      <InterviewSection card={card} jdId={jdId} />
       <OfferSection card={card} jdId={jdId} focusSignal={offerSignal} />
 
       {/* Ghi chú nội bộ */}

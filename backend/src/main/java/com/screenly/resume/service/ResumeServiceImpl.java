@@ -2,7 +2,7 @@ package com.screenly.resume.service;
 
 import java.util.function.Function;
 import com.screenly.auth.service.AvatarUrls;
-import com.screenly.auth.repository.UserRepository;
+import com.screenly.auth.service.UserLookupService;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -73,7 +73,7 @@ public class ResumeServiceImpl implements ResumeService {
     private final JobDescriptionService jobDescriptionService;
     private final AuditLogService auditLogService;
     private final BlindScreeningGuard blindScreeningGuard;
-    private final UserRepository userRepository;
+    private final UserLookupService userLookupService;
 
     @Override
     public ResumeUploadResponse uploadResume(MultipartFile file, Long previousResumeId) {
@@ -350,7 +350,7 @@ public class ResumeServiceImpl implements ResumeService {
      */
     private List<ResumeResponse> toTalentPoolResponses(List<Resume> resumes) {
         Set<Long> ownerIds = resumes.stream().map(Resume::getOwnerId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, User> owners = ownerIds.isEmpty() ? Map.of() : userRepository.findAllById(ownerIds).stream()
+        Map<Long, User> owners = ownerIds.isEmpty() ? Map.of() : userLookupService.findAllById(ownerIds).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
         return resumes.stream().map(r -> {
             ResumeResponse response = toResumeResponse(r);

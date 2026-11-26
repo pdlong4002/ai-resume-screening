@@ -2,7 +2,7 @@ package com.screenly.screening.service;
 
 import com.screenly.screening.dto.response.ScreeningStatsResponse;
 import com.screenly.auth.service.AvatarUrls;
-import com.screenly.auth.repository.UserRepository;
+import com.screenly.auth.service.UserLookupService;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -102,7 +102,7 @@ public class ScreeningServiceImpl implements ScreeningService {
     private final FindAuthenticatedUser securityUtils;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
-    private final UserRepository userRepository;
+    private final UserLookupService userLookupService;
     private final JdSkillRepository jdSkillRepository;
     private final SkillRepository skillRepository;
     private final ApplicationPipelineService pipelineService;
@@ -948,7 +948,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         if (resume != null) {
             // N14a: ảnh của chủ CV (ứng viên) nếu họ cho xem; phiên ẩn danh thì không bao giờ có ảnh
             if (!blind && resume.getOwnerId() != null) {
-                builder.candidateAvatarUrl(userRepository.findById(resume.getOwnerId())
+                builder.candidateAvatarUrl(userLookupService.findById(resume.getOwnerId())
                         .filter(owner -> owner.getRole() == Role.CANDIDATE)
                         .map(owner -> AvatarUrls.forRecruiter(owner, false))
                         .orElse(null));

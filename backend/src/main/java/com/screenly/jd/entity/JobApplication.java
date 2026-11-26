@@ -2,6 +2,7 @@ package com.screenly.jd.entity;
 
 import com.screenly.common.entity.BaseEntity;
 import com.screenly.jd.enums.ApplicationSource;
+import com.screenly.jd.enums.InterviewMode;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.enums.RejectionReason;
 import jakarta.persistence.*;
@@ -69,6 +70,20 @@ public class JobApplication extends BaseEntity {
     /** Ghi chú nội bộ của bên tuyển dụng (khác note của ứng viên). Chỉ recruiter thấy. */
     @Column(name = "recruiter_note", columnDefinition = "TEXT")
     private String recruiterNote;
+
+    // N20: lịch phỏng vấn hiện hành (NULL = chưa đặt); ứng viên thấy được cả lời nhắn
+    @Column(name = "interview_at")
+    private Instant interviewAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "interview_mode", length = 20)
+    private InterviewMode interviewMode;
+
+    @Column(name = "interview_location", length = 500)
+    private String interviewLocation;
+
+    @Column(name = "interview_message", length = 1000)
+    private String interviewMessage;
 
     /** Người thêm thẻ (recruiter) khi nguồn không phải APPLICATION. */
     @Column(name = "added_by")

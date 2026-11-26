@@ -82,6 +82,8 @@ Chọn ngày 2026-11-26:
 - [x] **G74, G75** N12 bookmarklet chấm JD trên web khác
 - [x] **G78, G79, G80** N3 trọng số chấm điểm theo từng tin
 - [x] **G10, G11, G12** A1 bộ dữ liệu + bộ chạy đánh giá AI (chờ chạy đủ một lần khi Gemini còn hạn mức)
+- [x] **G117, G118** N20 lịch phỏng vấn
+- [ ] **G119–G123** F12 dọn phụ thuộc giữa module (làm dần tới khi hết hạn mức)
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -240,6 +242,18 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-26: G119 = F12a bỏ dùng `UserRepository` ngoài module auth
+- Thời gian: ước lượng ~45 phút / thực tế ~10 phút
+- Đã làm: thêm `auth/service/UserLookupService` (`findById`, `findAllById`, chỉ đọc); 6 chỗ ở `jd` (pipeline, mapper, JD service), `screening`, `resume`, `audit` dùng service này thay `UserRepository`. Không đổi hành vi. Vẫn trả entity `User` giữa các module (chưa đổi sang DTO để giữ phạm vi nhỏ).
+- Kiểm tra: `./mvnw test` 340 test qua.
+
+### 2026-11-26: G117, G118 = N20 lịch phỏng vấn
+- Thời gian: ước lượng ~90 phút / thực tế ~45 phút
+- Đã làm: V17 thêm 4 cột `interview_*` vào `job_applications`. `PUT /api/jds/applications/{id}/interview` (`ScheduleInterviewRequest`: thời điểm tương lai, hình thức, địa điểm / link, lời nhắn), chỉ chủ tin; thẻ đã tuyển / đã loại bị chặn; chưa ở Phỏng vấn thì chuyển bước với `notifyCandidate=false` và phát `InterviewScheduledEvent` → thông báo `INTERVIEW_SCHEDULED` (một thông báo mỗi lần đặt / đổi lịch). `JobApplicationResponse.interview` (cả hai phía). FE: phần "Phỏng vấn" trong ngăn kéo thẻ (xem / đặt / đổi lịch), ngày phỏng vấn trên thẻ ở cột Phỏng vấn, thẻ "Lịch phỏng vấn của bạn" ở Đơn ứng tuyển, câu thông báo có ngày giờ.
+- Test: `OfferServiceTest.scheduleInterview_...` (sang Phỏng vấn, đổi lịch → đúng 2 thông báo lịch và không có thông báo đổi bước, ứng viên thấy lịch, ứng viên không đặt được, thẻ đã loại bị chặn).
+- Kiểm tra: `./mvnw test` 340 test qua; **V17 chưa chạy thật trên MySQL** (Docker chưa bật). `tsc -b --force` sạch, `oxlint` 0 cảnh báo, `vite build` OK.
+- Ghi chú: gặp lỗi `NoClassDefFoundError: Resume` do class test cũ hỏng; xóa `target/test-classes` là hết (không dùng `clean` để giữ cache đánh giá A1).
 
 ### 2026-11-26: G10, G11, G12 = A1 bộ dữ liệu chuẩn + bộ chạy đánh giá AI (chưa có số liệu)
 - Thời gian: ước lượng ~135 phút / thực tế ~60 phút (chưa tính lần chạy đủ)

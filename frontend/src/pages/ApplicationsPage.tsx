@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Calendar, ClipboardList, Eye } from 'lucide-react';
+import { Briefcase, Calendar, CalendarClock, ClipboardList, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService, pipelineService } from '../services';
 import type { JobApplicationResponse, JobApplicationStatus } from '../types';
@@ -11,6 +11,28 @@ import { useLanguageStore } from '../store';
 import { Badge, Button, Card, cn, ConfirmDialog, EmptyState, Modal, PageHeader, Skeleton, Textarea } from '../ui';
 
 const MY_APPS_KEY = ['applications', 'me'];
+
+/** N20: lịch phỏng vấn của đơn (chỉ khi đơn đang ở bước Phỏng vấn). */
+const InterviewCard: React.FC<{ app: JobApplicationResponse }> = ({ app }) => {
+  const { t, lang } = useLanguageStore();
+  const iv = app.interview;
+  if (!iv || app.status !== 'INTERVIEW') return null;
+  return (
+    <section className="mt-3 flex flex-col gap-1 rounded-control border border-brand-200 bg-brand-50 px-3.5 py-3 text-sm">
+      <h3 className="flex items-center gap-1.5 font-bold text-ink">
+        <CalendarClock className="size-4 text-brand-700" aria-hidden="true" />
+        {t.interview.candidateTitle}
+      </h3>
+      <p className="font-semibold text-ink">
+        {new Date(iv.at).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'full', timeStyle: 'short' })}
+        {' · '}
+        {t.interview.modes[iv.mode]}
+      </p>
+      {iv.location && <p className="break-all text-ink-soft">{iv.location}</p>}
+      {iv.message && <p className="whitespace-pre-line text-muted">{iv.message}</p>}
+    </section>
+  );
+};
 
 /** Số ngày còn lại tới hạn (làm tròn xuống); dùng như daysInStage của bảng Tuyển dụng. */
 function daysUntil(iso: string, now = Date.now()): number {
@@ -296,6 +318,7 @@ export const ApplicationsPage: React.FC = () => {
                     )}
                   </div>
                 </div>
+                <InterviewCard app={app} />
                 <OfferCard
                   app={app}
                   onAccept={setAcceptApp}

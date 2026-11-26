@@ -1,5 +1,8 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.enums.InterviewMode;
+import com.screenly.jd.dto.response.InterviewInfo;
+import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.auth.entity.User;
 import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
@@ -243,6 +246,31 @@ class OfferServiceTest {
 
         login(recruiter);
         assertInvalid(() -> pipelineService.moveStage(card.getId(), JobApplicationStatus.HIRED, null));
+    }
+
+    /** N20: đặt lịch chuyển thẻ sang Phỏng vấn, ứng viên nhận đúng thông báo lịch (không kèm đổi bước) và thấy lịch. */
+    @Test
+    void scheduleInterview_MovesToInterview_NotifiesOnce_AndCandidateSeesIt() {
+        Instant at = Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+        login(recruiter);
+        JobApplicationResponse scheduled = pipelineService.scheduleInterview(card.getId(),
+                new ScheduleInterviewRequest(at, InterviewMode.ONLINE, " https://meet.example/abc ", "Mang laptop"));
+        assertThat(scheduled.getStatus()).isEqualTo(JobApplicationStatus.INTERVIEW);
+        assertThat(scheduled.getInterview()).isEqualTo(new InterviewInfo(at, InterviewMode.ONLINE, "https://meet.example/abc", "Mang laptop"));
+        // đổi lịch: thêm một thông báo lịch, không đổi bước lần nữa
+        pipelineService.scheduleInterview(card.getId(), new ScheduleInterviewRequest(at.plus(1, ChronoUnit.HOURS), InterviewMode.ONSITE, null, null));
+        assertThat(notificationRepository.findAll()).extracting(Notification::getType)
+                .containsOnly(NotificationType.INTERVIEW_SCHEDULED).hasSize(2);
+
+        login(candidate);
+        assertThat(jdService.getMyApplications()).singleElement()
+                .satisfies(a -> assertThat(a.getInterview().mode()).isEqualTo(InterviewMode.ONSITE));
+        assertThatThrownBy(() -> pipelineService.scheduleInterview(card.getId(), new ScheduleInterviewRequest(at, InterviewMode.PHONE, null, null)))
+                .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.UNAUTHORIZED);
+
+        login(recruiter);
+        pipelineService.moveStage(card.getId(), JobApplicationStatus.REJECTED, null);
+        assertInvalid(() -> pipelineService.scheduleInterview(card.getId(), new ScheduleInterviewRequest(at, InterviewMode.PHONE, null, null)));
     }
 
     private Long sendAsRecruiter() {

@@ -1,6 +1,7 @@
 package com.screenly.notification.listener;
 
 import com.screenly.jd.event.ApplicationInvitedEvent;
+import com.screenly.jd.event.InterviewScheduledEvent;
 import com.screenly.jd.event.JobApplicationStatusChangedEvent;
 import com.screenly.jd.event.OfferRespondedEvent;
 import com.screenly.jd.event.OfferSentEvent;
@@ -48,6 +49,19 @@ public class NotificationEventListener {
         metadata.put("jdId", event.jdId());
         metadata.put("jdTitle", event.jdTitle());
         notificationService.notify(event.candidateId(), NotificationType.APPLICATION_INVITED, event.applicationId(), metadata);
+    }
+
+    @EventListener
+    public void onInterviewScheduled(InterviewScheduledEvent event) {
+        if (event.candidateId() == null) {
+            return;
+        }
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("jdId", event.jdId());
+        metadata.put("jdTitle", event.jdTitle());
+        metadata.put("at", event.at().toString());
+        metadata.put("mode", event.mode());
+        notificationService.notify(event.candidateId(), NotificationType.INTERVIEW_SCHEDULED, event.applicationId(), metadata);
     }
 
     @EventListener

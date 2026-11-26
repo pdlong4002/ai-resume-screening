@@ -50,7 +50,7 @@ import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-import com.screenly.auth.repository.UserRepository;
+import com.screenly.auth.service.UserLookupService;
 import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.entity.JobApplication;
@@ -83,7 +83,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final ScreeningRepository screeningRepository;
     private final JobApplicationRepository jobApplicationRepository;
     private final ResumeRepository resumeRepository;
-    private final UserRepository userRepository;
+    private final UserLookupService userLookupService;
     private final PlatformTransactionManager transactionManager;
     private final ApplicationPipelineService pipelineService;
     private final JobApplicationMapper applicationMapper;
@@ -335,7 +335,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
     /** JD là tin tuyển dụng thật (do recruiter/admin tạo), không phải JD riêng candidate dán vào để match. */
     private boolean isPublishedByRecruiter(JobDescription jd) {
-        return userRepository.findById(jd.getOwnerId())
+        return userLookupService.findById(jd.getOwnerId())
                 .map(owner -> owner.getRole() == Role.RECRUITER || owner.getRole() == Role.ADMIN)
                 .orElse(false);
     }
@@ -425,7 +425,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .map(JobDescription::getOwnerId)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
-        Set<Long> recruiterOwnerIds = userRepository.findAllById(ownerIds).stream()
+        Set<Long> recruiterOwnerIds = userLookupService.findAllById(ownerIds).stream()
                 .filter(u -> u.getRole() == Role.RECRUITER || u.getRole() == Role.ADMIN)
                 .map(User::getId)
                 .collect(Collectors.toSet());

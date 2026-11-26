@@ -8,6 +8,7 @@ import type {
   PipelineBoardResponse,
   RejectionReason,
   SendOfferRequest,
+  ScheduleInterviewRequest,
   StageEventResponse,
 } from '../types';
 
@@ -57,6 +58,15 @@ export const pipelineService = {
   sendOffer: async (applicationId: number, request: SendOfferRequest): Promise<JobApplicationResponse> => {
     const response = await apiClient.post<ApiResponse<JobApplicationResponse>>(
       API_ENDPOINTS.JDS.APPLICATION_OFFERS(applicationId),
+      request,
+    );
+    return response.data.result;
+  },
+
+  /** N20: PUT /api/jds/applications/{id}/interview (đặt / sửa lịch; thẻ tự sang Phỏng vấn) */
+  scheduleInterview: async (applicationId: number, request: ScheduleInterviewRequest): Promise<JobApplicationResponse> => {
+    const response = await apiClient.put<ApiResponse<JobApplicationResponse>>(
+      API_ENDPOINTS.JDS.APPLICATION_INTERVIEW(applicationId),
       request,
     );
     return response.data.result;

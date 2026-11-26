@@ -1,5 +1,6 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.audit.enums.AuditAction;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.auth.entity.User;
@@ -7,7 +8,7 @@ import com.screenly.auth.enums.Role;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
-import com.screenly.auth.repository.UserRepository;
+import com.screenly.auth.service.UserLookupService;
 import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.dto.response.PipelineBoardResponse;
@@ -22,6 +23,7 @@ import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.enums.RejectionReason;
 import com.screenly.jd.event.ApplicationInvitedEvent;
+import com.screenly.jd.event.InterviewScheduledEvent;
 import com.screenly.jd.event.JobApplicationStatusChangedEvent;
 import com.screenly.jd.repository.ApplicationStageEventRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
@@ -58,7 +60,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     private final AuditLogService auditLogService;
     private final ApplicationEventPublisher eventPublisher;
     private final ResumeRepository resumeRepository;
-    private final UserRepository userRepository;
+    private final UserLookupService userLookupService;
     private final OfferRepository offerRepository;
 
     @Override
@@ -201,6 +203,30 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
 
     @Override
     @Transactional
+    public JobApplicationResponse scheduleInterview(Long applicationId, ScheduleInterviewRequest request) {
+        JobApplication app = findApplication(applicationId);
+        JobDescription jd = findJd(app.getJdId());
+        User actor = requireJdOwner(jd);
+        if (app.getStatus() == JobApplicationStatus.HIRED || app.getStatus() == JobApplicationStatus.REJECTED) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Hồ sơ đã kết thúc, không đặt lịch phỏng vấn được.");
+        }
+        app.setInterviewAt(request.at());
+        app.setInterviewMode(request.mode());
+        app.setInterviewLocation(StringUtils.hasText(request.location()) ? request.location().trim() : null);
+        app.setInterviewMessage(StringUtils.hasText(request.message()) ? request.message().trim() : null);
+        jobApplicationRepository.save(app);
+        // Thông báo lịch đã nói thẻ sang Phỏng vấn, nên không gửi thêm thông báo đổi bước
+        transition(app, jd, JobApplicationStatus.INTERVIEW, null, actor.getId(), false);
+        if (app.getCandidateId() != null) {
+            eventPublisher.publishEvent(new InterviewScheduledEvent(app.getId(), app.getCandidateId(), jd.getId(),
+                    jd.getTitle(), request.at(), request.mode().name()));
+        }
+        log.info("Interview scheduled for job application id={} by user id={}", app.getId(), actor.getId());
+        return mapper.toResponse(app, JobApplicationMapper.View.RECRUITER);
+    }
+
+    @Override
+    @Transactional
     public JobApplicationResponse updateRecruiterNote(Long applicationId, String note) {
         JobApplication app = findApplication(applicationId);
         requireJdOwner(findJd(app.getJdId()));
@@ -223,7 +249,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
 
         List<ApplicationStageEvent> events = stageEventRepository.findByApplicationIdOrderByCreatedAtAscIdAsc(applicationId);
         Map<Long, String> actorNames = recruiterView
-                ? userRepository.findAllById(events.stream().map(ApplicationStageEvent::getActorId)
+                ? userLookupService.findAllById(events.stream().map(ApplicationStageEvent::getActorId)
                         .filter(Objects::nonNull).distinct().toList()).stream()
                         .collect(Collectors.toMap(User::getId, User::getFullName, (a, b) -> a))
                 : Map.of();
@@ -260,7 +286,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         if (resume.getOwnerId() == null) {
             return null;
         }
-        return userRepository.findById(resume.getOwnerId())
+        return userLookupService.findById(resume.getOwnerId())
                 .filter(owner -> owner.getRole() == Role.CANDIDATE)
                 .map(User::getId)
                 .orElse(null);

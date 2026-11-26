@@ -37,6 +37,7 @@ export const API_ENDPOINTS = {
     APPLICATION_HISTORY: (applicationId: number | string) => `/jds/applications/${applicationId}/history`,
     APPLICATION_WITHDRAW: (applicationId: number | string) => `/jds/applications/${applicationId}/withdraw`,
     APPLICATION_OFFERS: (applicationId: number | string) => `/jds/applications/${applicationId}/offers`,
+    APPLICATION_INTERVIEW: (applicationId: number | string) => `/jds/applications/${applicationId}/interview`,
   },
   MATCHES: {
     BASE: '/matches',

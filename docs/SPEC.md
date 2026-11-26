@@ -355,6 +355,7 @@ GET    /jds/{id}                            (theo quy tắc xem JD ở mục 11)
 GET    /jds/explore?keyword=                JD chưa CLOSED do recruiter/admin đăng, cùng JD mẫu
 PATCH  /jds/{id}/status                     OPEN/CLOSED
 PUT    /jds/{id}/weights                    N3: {skill, semantic, experience, education} phần trăm, tổng 100 (chủ tin / ADMIN); body trống = về mặc định. Formula version thêm hậu tố `-w{skill}.{semantic}.{exp}.{edu}` nên match với trọng số khác nằm ở khóa cache / DB khác
+PUT    /jds/applications/{applicationId}/interview  N20: {at (tương lai), mode ONLINE|ONSITE|PHONE, location?, message?} chủ tin đặt / sửa lịch; thẻ chưa ở INTERVIEW thì tự chuyển (không gửi thông báo đổi bước), ứng viên nhận INTERVIEW_SCHEDULED; thẻ đã tuyển / đã loại → INVALID_INPUT. V17 thêm interview_at / _mode / _location / _message vào job_applications
 DELETE /jds/{id}
 POST   /jds/{id}/apply                      {resumeId, note}
 GET    /jds/{id}/applications               (chủ JD) mỗi hồ sơ có `fit` = tóm tắt Fit Report (N8)

@@ -3,8 +3,9 @@ package com.screenly.jd.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.auth.entity.User;
-import com.screenly.auth.repository.UserRepository;
+import com.screenly.auth.service.UserLookupService;
 import com.screenly.auth.service.AvatarUrls;
+import com.screenly.jd.dto.response.InterviewInfo;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.dto.response.OfferResponse;
 import com.screenly.jd.entity.JobApplication;
@@ -42,7 +43,7 @@ public class JobApplicationMapper {
 
     private static final String NOT_AVAILABLE = "N/A";
 
-    private final UserRepository userRepository;
+    private final UserLookupService userLookupService;
     private final ResumeRepository resumeRepository;
     private final JobDescriptionRepository jdRepository;
     private final ObjectMapper objectMapper;
@@ -56,7 +57,7 @@ public class JobApplicationMapper {
         if (apps.isEmpty()) {
             return List.of();
         }
-        Map<Long, User> users = byId(userRepository.findAllById(ids(apps, JobApplication::getCandidateId)), User::getId);
+        Map<Long, User> users = byId(userLookupService.findAllById(ids(apps, JobApplication::getCandidateId)), User::getId);
         Map<Long, Resume> resumes = byId(resumeRepository.findAllById(ids(apps, JobApplication::getResumeId)), Resume::getId);
         Map<Long, JobDescription> jds = byId(jdRepository.findAllById(ids(apps, JobApplication::getJdId)), JobDescription::getId);
         // Offer gần nhất của mỗi hồ sơ (danh sách đã sắp mới nhất trước: giữ cái đầu tiên)
@@ -141,6 +142,8 @@ public class JobApplicationMapper {
                 .rejectionReason(recruiter ? app.getRejectionReason() : null)
                 .recruiterNote(recruiter ? app.getRecruiterNote() : null)
                 .offer(offer)
+                .interview(app.getInterviewAt() == null ? null : new InterviewInfo(app.getInterviewAt(), app.getInterviewMode(),
+                        app.getInterviewLocation(), app.getInterviewMessage()))
                 .invitedByRecruiter(app.getSource() != null && app.getSource() != ApplicationSource.APPLICATION)
                 .build();
     }
