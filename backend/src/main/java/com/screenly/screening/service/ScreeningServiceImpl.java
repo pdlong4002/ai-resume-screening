@@ -1,5 +1,6 @@
 package com.screenly.screening.service;
 
+import com.screenly.jd.service.JdLookupService;
 import com.screenly.screening.dto.response.ScreeningStatsResponse;
 import com.screenly.auth.service.AvatarUrls;
 import com.screenly.auth.service.UserLookupService;
@@ -23,21 +24,18 @@ import com.screenly.jd.entity.JdSkill;
 import com.screenly.jd.entity.JobApplication;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.JobApplicationStatus;
-import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.service.ApplicationPipelineService;
 import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.enums.SkillRequirementType;
-import com.screenly.jd.repository.JdSkillRepository;
-import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.jd.service.JobDescriptionService;
 import com.screenly.matching.dto.response.MatchBreakdownDto;
 import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.matching.dto.response.ScoreBreakdown;
 import com.screenly.matching.entity.MatchResult;
-import com.screenly.matching.repository.MatchResultRepository;
+import com.screenly.matching.service.MatchLookupService;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import com.screenly.screening.dto.request.CreateScreeningRequest;
 import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.screening.dto.response.BatchResumeItemDto;
@@ -52,7 +50,7 @@ import com.screenly.screening.enums.ScreeningStatus;
 import com.screenly.screening.repository.ScreeningItemRepository;
 import com.screenly.screening.repository.ScreeningRepository;
 import com.screenly.skill.entity.Skill;
-import com.screenly.skill.repository.SkillRepository;
+import com.screenly.skill.service.SkillService;
 import com.screenly.storage.FileStorage;
 import com.screenly.storage.FileValidator;
 import com.screenly.task.entity.ProcessingTask;
@@ -91,10 +89,10 @@ public class ScreeningServiceImpl implements ScreeningService {
 
     private final ScreeningRepository screeningRepository;
     private final ScreeningItemRepository screeningItemRepository;
-    private final JobDescriptionRepository jdRepository;
+    private final JdLookupService jdLookupService;
     private final JobDescriptionService jobDescriptionService;
-    private final ResumeRepository resumeRepository;
-    private final MatchResultRepository matchResultRepository;
+    private final ResumeLookupService resumeLookupService;
+    private final MatchLookupService matchLookupService;
     private final FileStorage fileStorage;
     private final FileValidator fileValidator;
     private final TaskTrackingService taskTrackingService;
@@ -103,10 +101,8 @@ public class ScreeningServiceImpl implements ScreeningService {
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
     private final UserLookupService userLookupService;
-    private final JdSkillRepository jdSkillRepository;
-    private final SkillRepository skillRepository;
+    private final SkillService skillService;
     private final ApplicationPipelineService pipelineService;
-    private final JobApplicationRepository jobApplicationRepository;
 
     /** N4a: số ứng viên so sánh cùng lúc. */
     static final int MIN_COMPARE_ITEMS = 2;
@@ -221,7 +217,7 @@ public class ScreeningServiceImpl implements ScreeningService {
                         .status(ResumeStatus.UPLOADED)
                         .build();
 
-                Resume savedResume = resumeRepository.save(resume);
+                Resume savedResume = resumeLookupService.save(resume);
 
                 // 4. Create or reuse ScreeningItem linking screening and resume (Idempotency)
                 ScreeningItem screeningItem = screeningItemRepository.findByScreeningIdAndResumeId(screening.getId(), savedResume.getId())
@@ -315,7 +311,7 @@ public class ScreeningServiceImpl implements ScreeningService {
             throw new AppException(ErrorCode.INVALID_INPUT, "At least one resume must be selected");
         }
 
-        List<Resume> resumes = resumeRepository.findAllById(resumeIds);
+        List<Resume> resumes = resumeLookupService.findAllById(resumeIds);
         Map<Long, Resume> resumeMap = resumes.stream()
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
 
@@ -462,10 +458,10 @@ public class ScreeningServiceImpl implements ScreeningService {
 
         List<ScreeningItem> items = itemPage.getContent();
         List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
-        Map<Long, Resume> resumeMap = resumeIds.isEmpty() ? Map.of() : resumeRepository.findAllById(resumeIds).stream()
+        Map<Long, Resume> resumeMap = resumeIds.isEmpty() ? Map.of() : resumeLookupService.findAllById(resumeIds).stream()
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
         Map<Long, MatchResult> matchMap = resumeIds.isEmpty() ? Map.of()
-                : matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                : matchLookupService.findByResumeIdsAndJd(resumeIds, screening.getJdId()).stream()
                 .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         List<ScreeningItemResponse> pageItems = items.stream()
@@ -510,10 +506,10 @@ public class ScreeningServiceImpl implements ScreeningService {
         List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
 
         // 2. Fetch resumes và match results theo batch để tối ưu hiệu năng
-        Map<Long, Resume> resumeMap = resumeRepository.findAllById(resumeIds).stream()
+        Map<Long, Resume> resumeMap = resumeLookupService.findAllById(resumeIds).stream()
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
 
-        Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+        Map<Long, MatchResult> matchMap = matchLookupService.findByResumeIdsAndJd(resumeIds, screening.getJdId()).stream()
                 .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         // 3. Chuyển đổi sang ScreeningItemResponse
@@ -590,8 +586,8 @@ public class ScreeningServiceImpl implements ScreeningService {
         log.info("Updated screening item decision: itemId={}, decision={}, screeningId={}",
                 item.getId(), item.getDecision(), screening.getId());
 
-        Resume resume = resumeRepository.findById(item.getResumeId()).orElse(null);
-        MatchResult match = matchResultRepository.findByResumeIdInAndJdId(
+        Resume resume = resumeLookupService.findById(item.getResumeId()).orElse(null);
+        MatchResult match = matchLookupService.findByResumeIdsAndJd(
                 List.of(item.getResumeId()), screening.getJdId()
         ).stream().reduce(ScreeningServiceImpl::newerMatch).orElse(null);
 
@@ -642,7 +638,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         if (jdId == null || resumeIds.isEmpty()) {
             return;
         }
-        Map<Long, JobApplication> cards = jobApplicationRepository.findByJdIdAndResumeIdIn(jdId, resumeIds).stream()
+        Map<Long, JobApplication> cards = jdLookupService.findApplications(jdId, resumeIds).stream()
                 .collect(Collectors.toMap(JobApplication::getResumeId, Function.identity(), (a, b) -> a));
         responses.forEach(r -> {
             JobApplication card = cards.get(r.getResumeId());
@@ -672,9 +668,9 @@ public class ScreeningServiceImpl implements ScreeningService {
         }
 
         List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
-        Map<Long, Resume> resumeMap = resumeRepository.findAllById(resumeIds).stream()
+        Map<Long, Resume> resumeMap = resumeLookupService.findAllById(resumeIds).stream()
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
-        Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+        Map<Long, MatchResult> matchMap = matchLookupService.findByResumeIdsAndJd(resumeIds, screening.getJdId()).stream()
                 .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         List<ScreeningItemResponse> candidates = items.stream()
@@ -697,8 +693,8 @@ public class ScreeningServiceImpl implements ScreeningService {
 
     /** Một dòng cho mỗi skill của JD (bắt buộc trước, rồi theo tên); trạng thái lấy từ breakdown đã lưu của từng người. */
     private List<ScreeningCompareResponse.SkillRow> buildSkillRows(Long jdId, List<ScreeningItemResponse> candidates) {
-        List<JdSkill> jdSkills = jdSkillRepository.findByJdId(jdId);
-        Map<Long, String> names = skillRepository.findAllById(jdSkills.stream().map(JdSkill::getSkillId).toList()).stream()
+        List<JdSkill> jdSkills = jdLookupService.findSkills(jdId);
+        Map<Long, String> names = skillService.findAllById(jdSkills.stream().map(JdSkill::getSkillId).toList()).stream()
                 .collect(Collectors.toMap(Skill::getId, Skill::getCanonicalName));
 
         return jdSkills.stream()
@@ -746,10 +742,10 @@ public class ScreeningServiceImpl implements ScreeningService {
         List<ScreeningItem> items = screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(screeningId);
         List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
 
-        Map<Long, Resume> resumeMap = resumeRepository.findAllById(resumeIds).stream()
+        Map<Long, Resume> resumeMap = resumeLookupService.findAllById(resumeIds).stream()
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
 
-        Map<Long, MatchResult> matchMap = matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+        Map<Long, MatchResult> matchMap = matchLookupService.findByResumeIdsAndJd(resumeIds, screening.getJdId()).stream()
                 .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         List<ScreeningItemResponse> itemResponses = new ArrayList<>();
@@ -865,7 +861,7 @@ public class ScreeningServiceImpl implements ScreeningService {
 
     private Long resolveJobDescriptionId(CreateScreeningRequest request) {
         if (request.getJdId() != null) {
-            JobDescription jd = jdRepository.findById(request.getJdId())
+            JobDescription jd = jdLookupService.findById(request.getJdId())
                     .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found"));
             return jd.getId();
         }
@@ -909,7 +905,7 @@ public class ScreeningServiceImpl implements ScreeningService {
     }
 
     private ScreeningResponse toScreeningResponse(Screening s) {
-        String jdTitle = jdRepository.findById(s.getJdId())
+        String jdTitle = jdLookupService.findById(s.getJdId())
                 .map(JobDescription::getTitle)
                 .orElse("Untitled Job Description");
 
@@ -1045,7 +1041,7 @@ public class ScreeningServiceImpl implements ScreeningService {
         List<Long> resumeIds = items.stream().map(ScreeningItem::getResumeId).toList();
         // Kết quả match mới nhất của từng CV với JD của phiên (cùng quy tắc với bảng xếp hạng)
         Map<Long, MatchResult> latest = resumeIds.isEmpty() ? Map.of()
-                : matchResultRepository.findByResumeIdInAndJdId(resumeIds, screening.getJdId()).stream()
+                : matchLookupService.findByResumeIdsAndJd(resumeIds, screening.getJdId()).stream()
                 .collect(Collectors.toMap(MatchResult::getResumeId, Function.identity(), ScreeningServiceImpl::newerMatch));
 
         List<Integer> scores = new ArrayList<>();
@@ -1124,5 +1120,19 @@ public class ScreeningServiceImpl implements ScreeningService {
 
     private static MatchResult newerMatch(MatchResult a, MatchResult b) {
         return a.getId() >= b.getId() ? a : b;
+    }
+
+    @Override
+    public void retryBatch(Long screeningId, Long taskId) {
+        Screening screening = screeningRepository.findById(screeningId).orElse(null);
+        if (screening == null) {
+            log.error("Cannot retry screening batch: Screening id={} not found", screeningId);
+            return;
+        }
+        List<Long> resumeIds = screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(screening.getId()).stream()
+                .map(ScreeningItem::getResumeId)
+                .toList();
+        log.info("Retrying screening batch for screeningId={}, total resumes={}", screening.getId(), resumeIds.size());
+        screeningBatchAsyncProcessor.processBatch(screening.getId(), screening.getJdId(), resumeIds, taskId);
     }
 }

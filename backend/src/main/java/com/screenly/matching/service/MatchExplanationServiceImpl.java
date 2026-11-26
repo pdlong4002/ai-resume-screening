@@ -9,10 +9,7 @@ import com.screenly.ai.prompt.PromptTemplates;
 import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.matching.dto.response.ScoreBreakdown;
 import com.screenly.matching.dto.response.ScoringResult;
-import com.screenly.skill.entity.Skill;
-import com.screenly.skill.entity.SkillAlias;
-import com.screenly.skill.repository.SkillAliasRepository;
-import com.screenly.skill.repository.SkillRepository;
+import com.screenly.skill.service.SkillService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,8 +25,7 @@ import java.util.stream.Collectors;
 public class MatchExplanationServiceImpl implements MatchExplanationService {
 
     private final LlmClient llmClient;
-    private final SkillRepository skillRepository;
-    private final SkillAliasRepository skillAliasRepository;
+    private final SkillService skillService;
 
     @Override
     public MatchExplanationDto generateExplanation(String jobTitle, ScoringResult scoringResult,
@@ -222,31 +218,10 @@ public class MatchExplanationServiceImpl implements MatchExplanationService {
      * Returns all known skills from database sorted by name length descending
      * so that multi-word skills (e.g. "Spring Boot") are matched before single words ("Spring").
      */
+    /** Tên chuẩn + alias của mọi skill, dài trước ngắn (từ module skill, F12b). */
     List<String> getKnownSkillsDictionary() {
-        return loadSkillDictionary(skillRepository, skillAliasRepository);
-    }
-
-    /** Tên chuẩn + alias của mọi skill, dài trước ngắn (dùng chung với guardrail viết lại CV, N2). */
-    static List<String> loadSkillDictionary(SkillRepository skillRepository, SkillAliasRepository skillAliasRepository) {
         try {
-            Set<String> dictionary = new HashSet<>();
-            List<Skill> skills = skillRepository.findAll();
-            for (Skill s : skills) {
-                if (StringUtils.hasText(s.getCanonicalName())) {
-                    dictionary.add(s.getCanonicalName().trim());
-                }
-            }
-
-            List<SkillAlias> aliases = skillAliasRepository.findAll();
-            for (SkillAlias a : aliases) {
-                if (StringUtils.hasText(a.getAlias())) {
-                    dictionary.add(a.getAlias().trim());
-                }
-            }
-
-            List<String> sorted = new ArrayList<>(dictionary);
-            sorted.sort((a, b) -> Integer.compare(b.length(), a.length()));
-            return sorted;
+            return skillService.getSkillDictionary();
         } catch (Exception e) {
             log.warn("Failed to load skills dictionary for guardrail: {}. Using basic guardrail.", e.getMessage());
             return Collections.emptyList();

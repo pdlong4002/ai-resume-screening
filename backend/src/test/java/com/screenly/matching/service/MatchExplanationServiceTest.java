@@ -10,9 +10,7 @@ import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.matching.dto.response.ScoreBreakdown;
 import com.screenly.matching.dto.response.ScoringResult;
 import com.screenly.skill.entity.Skill;
-import com.screenly.skill.entity.SkillAlias;
-import com.screenly.skill.repository.SkillAliasRepository;
-import com.screenly.skill.repository.SkillRepository;
+import com.screenly.skill.service.SkillService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -37,30 +36,17 @@ public class MatchExplanationServiceTest {
     private LlmClient llmClient;
 
     @Mock
-    private SkillRepository skillRepository;
-
-    @Mock
-    private SkillAliasRepository skillAliasRepository;
+    private SkillService skillService;
 
     @BeforeEach
     void setUp() {
-        explanationService = new MatchExplanationServiceImpl(llmClient, skillRepository, skillAliasRepository);
+        explanationService = new MatchExplanationServiceImpl(llmClient, skillService);
 
-        // Mock known skills in dictionary
-        org.mockito.Mockito.lenient().when(skillRepository.findAll()).thenReturn(List.of(
-                Skill.builder().canonicalName("Java").build(),
-                Skill.builder().canonicalName("Spring Boot").build(),
-                Skill.builder().canonicalName("Docker").build(),
-                Skill.builder().canonicalName("Kubernetes").build(),
-                Skill.builder().canonicalName("Python").build(),
-                Skill.builder().canonicalName("React").build(),
-                Skill.builder().canonicalName("PostgreSQL").build(),
-                Skill.builder().canonicalName("MySQL").build()
-        ));
-        org.mockito.Mockito.lenient().when(skillAliasRepository.findAll()).thenReturn(List.of(
-                SkillAlias.builder().alias("springboot").build(),
-                SkillAlias.builder().alias("k8s").build()
-        ));
+        // Từ điển skill (tên chuẩn + alias, dài trước ngắn) như SkillService trả về
+        List<String> dictionary = new ArrayList<>(List.of("Java", "Spring Boot", "Docker", "Kubernetes", "Python",
+                "React", "PostgreSQL", "MySQL", "springboot", "k8s"));
+        dictionary.sort((x, y) -> Integer.compare(y.length(), x.length()));
+        org.mockito.Mockito.lenient().when(skillService.getSkillDictionary()).thenReturn(dictionary);
     }
 
     @Test

@@ -1,5 +1,10 @@
 package com.screenly.skill.service;
 
+import java.util.List;
+import java.util.Collection;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.ArrayList;
 import com.screenly.skill.entity.Skill;
 import com.screenly.skill.entity.SkillAlias;
 import com.screenly.skill.repository.SkillAliasRepository;
@@ -190,5 +195,26 @@ public class SkillServiceImpl implements SkillService {
             result.computeIfAbsent(alias.getSkillId(), k -> new ArrayList<>()).add(alias.getAlias());
         }
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Skill> findAllById(Collection<Long> ids) {
+        return ids == null || ids.isEmpty() ? List.of() : skillRepository.findAllById(ids);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> getSkillDictionary() {
+        Set<String> names = new HashSet<>();
+        skillRepository.findAll().forEach(sk -> {
+            if (StringUtils.hasText(sk.getCanonicalName())) names.add(sk.getCanonicalName().trim());
+        });
+        skillAliasRepository.findAll().forEach(a -> {
+            if (StringUtils.hasText(a.getAlias())) names.add(a.getAlias().trim());
+        });
+        List<String> sorted = new ArrayList<>(names);
+        sorted.sort((a, b) -> Integer.compare(b.length(), a.length()));
+        return sorted;
     }
 }

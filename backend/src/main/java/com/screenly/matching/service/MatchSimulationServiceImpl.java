@@ -1,5 +1,6 @@
 package com.screenly.matching.service;
 
+import com.screenly.jd.service.JdLookupService;
 import com.screenly.matching.service.SkillImpactCalculator.Target;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
@@ -11,7 +12,6 @@ import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
 import com.screenly.common.utils.JsonColumns;
 import com.screenly.jd.entity.JobDescription;
-import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.matching.dto.ScoringInput;
 import com.screenly.matching.dto.response.MatchBreakdownDto;
 import com.screenly.matching.dto.response.ScoringResult;
@@ -20,7 +20,7 @@ import com.screenly.matching.dto.response.SkillImpact;
 import com.screenly.matching.entity.MatchResult;
 import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.entity.Resume;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import com.screenly.skill.entity.Skill;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,8 +47,8 @@ import java.util.stream.Collectors;
 public class MatchSimulationServiceImpl implements MatchSimulationService {
 
     private final MatchResultRepository matchResultRepository;
-    private final ResumeRepository resumeRepository;
-    private final JobDescriptionRepository jdRepository;
+    private final ResumeLookupService resumeLookupService;
+    private final JdLookupService jdLookupService;
     private final ScoringEngine scoringEngine;
     private final SkillImpactCalculator impactCalculator;
     private final MatchScoringInputLoader scoringInputLoader;
@@ -97,9 +97,9 @@ public class MatchSimulationServiceImpl implements MatchSimulationService {
     private MatchContext loadContext(Long matchId) {
         MatchResult match = matchResultRepository.findById(matchId)
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_NOT_FOUND, "Match result not found with id: " + matchId));
-        Resume resume = resumeRepository.findById(match.getResumeId())
+        Resume resume = resumeLookupService.findById(match.getResumeId())
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + match.getResumeId()));
-        JobDescription jd = jdRepository.findById(match.getJdId())
+        JobDescription jd = jdLookupService.findById(match.getJdId())
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + match.getJdId()));
 
         ScoringInput baseInput = scoringInputLoader.load(resume, jd, null);

@@ -40,7 +40,7 @@ import org.springframework.util.StringUtils;
 
 import com.screenly.auth.enums.Role;
 import com.screenly.resume.entity.Resume;
-import com.screenly.screening.repository.ScreeningRepository;
+import com.screenly.screening.service.ScreeningLookupService;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -58,7 +58,7 @@ import com.screenly.jd.enums.JdStatus;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.matching.service.MatchCacheService;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.Set;
@@ -80,9 +80,9 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
     private final MatchCacheService matchCacheService;
-    private final ScreeningRepository screeningRepository;
+    private final ScreeningLookupService screeningLookupService;
     private final JobApplicationRepository jobApplicationRepository;
-    private final ResumeRepository resumeRepository;
+    private final ResumeLookupService resumeLookupService;
     private final UserLookupService userLookupService;
     private final PlatformTransactionManager transactionManager;
     private final ApplicationPipelineService pipelineService;
@@ -330,7 +330,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             return true;
         }
         return jobApplicationRepository.existsByJdIdAndCandidateId(jd.getId(), user.getId())
-                || screeningRepository.existsByJdIdAndRecruiterId(jd.getId(), user.getId());
+                || screeningLookupService.existsByJdIdAndRecruiterId(jd.getId(), user.getId());
     }
 
     /** JD là tin tuyển dụng thật (do recruiter/admin tạo), không phải JD riêng candidate dán vào để match. */
@@ -361,7 +361,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         }
 
         // Kiểm tra xem JD có đang được dùng trong đợt screening nào không
-        if (screeningRepository.existsByJdId(id)) {
+        if (screeningLookupService.existsByJdId(id)) {
             throw new AppException(ErrorCode.INVALID_INPUT, "Không thể xóa bản mô tả công việc (JD) này vì đang được liên kết với một hoặc nhiều đợt lọc hồ sơ.");
         }
 
@@ -513,7 +513,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             throw new AppException(ErrorCode.INVALID_INPUT, "Bạn đã nộp hồ sơ ứng tuyển vào vị trí này rồi.");
         }
 
-        Resume resume = resumeRepository.findById(request.getResumeId())
+        Resume resume = resumeLookupService.findById(request.getResumeId())
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Hồ sơ CV không tồn tại."));
 
         if (!resume.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {

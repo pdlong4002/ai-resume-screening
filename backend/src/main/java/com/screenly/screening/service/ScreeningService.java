@@ -96,4 +96,7 @@ public interface ScreeningService {
      * Mỗi lần đổi trạng thái được ghi audit log.
      */
     ScreeningResponse updateBlindMode(Long id, boolean enabled);
+
+    /** F12e: chạy lại lô của phiên lọc (task thử lại SCREENING_BATCH); không tìm thấy phiên thì chỉ ghi log. */
+    void retryBatch(Long screeningId, Long taskId);
 }

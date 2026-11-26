@@ -1,6 +1,7 @@
 package com.screenly.matching.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.screenly.jd.service.JdLookupService;
 import com.screenly.ai.client.LlmClient;
 import com.screenly.ai.dto.CvRewriteDto;
 import com.screenly.ai.dto.ExperienceDto;
@@ -11,16 +12,15 @@ import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
 import com.screenly.jd.entity.JobDescription;
-import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.matching.dto.response.CvRewriteResponse;
 import com.screenly.matching.dto.response.PartialMatch;
 import com.screenly.matching.dto.response.ScoringResult;
 import com.screenly.matching.entity.MatchResult;
 import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.entity.Resume;
-import com.screenly.resume.repository.ResumeRepository;
-import com.screenly.skill.repository.SkillAliasRepository;
-import com.screenly.skill.repository.SkillRepository;
+import com.screenly.resume.service.ResumeLookupService;
+
+import com.screenly.skill.service.SkillService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -54,16 +54,15 @@ public class CvRewriteServiceImpl implements CvRewriteService {
     private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)?");
 
     private final MatchResultRepository matchResultRepository;
-    private final ResumeRepository resumeRepository;
-    private final JobDescriptionRepository jdRepository;
+    private final ResumeLookupService resumeLookupService;
+    private final JdLookupService jdLookupService;
     private final MatchScoringInputLoader scoringInputLoader;
     private final ScoringEngine scoringEngine;
     private final MatchAccessPolicy accessPolicy;
     private final FindAuthenticatedUser securityUtils;
     private final LlmClient llmClient;
     // Từ điển skill cho guardrail (cùng cách dò theo từ với guardrail giải thích match)
-    private final SkillRepository skillRepository;
-    private final SkillAliasRepository skillAliasRepository;
+    private final SkillService skillService;
     private final ObjectMapper objectMapper;
 
     /** Một dòng gốc trong CV và nơi nó nằm. */
@@ -74,9 +73,9 @@ public class CvRewriteServiceImpl implements CvRewriteService {
     public CvRewriteResponse suggest(Long matchId) {
         MatchResult match = matchResultRepository.findById(matchId)
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_NOT_FOUND, "Match result not found with id: " + matchId));
-        Resume resume = resumeRepository.findById(match.getResumeId())
+        Resume resume = resumeLookupService.findById(match.getResumeId())
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + match.getResumeId()));
-        JobDescription jd = jdRepository.findById(match.getJdId())
+        JobDescription jd = jdLookupService.findById(match.getJdId())
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + match.getJdId()));
         accessPolicy.assertResumeOwnerOrAdmin(securityUtils.getAuthenticatedUser(), resume, jd, "rewrite this resume");
 
@@ -99,7 +98,7 @@ public class CvRewriteServiceImpl implements CvRewriteService {
             log.warn("CV rewrite LLM call failed for match {}: {}", matchId, e.getClass().getSimpleName());
         }
 
-        List<CvRewriteResponse.Suggestion> kept = guard(raw, lines, has, MatchExplanationServiceImpl.loadSkillDictionary(skillRepository, skillAliasRepository));
+        List<CvRewriteResponse.Suggestion> kept = guard(raw, lines, has, skillService.getSkillDictionary());
         log.info("CV rewrite for match {}: {} line(s) sent, {} suggestion(s) kept", matchId, lines.size(), kept.size());
         return new CvRewriteResponse(kept, missing);
     }

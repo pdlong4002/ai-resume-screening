@@ -1,11 +1,7 @@
 package com.screenly.task.listener;
 
 import com.screenly.resume.listener.ResumeAsyncListener;
-import com.screenly.screening.entity.Screening;
-import com.screenly.screening.entity.ScreeningItem;
-import com.screenly.screening.repository.ScreeningItemRepository;
-import com.screenly.screening.repository.ScreeningRepository;
-import com.screenly.screening.service.ScreeningBatchAsyncProcessor;
+import com.screenly.screening.service.ScreeningService;
 import com.screenly.task.event.TaskRetryEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,7 +9,6 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 
 @Slf4j
 @Component
@@ -21,9 +16,7 @@ import java.util.List;
 public class TaskRetryEventListener {
 
     private final ResumeAsyncListener resumeAsyncListener;
-    private final ScreeningBatchAsyncProcessor screeningBatchAsyncProcessor;
-    private final ScreeningRepository screeningRepository;
-    private final ScreeningItemRepository screeningItemRepository;
+    private final ScreeningService screeningService;
 
     @Async("taskExecutor")
     @EventListener
@@ -34,19 +27,7 @@ public class TaskRetryEventListener {
             case PARSE_RESUME -> {
                 resumeAsyncListener.processResume(event.refId(), event.taskId());
             }
-            case SCREENING_BATCH -> {
-                Screening screening = screeningRepository.findById(event.refId()).orElse(null);
-                if (screening != null) {
-                    List<Long> resumeIds = screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(screening.getId())
-                            .stream()
-                            .map(ScreeningItem::getResumeId)
-                            .toList();
-                    log.info("Retrying screening batch for screeningId={}, total resumes={}", screening.getId(), resumeIds.size());
-                    screeningBatchAsyncProcessor.processBatch(screening.getId(), screening.getJdId(), resumeIds, event.taskId());
-                } else {
-                    log.error("Cannot retry screening batch: Screening id={} not found", event.refId());
-                }
-            }
+            case SCREENING_BATCH -> screeningService.retryBatch(event.refId(), event.taskId());
             default -> log.warn("No specific retry handler configured for TaskType: {}", event.type());
         }
     }

@@ -84,7 +84,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
   - Vấn đề: ô "Bước hiện tại" ghi "Đã tuyển (Chỉ thành Đã tuyển khi ứng viên nhận offer)" cả khi thẻ đang ở Đã tuyển; Đã tuyển chuyển tự do sang mọi bước (kể cả lùi về Mới ứng tuyển); loại sau khi tuyển thì ứng viên vẫn thấy "Bạn đã nhận offer này"; loại nhầm thì không đưa lại Đã tuyển được.
   - Cách sửa: câu nhắc khóa chỉ hiện khi Đã tuyển là bước muốn chuyển tới; Đã tuyển chỉ được chuyển sang Đã loại, qua bước chọn lý do (lý do mới `CANCELLED_AFTER_HIRE`, "Hủy sau khi tuyển"); Đã loại → Đã tuyển được nếu offer gần nhất đã được nhận; phía ứng viên ẩn "Bạn đã nhận offer này" khi đơn đã bị loại.
 - [x] **F24 🟡 ⏱~40p Bảng Tuyển dụng: Đã tuyển chiếm chỗ, kéo vào Offer không gửi offer** (bạn báo 2026-11-19 sau khi thử, kèm ảnh)  - Vấn đề: cột Đã tuyển chiếm chỗ như một bước đang chạy; kéo ứng viên có tài khoản sang cột Offer chỉ đổi cột, không gửi offer, thẻ không cho biết; kéo vào Đã tuyển bị bật về mà không giải thích; cột hẹp làm tên và nguồn bị cắt.  - Cách sửa: bảng còn 5 cột đang chạy, Đã tuyển thành mục thu gọn (danh sách gọn, vẫn thả vào được) cạnh Đã loại; chuyển ứng viên có tài khoản sang Offer thì mở form gửi offer (gửi xong mới sang cột); thẻ ở Offer chưa có offer hiện "Chưa gửi offer"; kéo thẻ bị khóa qua Đã tuyển thì hiện lý do. Backend: cho gửi offer từ mọi bước còn chạy (trước chỉ Phỏng vấn / Offer).
-- [ ] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
+- [x] **F12 🟢 ⏱~120+p Module dùng repository của module khác** (vi phạm quy tắc phụ thuộc ở mục 4 của spec)
   - Vấn đề:
 - [x] **F25 🟡 ⏱~45p Thẻ thêm từ Kho / phiên lọc không gắn tài khoản ứng viên** (bạn chọn phương án A ngày 2026-11-19)  - Vấn đề: luật G103 chỉ gắn `candidate_id` khi ứng viên tự nộp, nên CV của một tài khoản ứng viên được recruiter thêm từ Kho bị coi như CV không có tài khoản: đưa thẳng vào Đã tuyển không cần offer, ứng viên không thấy đơn, không nhận thông báo; câu "Hồ sơ này đã kết thúc…" khó hiểu.  - Cách sửa: CV thuộc tài khoản ứng viên thì thẻ luôn gắn người đó (thêm từ Kho / phiên lọc cũng vậy), ứng viên thấy đơn với nhãn "Nhà tuyển dụng mời" và nhận thông báo `APPLICATION_INVITED`; ứng viên đã có thẻ khác trong tin thì báo đã có trong pipeline; V15 gắn tài khoản cho thẻ cũ; đổi câu ở khu Offer khi thẻ đã tuyển / đã loại.
     - `matching` gọi thẳng repository của resume, jd và skill.
@@ -412,10 +412,10 @@ Cách dùng:
 | [x] | G117 | **N20a** BE lịch phỏng vấn: V17, API đặt / sửa lịch, thông báo, DTO | 45 | |
 | [x] | G118 | **N20b** FE lịch phỏng vấn: form trong ngăn kéo thẻ, ngày trên thẻ, phía ứng viên, chuông | 45 | G117 |
 | [x] | G119 | **F12a** bỏ dùng `UserRepository` ngoài module auth (jd, screening, resume, audit) | 45 | |
-| [ ] | G120 | **F12b** bỏ dùng repository skill ngoài module skill (matching, screening) | 45 | |
-| [ ] | G121 | **F12c** bỏ dùng repository resume ngoài module resume (matching, jd, screening) | 45 | |
-| [ ] | G122 | **F12d** bỏ dùng repository jd ngoài module jd (matching, screening) | 45 | |
-| [ ] | G123 | **F12e** phần còn lại (task → screening, screening → matching, jd → screening) | 45 | |
+| [x] | G120 | **F12b** bỏ dùng repository skill ngoài module skill (matching, screening) | 45 | |
+| [x] | G121 | **F12c** bỏ dùng repository resume ngoài module resume (matching, jd, screening) | 45 | |
+| [x] | G122 | **F12d** bỏ dùng repository jd ngoài module jd (matching, screening) | 45 | |
+| [x] | G123 | **F12e** phần còn lại (task → screening, screening → matching, jd → screening) | 45 | |
 | [ ] | G86 | **N7a** quên mật khẩu (token + gửi email) | 45 | ➕ SMTP |
 | [ ] | G87 | **N7b** FE quên mật khẩu | 25 | G86 |
 | [ ] | G88 | **N7c** đăng nhập Google OAuth (backend) | 45 | ➕ Google client ID |

@@ -83,7 +83,7 @@ Chọn ngày 2026-11-26:
 - [x] **G78, G79, G80** N3 trọng số chấm điểm theo từng tin
 - [x] **G10, G11, G12** A1 bộ dữ liệu + bộ chạy đánh giá AI (chờ chạy đủ một lần khi Gemini còn hạn mức)
 - [x] **G117, G118** N20 lịch phỏng vấn
-- [ ] **G119–G123** F12 dọn phụ thuộc giữa module (làm dần tới khi hết hạn mức)
+- [x] **G119–G123** F12 dọn phụ thuộc giữa module
 
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
@@ -242,6 +242,12 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-26: G120–G123 = F12b–e dọn phụ thuộc giữa module → F12 xong
+- Thời gian: F12 ước lượng ~225 phút (5 nhóm) / thực tế cả 5 nhóm ~45 phút
+- Đã làm: mỗi module có một service đọc cho module khác, thay cho việc dùng thẳng repository: `SkillService.findAllById` + `getSkillDictionary` (F12b, guardrail giải thích AI và viết lại CV dùng chung từ điển này), `ResumeLookupService` (F12c: findById, findAllById, findSkillIds, save cho screening tạo CV khi tải lên hàng loạt), `JdLookupService` (F12d: JD, skill của JD, hồ sơ ứng tuyển theo CV), `MatchLookupService` + `ScreeningLookupService` (F12e). Thử lại lô lọc hồ sơ chuyển từ `task` sang `ScreeningService.retryBatch`. Test sửa theo: `MatchExplanationServiceTest` (mock `SkillService`), `ScreeningBatchAsyncProcessorTest` (mock `ResumeLookupService`).
+- Còn lại có chủ ý: `common` (cấu hình bảo mật, lấy user đang đăng nhập) vẫn dùng `UserRepository` vì là hạ tầng dùng chung; `task` vẫn gọi `ResumeAsyncListener` của resume (không phải repository). Các service đọc vẫn trả entity, chưa đổi sang DTO.
+- Kiểm tra: `./mvnw test` 340 test qua.
 
 ### 2026-11-26: G119 = F12a bỏ dùng `UserRepository` ngoài module auth
 - Thời gian: ước lượng ~45 phút / thực tế ~10 phút

@@ -54,4 +54,10 @@ public interface SkillService {
 
     /** Alias (chữ thường) của các skill, theo skillId. Chỉ đọc, không tạo skill mới. */
     Map<Long, List<String>> getAliasesBySkillIds(Collection<Long> skillIds);
+
+    /** F12b: skill theo id (chỉ đọc), cho module khác thay vì dùng thẳng SkillRepository. */
+    List<Skill> findAllById(Collection<Long> ids);
+
+    /** F12b: tên chuẩn + alias của mọi skill, dài trước ngắn (guardrail dò skill AI nhắc tới). Chỉ đọc. */
+    List<String> getSkillDictionary();
 }

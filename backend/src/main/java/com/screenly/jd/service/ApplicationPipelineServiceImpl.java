@@ -29,7 +29,7 @@ import com.screenly.jd.repository.ApplicationStageEventRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.resume.entity.Resume;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -59,7 +59,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
     private final FindAuthenticatedUser securityUtils;
     private final AuditLogService auditLogService;
     private final ApplicationEventPublisher eventPublisher;
-    private final ResumeRepository resumeRepository;
+    private final ResumeLookupService resumeLookupService;
     private final UserLookupService userLookupService;
     private final OfferRepository offerRepository;
 
@@ -144,7 +144,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         User actor = requireJdOwner(jd);
 
         List<Long> ids = resumeIds == null ? List.of() : resumeIds.stream().filter(Objects::nonNull).distinct().toList();
-        Map<Long, Resume> resumes = resumeRepository.findAllById(ids).stream()
+        Map<Long, Resume> resumes = resumeLookupService.findAllById(ids).stream()
                 .collect(Collectors.toMap(Resume::getId, r -> r));
 
         List<AddToPipelineResult> results = new ArrayList<>(ids.size());

@@ -1,5 +1,6 @@
 package com.screenly.matching.service;
 
+import com.screenly.jd.service.JdLookupService;
 import com.screenly.audit.service.AuditLogService;
 import com.screenly.audit.enums.AuditAction;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,7 +12,6 @@ import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
 import com.screenly.common.utils.JsonColumns;
 import com.screenly.jd.entity.JobDescription;
-import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 import com.screenly.matching.config.MatchingProperties;
 import com.screenly.matching.dto.ScoringInput;
@@ -25,7 +25,7 @@ import com.screenly.matching.entity.MatchResult;
 import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.screenly.common.dto.PageResponse;
@@ -49,8 +49,8 @@ public class MatchingServiceImpl implements MatchingService {
     static final int MAX_PAGE_SIZE = 100;
 
     private final MatchResultRepository matchResultRepository;
-    private final ResumeRepository resumeRepository;
-    private final JobDescriptionRepository jdRepository;
+    private final ResumeLookupService resumeLookupService;
+    private final JdLookupService jdLookupService;
     private final VectorStoreService vectorStoreService;
     private final ScoringEngine scoringEngine;
     private final MatchExplanationService matchExplanationService;
@@ -78,9 +78,9 @@ public class MatchingServiceImpl implements MatchingService {
         User currentUser = securityUtils.getAuthenticatedUser();
 
         // 1. Verify resume, JD and access to the (resume, JD) pair
-        Resume resume = resumeRepository.findById(request.getResumeId())
+        Resume resume = resumeLookupService.findById(request.getResumeId())
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + request.getResumeId()));
-        JobDescription jd = jdRepository.findById(request.getJdId())
+        JobDescription jd = jdLookupService.findById(request.getJdId())
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + request.getJdId()));
 
         accessPolicy.assertCanAccessPair(currentUser, resume, jd, "match this resume");
@@ -92,7 +92,7 @@ public class MatchingServiceImpl implements MatchingService {
     public MatchResponse matchResumeWithJdInternal(Long resumeId, Long jdId) {
         log.info("Initiating internal match calculation: resumeId={}, jdId={}", resumeId, jdId);
 
-        Resume resume = resumeRepository.findById(resumeId)
+        Resume resume = resumeLookupService.findById(resumeId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));
 
         if (resume.getStatus() != ResumeStatus.READY || !StringUtils.hasText(resume.getParsedJson())) {
@@ -101,7 +101,7 @@ public class MatchingServiceImpl implements MatchingService {
         }
 
         // 2. Verify target Job Description
-        JobDescription jd = jdRepository.findById(jdId)
+        JobDescription jd = jdLookupService.findById(jdId)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
         // N3: JD có trọng số riêng thì phiên bản khác (khóa cache / DB khác)
@@ -195,8 +195,8 @@ public class MatchingServiceImpl implements MatchingService {
         MatchResult matchResult = matchResultRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_NOT_FOUND, "Match result not found with id: " + id));
 
-        Resume resume = resumeRepository.findById(matchResult.getResumeId()).orElse(null);
-        JobDescription jd = jdRepository.findById(matchResult.getJdId()).orElse(null);
+        Resume resume = resumeLookupService.findById(matchResult.getResumeId()).orElse(null);
+        JobDescription jd = jdLookupService.findById(matchResult.getJdId()).orElse(null);
 
         User currentUser = securityUtils.getAuthenticatedUser();
         accessPolicy.assertCanAccessPair(currentUser, resume, jd, "view this match result");
@@ -225,9 +225,9 @@ public class MatchingServiceImpl implements MatchingService {
         Set<Long> resumeIds = matches.stream().map(MatchResult::getResumeId).collect(Collectors.toSet());
         Set<Long> jdIds = matches.stream().map(MatchResult::getJdId).collect(Collectors.toSet());
 
-        Map<Long, Resume> resumeMap = resumeRepository.findAllById(resumeIds).stream()
+        Map<Long, Resume> resumeMap = resumeLookupService.findAllById(resumeIds).stream()
                 .collect(Collectors.toMap(Resume::getId, Function.identity()));
-        Map<Long, JobDescription> jdMap = jdRepository.findAllById(jdIds).stream()
+        Map<Long, JobDescription> jdMap = jdLookupService.findAllById(jdIds).stream()
                 .collect(Collectors.toMap(JobDescription::getId, Function.identity()));
 
         List<MatchResponse> items = matches.stream()
@@ -250,7 +250,7 @@ public class MatchingServiceImpl implements MatchingService {
 
         // Chỉ chủ sở hữu CV hoặc ADMIN được xóa (recruiter xem được match của ứng viên đã apply nhưng không được xóa)
         User currentUser = securityUtils.getAuthenticatedUser();
-        Resume resume = resumeRepository.findById(matchResult.getResumeId()).orElse(null);
+        Resume resume = resumeLookupService.findById(matchResult.getResumeId()).orElse(null);
         accessPolicy.assertResumeOwnerOrAdmin(currentUser, resume, null, "delete this match result");
 
         // Invalidate Redis cache for this match
@@ -264,9 +264,9 @@ public class MatchingServiceImpl implements MatchingService {
 
     @Override
     public SemanticSimilarityResponse getSemanticSimilarity(Long resumeId, Long jdId) {
-        Resume resume = resumeRepository.findById(resumeId)
+        Resume resume = resumeLookupService.findById(resumeId)
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Resume not found with id: " + resumeId));
-        JobDescription jd = jdRepository.findById(jdId)
+        JobDescription jd = jdLookupService.findById(jdId)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + jdId));
 
         accessPolicy.assertCanAccessPair(securityUtils.getAuthenticatedUser(), resume, jd, "compare this resume");

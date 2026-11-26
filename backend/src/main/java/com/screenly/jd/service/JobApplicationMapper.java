@@ -15,7 +15,7 @@ import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.jd.repository.OfferRepository;
 import com.screenly.resume.entity.Resume;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -44,7 +44,7 @@ public class JobApplicationMapper {
     private static final String NOT_AVAILABLE = "N/A";
 
     private final UserLookupService userLookupService;
-    private final ResumeRepository resumeRepository;
+    private final ResumeLookupService resumeLookupService;
     private final JobDescriptionRepository jdRepository;
     private final ObjectMapper objectMapper;
     private final OfferRepository offerRepository;
@@ -58,7 +58,7 @@ public class JobApplicationMapper {
             return List.of();
         }
         Map<Long, User> users = byId(userLookupService.findAllById(ids(apps, JobApplication::getCandidateId)), User::getId);
-        Map<Long, Resume> resumes = byId(resumeRepository.findAllById(ids(apps, JobApplication::getResumeId)), Resume::getId);
+        Map<Long, Resume> resumes = byId(resumeLookupService.findAllById(ids(apps, JobApplication::getResumeId)), Resume::getId);
         Map<Long, JobDescription> jds = byId(jdRepository.findAllById(ids(apps, JobApplication::getJdId)), JobDescription::getId);
         // Offer gần nhất của mỗi hồ sơ (danh sách đã sắp mới nhất trước: giữ cái đầu tiên)
         Map<Long, Offer> latestOffers = offerRepository

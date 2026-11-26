@@ -1,15 +1,14 @@
 package com.screenly.matching.service;
 
+import com.screenly.jd.service.JdLookupService;
 import com.screenly.jd.entity.JdSkill;
 import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.enums.SkillRequirementType;
-import com.screenly.jd.repository.JdSkillRepository;
 import com.screenly.matching.dto.ScoringInput;
 import com.screenly.resume.entity.Resume;
-import com.screenly.resume.entity.ResumeSkill;
-import com.screenly.resume.repository.ResumeSkillRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import com.screenly.skill.entity.Skill;
-import com.screenly.skill.repository.SkillRepository;
+import com.screenly.skill.service.SkillService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,17 +24,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MatchScoringInputLoader {
 
-    private final ResumeSkillRepository resumeSkillRepository;
-    private final JdSkillRepository jdSkillRepository;
-    private final SkillRepository skillRepository;
+    private final ResumeLookupService resumeLookupService;
+    private final JdLookupService jdLookupService;
+    private final SkillService skillService;
     private final ScoringEngine scoringEngine;
 
     public ScoringInput load(Resume resume, JobDescription jd, Double rawSemanticScore) {
-        List<Long> candidateSkillIds = resumeSkillRepository.findByResumeId(resume.getId()).stream()
-                .map(ResumeSkill::getSkillId)
-                .toList();
+        List<Long> candidateSkillIds = resumeLookupService.findSkillIds(resume.getId());
 
-        List<JdSkill> jdSkills = jdSkillRepository.findByJdId(jd.getId());
+        List<JdSkill> jdSkills = jdLookupService.findSkills(jd.getId());
         List<Long> requiredIds = idsOfType(jdSkills, SkillRequirementType.REQUIRED);
         List<Long> preferredIds = idsOfType(jdSkills, SkillRequirementType.PREFERRED);
 
@@ -51,6 +48,6 @@ public class MatchScoringInputLoader {
     }
 
     private List<Skill> findSkills(List<Long> ids) {
-        return ids.isEmpty() ? Collections.emptyList() : skillRepository.findAllById(ids);
+        return ids.isEmpty() ? Collections.emptyList() : skillService.findAllById(ids);
     }
 }

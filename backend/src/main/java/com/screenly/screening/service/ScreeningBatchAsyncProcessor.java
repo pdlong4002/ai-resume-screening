@@ -4,7 +4,7 @@ import com.screenly.matching.service.MatchingService;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.listener.ResumeAsyncListener;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import com.screenly.screening.enums.ScreeningStatus;
 import com.screenly.screening.repository.ScreeningRepository;
 import com.screenly.task.service.TaskTrackingService;
@@ -34,20 +34,20 @@ public class ScreeningBatchAsyncProcessor {
     static final long RETRY_BACKOFF_MS = 1500L;
 
     private final ScreeningRepository screeningRepository;
-    private final ResumeRepository resumeRepository;
+    private final ResumeLookupService resumeLookupService;
     private final ResumeAsyncListener resumeAsyncListener;
     private final MatchingService matchingService;
     private final TaskTrackingService taskTrackingService;
     private final Executor itemExecutor;
 
     public ScreeningBatchAsyncProcessor(ScreeningRepository screeningRepository,
-                                        ResumeRepository resumeRepository,
+                                        ResumeLookupService resumeLookupService,
                                         ResumeAsyncListener resumeAsyncListener,
                                         MatchingService matchingService,
                                         TaskTrackingService taskTrackingService,
                                         @Qualifier("screeningItemExecutor") Executor itemExecutor) {
         this.screeningRepository = screeningRepository;
-        this.resumeRepository = resumeRepository;
+        this.resumeLookupService = resumeLookupService;
         this.resumeAsyncListener = resumeAsyncListener;
         this.matchingService = matchingService;
         this.taskTrackingService = taskTrackingService;
@@ -134,10 +134,10 @@ public class ScreeningBatchAsyncProcessor {
     boolean processItem(Long resumeId, Long jdId) {
         for (int attempt = 1; attempt <= MAX_ITEM_ATTEMPTS; attempt++) {
             try {
-                Resume resume = resumeRepository.findById(resumeId).orElse(null);
+                Resume resume = resumeLookupService.findById(resumeId).orElse(null);
                 if (resume != null && resume.getStatus() != ResumeStatus.READY) {
                     resumeAsyncListener.processResumeDirect(resumeId, null);
-                    resume = resumeRepository.findById(resumeId).orElse(null);
+                    resume = resumeLookupService.findById(resumeId).orElse(null);
                 }
                 if (resume != null && resume.getStatus() == ResumeStatus.READY) {
                     matchingService.matchResumeWithJdInternal(resumeId, jdId);

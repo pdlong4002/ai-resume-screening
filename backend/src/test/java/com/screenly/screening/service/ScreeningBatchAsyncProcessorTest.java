@@ -4,7 +4,7 @@ import com.screenly.matching.service.MatchingService;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.listener.ResumeAsyncListener;
-import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.resume.service.ResumeLookupService;
 import com.screenly.screening.entity.Screening;
 import com.screenly.screening.enums.ScreeningStatus;
 import com.screenly.screening.repository.ScreeningRepository;
@@ -49,7 +49,7 @@ class ScreeningBatchAsyncProcessorTest {
     private static final long TASK_ID = 3L;
 
     @Mock private ScreeningRepository screeningRepository;
-    @Mock private ResumeRepository resumeRepository;
+    @Mock private ResumeLookupService resumeLookup;
     @Mock private ResumeAsyncListener resumeAsyncListener;
     @Mock private MatchingService matchingService;
     @Mock private TaskTrackingService taskTrackingService;
@@ -64,13 +64,13 @@ class ScreeningBatchAsyncProcessorTest {
         executor.setCorePoolSize(2);
         executor.setMaxPoolSize(2);
         executor.initialize();
-        processor = new ScreeningBatchAsyncProcessor(screeningRepository, resumeRepository,
+        processor = new ScreeningBatchAsyncProcessor(screeningRepository, resumeLookup,
                 resumeAsyncListener, matchingService, taskTrackingService, executor);
 
         screening = Screening.builder().id(SCREENING_ID).status(ScreeningStatus.PENDING).build();
         when(screeningRepository.findById(SCREENING_ID)).thenReturn(Optional.of(screening));
         // Mọi CV đều đã READY (không cần bóc tách lại)
-        when(resumeRepository.findById(anyLong())).thenAnswer(inv -> Optional.of(
+        when(resumeLookup.findById(anyLong())).thenAnswer(inv -> Optional.of(
                 Resume.builder().id(inv.getArgument(0)).status(ResumeStatus.READY).build()));
     }
 
@@ -147,7 +147,7 @@ class ScreeningBatchAsyncProcessorTest {
 
     @Test
     void resumeNotReady_IsParsedFirst() {
-        when(resumeRepository.findById(10L))
+        when(resumeLookup.findById(10L))
                 .thenReturn(Optional.of(Resume.builder().id(10L).status(ResumeStatus.UPLOADED).build()))
                 .thenReturn(Optional.of(Resume.builder().id(10L).status(ResumeStatus.READY).build()));
 
