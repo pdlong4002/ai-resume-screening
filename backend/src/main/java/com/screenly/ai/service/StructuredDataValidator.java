@@ -9,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import java.text.Normalizer;
+import java.util.Locale;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -125,24 +127,31 @@ public class StructuredDataValidator {
 
     private String normalizeEducationLevel(String edu) {
         if (edu == null || edu.isBlank()) return null;
-        String upper = edu.toUpperCase().trim();
+        String upper = edu.toUpperCase(Locale.ROOT).trim();
         if (VALID_EDUCATION_LEVELS.contains(upper)) {
             return upper;
         }
-        if (upper.contains("PHD") || upper.contains("DOCTOR")) {
+        // A1: thêm tên tiếng Việt (so trên chữ bỏ dấu: "Cử nhân" → "CU NHAN"); xét THPT trước vì "High school diploma"
+        // chứa "DIPLOMA" từng bị nhận nhầm thành COLLEGE
+        String plain = Normalizer.normalize(upper, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").replace('Đ', 'D');
+        if (plain.contains("HIGH SCHOOL") || plain.contains("HIGH_SCHOOL") || plain.contains("THPT")
+                || plain.contains("TRUNG HOC PHO THONG")) {
+            return "HIGH_SCHOOL";
+        }
+        if (plain.contains("PHD") || plain.contains("DOCTOR") || plain.contains("TIEN SI")) {
             return "PHD";
         }
-        if (upper.contains("MASTER") || upper.contains("M.SC") || upper.contains("M.S.") || upper.contains("MSC") || upper.contains("MBA")) {
+        if (plain.contains("MASTER") || plain.contains("M.SC") || plain.contains("M.S.") || plain.contains("MSC")
+                || plain.contains("MBA") || plain.contains("THAC SI")) {
             return "MASTER";
         }
-        if (upper.contains("BACHELOR") || upper.contains("B.SC") || upper.contains("B.S.") || upper.contains("BSC") || upper.contains("ENGINEER") || upper.contains("B.E.") || upper.contains("B.TECH") || upper.contains("UNDERGRADUATE")) {
+        if (plain.contains("BACHELOR") || plain.contains("B.SC") || plain.contains("B.S.") || plain.contains("BSC")
+                || plain.contains("ENGINEER") || plain.contains("B.E.") || plain.contains("B.TECH") || plain.contains("UNDERGRADUATE")
+                || plain.contains("CU NHAN") || plain.contains("KY SU") || plain.contains("DAI HOC")) {
             return "BACHELOR";
         }
-        if (upper.contains("COLLEGE") || upper.contains("ASSOCIATE") || upper.contains("DIPLOMA")) {
+        if (plain.contains("COLLEGE") || plain.contains("ASSOCIATE") || plain.contains("DIPLOMA") || plain.contains("CAO DANG")) {
             return "COLLEGE";
-        }
-        if (upper.contains("HIGH SCHOOL") || upper.contains("HIGH_SCHOOL")) {
-            return "HIGH_SCHOOL";
         }
         return null;
     }

@@ -9,7 +9,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -125,5 +127,25 @@ public class StructuredDataValidatorTest {
 
         ResumeStructuredData sanitized = validator.validateAndSanitize(data);
         assertEquals(0.3, sanitized.totalYearsExperience());
+    }
+
+    /** A1: học vấn tiếng Việt được nhận; "High school diploma" là THPT chứ không phải cao đẳng. */
+    @Test
+    void normalizesVietnameseEducationLevels() {
+        Map<String, String> cases = new LinkedHashMap<>();
+        cases.put("Cử nhân", "BACHELOR");
+        cases.put("Kỹ sư phần mềm", "BACHELOR");
+        cases.put("Đại học", "BACHELOR");
+        cases.put("Thạc sĩ", "MASTER");
+        cases.put("Tiến sĩ", "PHD");
+        cases.put("Cao đẳng", "COLLEGE");
+        cases.put("Tốt nghiệp THPT", "HIGH_SCHOOL");
+        cases.put("High school diploma", "HIGH_SCHOOL");
+        cases.put("Associate degree", "COLLEGE");
+        cases.forEach((raw, expected) -> {
+            ResumeStructuredData data = new ResumeStructuredData("A", "a@example.com", List.of(), List.of(), List.of(),
+                    null, List.of(), 1.0, raw);
+            assertEquals(expected, validator.validateAndSanitize(data).highestEducationLevel(), raw);
+        });
     }
 }

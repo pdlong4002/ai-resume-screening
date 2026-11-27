@@ -67,7 +67,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EnabledIfSystemProperty(named = "eval", matches = "true")
 class AiEvaluationRunner {
 
-    private static final int STABILITY_CVS = 5;
+    /** Mặc định 0 (bỏ đo ổn định) để vừa hạn mức Gemini miễn phí; bật bằng -Deval.stabilityCvs=5. */
+    private static final int STABILITY_CVS = Integer.getInteger("eval.stabilityCvs", 0);
+    /** Mặc định false: xếp hạng dùng skill / năm / học vấn của JD trong đáp án (không gọi AI đọc JD); bật bằng -Deval.parseJd=true. */
+    private static final boolean PARSE_JD = Boolean.getBoolean("eval.parseJd");
     private static final int STABILITY_RUNS = 3;
     /** Giãn cách giữa các lần gọi Gemini để không vượt hạn mức gói miễn phí (đổi bằng -Deval.delayMs). */
     private static final long DELAY_MS = Long.getLong("eval.delayMs", 6500);
@@ -167,11 +170,15 @@ class AiEvaluationRunner {
         double spearmanSum = 0;
         for (JsonNode jdNode : dataset.get("jds")) {
             String jdText = readText("eval/" + jdNode.get("file").asText());
-            JdStructuredData jdData = validator.validateAndSanitize(
-                    cached(jdNode.get("id").asText(), JdStructuredData.class, () -> llmClient.extractJson(
-                            PromptTemplates.JD_EXTRACTION_SYSTEM_PROMPT, PromptTemplates.buildJdExtractionUserPrompt(jdText),
-                            JdStructuredData.class)),
-                    jdNode.get("title").asText());
+            JdStructuredData jdData = PARSE_JD
+                    ? validator.validateAndSanitize(
+                            cached(jdNode.get("id").asText(), JdStructuredData.class, () -> llmClient.extractJson(
+                                    PromptTemplates.JD_EXTRACTION_SYSTEM_PROMPT, PromptTemplates.buildJdExtractionUserPrompt(jdText),
+                                    JdStructuredData.class)),
+                            jdNode.get("title").asText())
+                    : new JdStructuredData(jdNode.get("title").asText(), strings(jdNode.get("required")),
+                            strings(jdNode.get("preferred")), jdNode.get("minYears").asInt(), jdNode.get("education").asText(),
+                            List.of(), null, null);
             JobDescription jd = JobDescription.builder()
                     .minYears(jdData.minYears() != null ? jdData.minYears() : 0)
                     .educationLevel(jdData.educationLevel())
@@ -210,7 +217,7 @@ class AiEvaluationRunner {
         String summary = """
                 # Screenly AI evaluation (A1) — %s
 
-                Dataset: %d synthetic CVs, %d JDs (`src/test/resources/eval`). Model: %s via Spring AI. Semantic component skipped (no embeddings).
+                Dataset: %d synthetic CVs, %d JDs (`src/test/resources/eval`). Model: %s via Spring AI. Semantic component skipped (no embeddings). JD skills: %s.
 
                 | Metric | Value |
                 | --- | --- |
@@ -220,9 +227,9 @@ class AiEvaluationRunner {
                 | Years MAE | %.2f (on %d/%d CVs with a value) |
                 | Years within ±0.5 | %d/%d |
                 | Education correct | %d/%d |
-                | Stability (%d CVs × %d runs, identical skills + years) | %d/%d (mean skill Jaccard %.3f) |
+                | Stability (%d CVs × %d runs, identical skills + years; 0 = skipped) | %d/%d (mean skill Jaccard %.3f) |
                 | Ranking Spearman (mean over JDs) | %.3f |
-                """.formatted(LocalDateTime.now().withNano(0), n, jdCount, Objects.toString(readEnv("LLM_MODEL"), "default"), precision, recall, f1,
+                """.formatted(LocalDateTime.now().withNano(0), n, jdCount, Objects.toString(readEnv("LLM_MODEL"), "default"), PARSE_JD ? "extracted by the LLM" : "taken from the gold dataset (isolates CV extraction + engine ranking)", precision, recall, f1,
                 yearsAbsErr / Math.max(1, yearsCount), yearsCount, n, yearsWithinHalf, n, eduCorrect, n,
                 STABILITY_CVS, STABILITY_RUNS, stable, STABILITY_CVS, jaccardSum / Math.max(1, stabilityPairs), spearmanSum / jdCount);
         String report = summary
@@ -355,6 +362,7 @@ class AiEvaluationRunner {
                 }
             }
             ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V2__seed_skills_data.sql"));
+            ScriptUtils.executeSqlScript(c, new ClassPathResource("db/migration/V18__more_skill_aliases.sql"));
         }
     }
 
