@@ -208,6 +208,8 @@ export const vi: Translations = {
     fetchingUrl: 'Đang lấy…',
     fetchUrlHint: 'Lấy được ở nhiều trang tuyển dụng của công ty. Trang cần đăng nhập hoặc chặn truy cập tự động (LinkedIn, một số trang việc làm) thì không: bạn copy nội dung dán vào nhé.',
     fetchUrlFailed: 'Không lấy được trang này. Bạn copy phần mô tả công việc rồi dán vào ô bên dưới nhé.',
+    urlCleaned: 'AI đã lọc chỉ giữ phần tin tuyển dụng (mọi dòng đều chép từ trang). Bạn xem lại trước khi so khớp.',
+    urlNotCleaned: 'Đã lấy cả trang nhưng chưa lọc được: bạn xóa bớt menu, chân trang, tin khác trước khi so khớp nhé.',
     parseNotice: 'Screenly AI sẽ tự động phân tích yêu cầu, kỹ năng và kinh nghiệm.',
     chars: 'ký tự',
   },

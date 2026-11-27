@@ -55,14 +55,17 @@ export const NewMatchDialog: React.FC<NewMatchDialogProps> = ({ open, onClose, i
   const [jdUrl, setJdUrl] = useState('');
   const [fetchingUrl, setFetchingUrl] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
+  const [urlNote, setUrlNote] = useState<string | null>(null);
 
   const fetchFromUrl = async () => {
     setFetchingUrl(true);
     setUrlError(null);
+    setUrlNote(null);
     try {
       const imported = await jdService.fetchFromUrl(jdUrl.trim());
       setText(imported.text);
       if (imported.title && !title.trim()) setTitle(imported.title.slice(0, 150));
+      setUrlNote(imported.cleaned ? t.newMatch.urlCleaned : t.newMatch.urlNotCleaned);
     } catch (err) {
       // Backend trả lý do + lời nhắn tự copy; không có thì dùng câu chung
       setUrlError((err as { response?: { data?: { message?: string } } }).response?.data?.message || t.newMatch.fetchUrlFailed);
@@ -281,7 +284,8 @@ export const NewMatchDialog: React.FC<NewMatchDialogProps> = ({ open, onClose, i
                         type="url"
                         label={t.newMatch.urlLabel}
                         placeholder={t.newMatch.urlPlaceholder}
-                        hint={urlError ?? t.newMatch.fetchUrlHint}
+                        hint={urlError ? undefined : (urlNote ?? t.newMatch.fetchUrlHint)}
+                        error={urlError ?? undefined}
                         value={jdUrl}
                         onChange={(e) => setJdUrl(e.target.value)}
                         containerClassName="flex-1"

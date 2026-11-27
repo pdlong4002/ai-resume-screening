@@ -60,7 +60,7 @@ spring:
       api-key: ${GEMINI_API_KEY:${LLM_API_KEY:dummy-key}}
       chat:
         options:
-          model: ${LLM_MODEL:gemini-2.5-flash}
+          model: ${LLM_MODEL:gemini-3.5-flash}
           # A3: mặc định 0 (bóc tách ổn định); bước explanation đặt riêng qua screenly.ai.temperature
           temperature: 0.0
     google:
@@ -118,7 +118,7 @@ screenly:
   ai:
     provider: ${LLM_PROVIDER:gemini}
     api-key: ${LLM_API_KEY:}
-    model: ${LLM_MODEL:gemini-2.5-flash}
+    model: ${LLM_MODEL:gemini-3.5-flash}
     embedding-model: ${EMBEDDING_MODEL:gemini-embedding-001}
     # A3: temperature theo từng bước (extraction ổn định, explanation tự nhiên hơn)
     temperature:

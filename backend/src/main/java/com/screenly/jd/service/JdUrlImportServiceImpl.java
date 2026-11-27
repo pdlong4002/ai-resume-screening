@@ -1,5 +1,11 @@
 package com.screenly.jd.service;
 
+import java.util.List;
+import java.util.ArrayList;
+import lombok.RequiredArgsConstructor;
+import com.screenly.ai.prompt.PromptTemplates;
+import com.screenly.ai.dto.JdPageCleanDto;
+import com.screenly.ai.client.LlmClient;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.jd.dto.response.ImportedJdResponse;
@@ -34,6 +40,7 @@ import java.util.Locale;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class JdUrlImportServiceImpl implements JdUrlImportService {
 
     static final int MAX_REDIRECTS = 3;
@@ -47,6 +54,7 @@ public class JdUrlImportServiceImpl implements JdUrlImportService {
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
     private final Tika tika = new Tika();
+    private final LlmClient llmClient;
 
     @Override
     public ImportedJdResponse fetch(String url) {
@@ -75,7 +83,8 @@ public class JdUrlImportServiceImpl implements JdUrlImportService {
                     if (!type.startsWith("text/html") && !type.startsWith("text/plain") && !type.startsWith("application/xhtml")) {
                         throw fail("Link này không phải một trang web có chữ.");
                     }
-                    return extract(body.readNBytes(MAX_BYTES), uri.toString());
+                    byte[] html = body.readNBytes(MAX_BYTES);
+                    return clean(extract(html, uri.toString()));
                 }
             }
             throw fail("Trang chuyển hướng quá nhiều lần.");
@@ -109,7 +118,50 @@ public class JdUrlImportServiceImpl implements JdUrlImportService {
             text = text.substring(0, MAX_TEXT);
         }
         String title = metadata.get(TikaCoreProperties.TITLE);
-        return new ImportedJdResponse(StringUtils.hasText(title) ? title.trim() : null, text, url);
+        return new ImportedJdResponse(StringUtils.hasText(title) ? title.trim() : null, text, url, false);
+    }
+
+    /**
+     * N21: AI chọn các dòng thuộc tin tuyển dụng chính (chép nguyên văn); chỉ giữ dòng thật sự có trong trang. AI lỗi hoặc
+     * giữ lại quá ít thì trả bản gốc (cleaned = false) để người dùng tự xóa phần thừa. Gọi ngoài transaction.
+     */
+    ImportedJdResponse clean(ImportedJdResponse raw) {
+        JdPageCleanDto picked;
+        try {
+            picked = llmClient.extractJson(PromptTemplates.JD_PAGE_CLEAN_SYSTEM_PROMPT,
+                    PromptTemplates.buildJdPageCleanUserPrompt(raw.text()), JdPageCleanDto.class);
+        } catch (Exception e) {
+            log.info("JD page cleaning skipped: {}", e.getClass().getSimpleName());
+            return raw;
+        }
+        if (picked == null || picked.lines() == null) {
+            return raw;
+        }
+        String text = String.join("\n", keepVerbatim(picked.lines(), raw.text()));
+        if (text.length() < MIN_TEXT) {
+            return raw;
+        }
+        String title = StringUtils.hasText(picked.title()) && squash(raw.text()).contains(squash(picked.title()))
+                ? picked.title().trim() : raw.title();
+        return new ImportedJdResponse(title, text, raw.url(), true);
+    }
+
+    /** Dòng AI trả về phải có nguyên văn trong trang (so sau khi gộp khoảng trắng); dòng bịa / sửa chữ bị bỏ. */
+    static List<String> keepVerbatim(List<String> lines, String source) {
+        String haystack = squash(source);
+        List<String> kept = new ArrayList<>();
+        for (String line : lines) {
+            if (line == null) continue;
+            String needle = squash(line);
+            if (!needle.isEmpty() && haystack.contains(needle)) {
+                kept.add(line.trim());
+            }
+        }
+        return kept;
+    }
+
+    private static String squash(String s) {
+        return s == null ? "" : s.replaceAll("\\s+", " ").trim();
     }
 
     /** Link hợp lệ để tải: http/https, cổng mặc định, có host, mọi IP của host là địa chỉ công khai. */

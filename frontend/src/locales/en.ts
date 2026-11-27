@@ -206,6 +206,8 @@ export const en = {
     fetchingUrl: 'Fetching…',
     fetchUrlHint: 'Works for many company career pages. Sites that need login or block bots (LinkedIn, some job boards) will not: copy the text instead.',
     fetchUrlFailed: 'Could not fetch this page. Copy the job description and paste it below.',
+    urlCleaned: 'AI kept only the job post (every line copied from the page). Check it before matching.',
+    urlNotCleaned: 'Fetched the whole page but could not filter it: delete menus, footers and other jobs before matching.',
     parseNotice: 'Screenly AI will parse requirements, skills, and experience automatically.',
     chars: 'chars',
   },

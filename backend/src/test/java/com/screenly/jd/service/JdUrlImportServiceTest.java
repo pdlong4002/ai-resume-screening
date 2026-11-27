@@ -1,6 +1,8 @@
 package com.screenly.jd.service;
 
 import com.screenly.common.exception.AppException;
+import com.screenly.ai.client.FakeLlmClient;
+import com.screenly.ai.dto.JdPageCleanDto;
 import com.screenly.jd.dto.response.ImportedJdResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -8,6 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,7 +18,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** N21: chặn SSRF và lấy chữ từ HTML (không gọi mạng: chỉ dùng địa chỉ IP viết sẵn). */
 class JdUrlImportServiceTest {
 
-    private final JdUrlImportServiceImpl service = new JdUrlImportServiceImpl();
+    private final FakeLlmClient llm = new FakeLlmClient();
+    private final JdUrlImportServiceImpl service = new JdUrlImportServiceImpl(llm);
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -52,5 +56,28 @@ class JdUrlImportServiceTest {
         assertThat(r.text()).contains("Spring Boot").doesNotContain("var x=1");
         assertThatThrownBy(() -> service.extract("<html><body>Please log in</body></html>".getBytes(StandardCharsets.UTF_8), "u"))
                 .isInstanceOf(AppException.class);
+    }
+
+    /** N21: AI chỉ giữ dòng của tin chính; dòng bịa (không có trong trang) bị bỏ; giữ quá ít thì trả bản gốc. */
+    @Test
+    void clean_KeepsOnlyVerbatimLinesOfMainPosting() {
+        String body = "Requirements: 3 years of Java and Spring Boot experience with MySQL in production systems.";
+        String page = String.join("\n", "Home Jobs Login", "Backend Engineer", body, "Benefits: 13th month salary and hybrid work every week.",
+                "Responsibilities: design REST APIs and review pull requests for the payments team daily.",
+                "Related jobs: Frontend Developer (React)", "Cookie policy");
+        ImportedJdResponse raw = new ImportedJdResponse("Backend Engineer | Acme", page, "u", false);
+        llm.setFixedResponse(JdPageCleanDto.class, new JdPageCleanDto("Backend Engineer", List.of("Backend Engineer", body,
+                "Benefits: 13th month salary and hybrid work every week.",
+                "Responsibilities: design REST APIs and review pull requests for the payments team daily.",
+                "Must know Kubernetes and Docker (invented line)")));
+
+        ImportedJdResponse cleaned = service.clean(raw);
+
+        assertThat(cleaned.cleaned()).isTrue();
+        assertThat(cleaned.title()).isEqualTo("Backend Engineer");
+        assertThat(cleaned.text()).contains("Spring Boot").doesNotContain("Related jobs", "Cookie", "Kubernetes");
+
+        llm.setFixedResponse(JdPageCleanDto.class, new JdPageCleanDto(null, List.of("Backend Engineer")));
+        assertThat(service.clean(raw)).isEqualTo(raw);
     }
 }

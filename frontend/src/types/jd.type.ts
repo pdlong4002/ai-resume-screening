@@ -211,4 +211,6 @@ export interface ImportedJdResponse {
   title: string | null;
   text: string;
   url: string;
+  /** true khi AI đã lọc chỉ giữ phần tin tuyển dụng */
+  cleaned: boolean;
 }

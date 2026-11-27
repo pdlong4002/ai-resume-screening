@@ -86,6 +86,12 @@ class AiEvaluationRunner {
         registry.add("spring.ai.openai.api-key", () -> key);
         registry.add("spring.ai.google.genai.embedding.api-key", () -> key);
         registry.add("screenly.ai.api-key", () -> key);
+        // Cấu hình test cố định model giả; đánh giá dùng đúng model của app (LLM_MODEL trong .env)
+        String model = readEnv("LLM_MODEL");
+        if (model != null) {
+            registry.add("spring.ai.openai.chat.options.model", () -> model);
+            registry.add("screenly.ai.model", () -> model);
+        }
     }
 
     private record CvResult(String id, Set<String> skills, Double years, String education) {
@@ -204,7 +210,7 @@ class AiEvaluationRunner {
         String summary = """
                 # Screenly AI evaluation (A1) — %s
 
-                Dataset: %d synthetic CVs, %d JDs (`src/test/resources/eval`). Model: real Gemini via Spring AI. Semantic component skipped (no embeddings).
+                Dataset: %d synthetic CVs, %d JDs (`src/test/resources/eval`). Model: %s via Spring AI. Semantic component skipped (no embeddings).
 
                 | Metric | Value |
                 | --- | --- |
@@ -216,7 +222,7 @@ class AiEvaluationRunner {
                 | Education correct | %d/%d |
                 | Stability (%d CVs × %d runs, identical skills + years) | %d/%d (mean skill Jaccard %.3f) |
                 | Ranking Spearman (mean over JDs) | %.3f |
-                """.formatted(LocalDateTime.now().withNano(0), n, jdCount, precision, recall, f1,
+                """.formatted(LocalDateTime.now().withNano(0), n, jdCount, Objects.toString(readEnv("LLM_MODEL"), "default"), precision, recall, f1,
                 yearsAbsErr / Math.max(1, yearsCount), yearsCount, n, yearsWithinHalf, n, eduCorrect, n,
                 STABILITY_CVS, STABILITY_RUNS, stable, STABILITY_CVS, jaccardSum / Math.max(1, stabilityPairs), spearmanSum / jdCount);
         String report = summary
@@ -364,6 +370,25 @@ class AiEvaluationRunner {
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read " + classpath, e);
         }
+    }
+
+    /** Giá trị trong môi trường, nếu không có thì đọc ../.env (file gốc repo); null nếu không có. */
+    private static String readEnv(String name) {
+        String v = System.getenv(name);
+        if (v != null && !v.isBlank()) return v.trim();
+        for (Path env : List.of(Path.of("..", ".env"), Path.of(".env"))) {
+            if (!Files.exists(env)) continue;
+            try {
+                for (String line : Files.readAllLines(env)) {
+                    if (line.startsWith(name + "=") && line.length() > name.length() + 1) {
+                        return line.substring(name.length() + 1).trim().replaceAll("^\"|\"$", "");
+                    }
+                }
+            } catch (IOException ignored) {
+                // thử file tiếp theo
+            }
+        }
+        return null;
     }
 
     /** GEMINI_API_KEY / LLM_API_KEY từ môi trường, nếu không có thì đọc ../.env (file gốc repo). */
