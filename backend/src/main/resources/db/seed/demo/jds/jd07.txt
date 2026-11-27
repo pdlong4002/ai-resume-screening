@@ -1,0 +1,13 @@
+Flutter Mobile Developer
+
+Responsibilities
+- Build and maintain features as a Flutter Mobile Developer
+- Review code and improve quality with the team
+
+Requirements
+- At least 2 years of professional experience
+- Bachelor degree in Computer Science or a related field
+- Strong skills in Flutter, Dart
+
+Nice to have
+- Experience with Firebase Realtime Database, RESTful API

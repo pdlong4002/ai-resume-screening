@@ -1,0 +1,17 @@
+LƯU ĐỨC ANH
+Lập trình viên C#
+luu.duc.anh@example.com | 09xx xxx xxx
+
+GIỚI THIỆU
+Lập trình viên C#, mong muốn đóng góp vào sản phẩm chất lượng.
+
+KINH NGHIỆM LÀM VIỆC
+Lập trình viên C# | TMA Solutions | 08/2021 - 08/2023
+- Viết ứng dụng web bằng ASP.NET Core và C#
+- Làm việc theo Scrum
+
+HỌC VẤN
+Cử nhân Công nghệ thông tin - Đại học Sư phạm Kỹ thuật TP.HCM (2021)
+
+KỸ NĂNG
+C Sharp, ASP.NET Core, SQL Server, Scrum

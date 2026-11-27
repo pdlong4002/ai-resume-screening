@@ -1,0 +1,13 @@
+NGO THANH MAI
+ngo.thanh.mai@example.com | 09xx xxx xxx
+
+SKILLS                            Junior Web Developer (fresh graduate)
+JavaScript
+Node.js                           PROJECTS
+Express                           E-commerce API: Express.js API with MongoDB and JWT login
+MongoDB                           Weather App: React app consuming a public REST API
+React
+JWT
+
+EDUCATION
+Bachelor of Computer Engineering - Hanoi University of Science and Technology (2024)

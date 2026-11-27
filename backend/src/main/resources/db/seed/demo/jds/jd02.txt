@@ -1,0 +1,13 @@
+Frontend Engineer (React)
+
+Responsibilities
+- Build and maintain features as a Frontend Engineer (React)
+- Review code and improve quality with the team
+
+Requirements
+- At least 2 years of professional experience
+- Bachelor degree in Computer Science or a related field
+- Strong skills in React, TypeScript, HTML5, CSS3
+
+Nice to have
+- Experience with Next.js, Redux, Jest

@@ -1,0 +1,17 @@
+TRẦN THỊ BÌNH
+Lập trình viên Java
+tran.thi.binh@example.com | 09xx xxx xxx
+
+GIỚI THIỆU
+Lập trình viên Java, mong muốn đóng góp vào sản phẩm chất lượng.
+
+KINH NGHIỆM LÀM VIỆC
+Lập trình viên Java | Viettel Solutions | 07/2021 - 01/2024
+- Phát triển REST API bằng Java, Spring Boot và Hibernate
+- Tối ưu truy vấn PostgreSQL
+
+HỌC VẤN
+Cử nhân Công nghệ thông tin - Đại học Bách khoa Hà Nội (2021)
+
+KỸ NĂNG
+Java, Sprint Boot, Hibernate, PostgreSQL, RESTful API, Git

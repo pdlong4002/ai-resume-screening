@@ -1,0 +1,18 @@
+PHAN BAO QUYEN
+Machine Learning Engineer
+phan.bao.quyen@example.com | 09xx xxx xxx
+
+SUMMARY
+Machine Learning Engineer looking to build reliable products.
+
+WORK EXPERIENCE
+ML Engineer | VinAI | Sep 2019 - Mar 2024
+- Trained models with PyTorch for Computer Vision
+- Served models with FastAPI and Docker
+- Fine-tuned Large Language Models with Hugging Face
+
+EDUCATION
+Master of Artificial Intelligence - HCMC University of Technology (2019)
+
+SKILLS
+Python, PyTorch, TensorFlow, Computer Vision, Hugging Face, LLMs, FastAPI, Docker

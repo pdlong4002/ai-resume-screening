@@ -1,0 +1,16 @@
+TA NGOC TRAM
+Junior Data Scientist (fresh graduate)
+ta.ngoc.tram@example.com | 09xx xxx xxx
+
+SUMMARY
+Junior Data Scientist (fresh graduate) looking to build reliable products.
+
+PROJECTS
+Churn Prediction: Scikit-learn and Pandas model to predict customer churn
+Image Classifier: Keras CNN for flower images
+
+EDUCATION
+Bachelor of Artificial Intelligence - FPT University (2024)
+
+SKILLS
+Python, Pandas, NumPy, Scikit-learn, Keras, Machine Learning

@@ -1693,8 +1693,8 @@ Cách dùng:
 | [x] | G129 | **N25b** FE phiếu đánh giá trong ngăn kéo thẻ + nhãn trên thẻ | 30 | G128 |
 | [x] | G130 | **N26a** API gợi ý việc làm / ứng viên (engine, không AI) | 45 | |
 | [x] | G131 | **N26b** FE thẻ gợi ý việc làm (trang Việc làm) + ứng viên gợi ý (trang Tuyển dụng) | 45 | G130 |
-| [ ] | G132 | **N27a** bộ nạp demo: tài khoản, 30 CV đã phân tích, 10 tin | 45 | |
-| [ ] | G133 | **N27b** demo: kết quả so khớp, thẻ pipeline, lịch phỏng vấn, offer, phiếu đánh giá | 45 | G132 |
+| [x] | G132 | **N27a** bộ nạp demo: tài khoản, 30 CV đã phân tích, 10 tin | 45 | |
+| [x] | G133 | **N27b** demo: kết quả so khớp, thẻ pipeline, lịch phỏng vấn, offer, phiếu đánh giá | 45 | G132 |
 - [x] **N26 🟡 ⏱~90p Gợi ý việc làm cho CV + ứng viên cho tin** (bạn chọn 2026-11-27): engine chấm skill / kinh nghiệm / học vấn (bỏ semantic, không gọi AI). Ứng viên: thẻ "Việc làm phù hợp với CV" ở trang Việc làm. Recruiter: nút "Ứng viên gợi ý" ở trang Tuyển dụng, thêm thẳng vào bảng.- [ ] **N27 🟡 ⏱~90p Dữ liệu demo sẵn** (bạn chọn 2026-11-27): profile `demo` nạp tài khoản, 30 CV đã phân tích sẵn (từ bộ A1), 10 tin, kết quả so khớp, thẻ pipeline ở nhiều bước; không gọi Gemini.
 - [x] **N24 🟡 ⏱~75p Báo cáo tuyển dụng theo tin** (bạn chọn 2026-11-27): phễu (số người từng tới mỗi bước), số đang ở mỗi bước, thời gian trung bình mỗi bước, thời gian tới khi tuyển, nguồn ứng viên, lý do loại, offer gửi / nhận / từ chối. Lấy từ lịch sử bước, không gọi AI.- [ ] **N25 🟡 ⏱~65p Phiếu đánh giá phỏng vấn** (bạn chọn 2026-11-27): mỗi thẻ một phiếu (4 tiêu chí 1–5, đề xuất, nhận xét), chỉ recruiter thấy, hiện trong ngăn kéo thẻ và nhãn trên thẻ.
 - [x] **N26 🟡 ⏱~90p Gợi ý việc làm cho CV + ứng viên cho tin** (bạn chọn 2026-11-27): engine chấm skill / kinh nghiệm / học vấn (bỏ semantic, không gọi AI). Ứng viên: thẻ "Việc làm phù hợp với CV" ở trang Việc làm. Recruiter: nút "Ứng viên gợi ý" ở trang Tuyển dụng, thêm thẳng vào bảng.- [ ] **N27 🟡 ⏱~90p Dữ liệu demo sẵn** (bạn chọn 2026-11-27): profile `demo` nạp tài khoản, 30 CV đã phân tích sẵn (từ bộ A1), 10 tin, kết quả so khớp, thẻ pipeline ở nhiều bước; không gọi Gemini.

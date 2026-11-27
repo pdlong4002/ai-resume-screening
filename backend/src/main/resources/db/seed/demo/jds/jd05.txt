@@ -1,0 +1,13 @@
+Machine Learning Engineer
+
+Responsibilities
+- Build and maintain features as a Machine Learning Engineer
+- Review code and improve quality with the team
+
+Requirements
+- At least 3 years of professional experience
+- Master degree in Computer Science or a related field
+- Strong skills in Python, PyTorch, Machine Learning
+
+Nice to have
+- Experience with Large Language Models, Docker, FastAPI

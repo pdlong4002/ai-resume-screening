@@ -1,0 +1,14 @@
+CAO MINH SƠN
+cao.minh.son@example.com | 09xx xxx xxx
+
+KỸ NĂNG                           Kỹ sư AI
+Python
+LangChain                         KINH NGHIỆM LÀM VIỆC
+RAG                               Kỹ sư AI | FPT AI | 07/2022 - 07/2024
+NLP                               - Xây dựng chatbot RAG với LangChain
+Scikit-learn                      - Xử lý ngôn ngữ tự nhiên (NLP) tiếng Việt bằng Python
+Pandas                            - Huấn luyện mô hình với Scikit-learn
+NumPy
+
+HỌC VẤN
+Cử nhân Khoa học dữ liệu - Đại học Khoa học Tự nhiên (2022)

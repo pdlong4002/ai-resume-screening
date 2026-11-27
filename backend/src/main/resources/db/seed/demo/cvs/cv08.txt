@@ -1,0 +1,18 @@
+BÙI VĂN LONG
+Kỹ sư Backend Node.js
+bui.van.long@example.com | 09xx xxx xxx
+
+GIỚI THIỆU
+Kỹ sư Backend Node.js, mong muốn đóng góp vào sản phẩm chất lượng.
+
+KINH NGHIỆM LÀM VIỆC
+Kỹ sư Backend | VNG Corporation | 08/2020 - 02/2023
+- Xây dựng dịch vụ bằng NestJS và PostgreSQL
+- Dùng RabbitMQ cho xử lý bất đồng bộ
+- Viết GraphQL API
+
+HỌC VẤN
+Cử nhân Khoa học máy tính - Đại học Công nghệ - ĐHQGHN (2020)
+
+KỸ NĂNG
+NodeJS, NestJS, TypeScript, PostgreSQL, RabbitMQ, GraphQL, Docker

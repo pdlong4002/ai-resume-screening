@@ -1,0 +1,11 @@
+NGHIÊM VĂN LỘC
+nghiem.van.loc@example.com | 09xx xxx xxx
+
+KỸ NĂNG                           Chuyên viên phân tích dữ liệu
+SQL
+Oracle                            KINH NGHIỆM LÀM VIỆC
+R                                 Chuyên viên phân tích dữ liệu | Techcombank | 07/2021 - 07/2023
+Excel                             - Truy vấn dữ liệu bằng SQL trên Oracle Database
+                                  - Phân tích bằng R
+HỌC VẤN
+Cử nhân Tài chính - Đại học Ngân hàng TP.HCM (2021)

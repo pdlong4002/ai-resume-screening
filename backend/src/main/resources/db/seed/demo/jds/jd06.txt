@@ -1,0 +1,13 @@
+DevOps Engineer
+
+Responsibilities
+- Build and maintain features as a DevOps Engineer
+- Review code and improve quality with the team
+
+Requirements
+- At least 3 years of professional experience
+- Bachelor degree in Computer Science or a related field
+- Strong skills in Docker, Kubernetes, Linux, Terraform
+
+Nice to have
+- Experience with AWS, Prometheus, Jenkins

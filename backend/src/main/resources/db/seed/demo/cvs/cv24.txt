@@ -1,0 +1,12 @@
+MAI THE BAO
+mai.the.bao@example.com | 09xx xxx xxx
+
+SKILLS                            Backend Developer (PHP)
+PHP
+Laravel                           WORK EXPERIENCE
+MySQL                             PHP Developer | Vietnix | Oct 2020 - Oct 2023
+Redis                             - Built web apps with PHP and Laravel
+Git                               - Used MySQL and Redis
+
+EDUCATION
+Bachelor of Information Technology - Hue University of Sciences (2020)

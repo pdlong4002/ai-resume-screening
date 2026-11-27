@@ -1,0 +1,18 @@
+TRINH DUC NAM
+Data Engineer
+trinh.duc.nam@example.com | 09xx xxx xxx
+
+SUMMARY
+Data Engineer looking to build reliable products.
+
+WORK EXPERIENCE
+Data Engineer | Shopee Vietnam | Oct 2018 - Oct 2023
+- Built pipelines with Apache Spark and Apache Airflow
+- Wrote Python and SQL transformations on PostgreSQL
+- Streamed events with Apache Kafka
+
+EDUCATION
+Master of Data Science - Vietnamese-German University (2018)
+
+SKILLS
+Python, SQL, Apache Spark, Airflow, Kafka, PostgreSQL, Docker, AWS

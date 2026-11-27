@@ -1,0 +1,18 @@
+LÂM QUANG VINH
+Kỹ sư DevOps
+lam.quang.vinh@example.com | 09xx xxx xxx
+
+GIỚI THIỆU
+Kỹ sư DevOps, mong muốn đóng góp vào sản phẩm chất lượng.
+
+KINH NGHIỆM LÀM VIỆC
+Kỹ sư DevOps | Haravan | 09/2020 - 03/2023
+- Đóng gói ứng dụng với Docker
+- Xây dựng pipeline GitLab CI/CD
+- Viết script Ansible cấu hình máy chủ Linux
+
+HỌC VẤN
+Cao đẳng Mạng máy tính - Cao đẳng Kỹ thuật Cao Thắng (2020)
+
+KỸ NĂNG
+Docker, GitLab CI, Ansible, Linux, Bash, Kubernetes

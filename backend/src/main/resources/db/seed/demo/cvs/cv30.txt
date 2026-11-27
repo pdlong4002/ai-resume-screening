@@ -1,0 +1,15 @@
+PHUNG THI MINH
+Junior Business Analyst (fresh graduate)
+phung.thi.minh@example.com | 09xx xxx xxx
+
+SUMMARY
+Junior Business Analyst (fresh graduate) looking to build reliable products.
+
+PROJECTS
+Sales Dashboard: Excel and SQL dashboard for a student club
+
+EDUCATION
+High school diploma - Le Hong Phong High School (2022)
+
+SKILLS
+SQL, Excel

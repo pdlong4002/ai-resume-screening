@@ -1,0 +1,13 @@
+Node.js Backend Developer
+
+Responsibilities
+- Build and maintain features as a Node.js Backend Developer
+- Review code and improve quality with the team
+
+Requirements
+- At least 2 years of professional experience
+- Bachelor degree in Computer Science or a related field
+- Strong skills in Node.js, TypeScript, PostgreSQL
+
+Nice to have
+- Experience with NestJS, Docker, GraphQL
