@@ -17,7 +17,10 @@ import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.repository.ApplicationStageEventRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.matching.entity.MatchResult;
+import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.entity.Resume;
+import com.screenly.screening.dto.request.UpdateScreeningItemRequest;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.screening.dto.response.ScreeningItemResponse;
@@ -56,6 +59,7 @@ class ScreeningToPipelineTest {
     @Autowired private ResumeRepository resumeRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private AuditLogRepository auditLogRepository;
+    @Autowired private MatchResultRepository matchResultRepository;
 
     private User recruiter;
     private Screening screening;
@@ -142,8 +146,44 @@ class ScreeningToPipelineTest {
                 new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
     }
 
+    /** N30A: Shortlist trong phiên thường = vào bảng luôn; phiên ẩn danh thì không tự động. */
+    @Test
+    void shortlistingAddsToBoard_ExceptInBlindMode() {
+        ScreeningItem pending = items.get(2);
+        UpdateScreeningItemRequest shortlist = new UpdateScreeningItemRequest();
+        shortlist.setDecision(ScreeningDecision.SHORTLISTED);
+        screeningService.updateItemDecision(screening.getId(), pending.getId(), shortlist);
+        assertThat(jobApplicationRepository.findByJdIdAndResumeId(screening.getJdId(), pending.getResumeId()))
+                .hasValueSatisfying(c -> assertThat(c.getStatus()).isEqualTo(JobApplicationStatus.SHORTLISTED));
+
+        screening.setBlindMode(true);
+        screeningRepository.save(screening);
+        ScreeningItem other = items.get(0);
+        other.setDecision(ScreeningDecision.PENDING);
+        screeningItemRepository.save(other);
+        screeningService.updateItemDecision(screening.getId(), other.getId(), shortlist);
+        assertThat(jobApplicationRepository.findByJdIdAndResumeId(screening.getJdId(), other.getResumeId())).isEmpty();
+    }
+
+    /** N30B: đưa N người điểm cao nhất (chưa bị loại) vào bảng, tự Shortlist. */
+    @Test
+    void topScorersGoToBoard() {
+        int[] scores = {60, 90, 75};
+        for (int i = 0; i < items.size(); i++) {
+            matchResultRepository.save(MatchResult.builder().resumeId(items.get(i).getResumeId()).jdId(screening.getJdId())
+                    .score(scores[i]).breakdown("{}").explanation("{}").formulaVersion("v4").build());
+        }
+        List<AddToPipelineResult> results = screeningService.moveTopToPipeline(screening.getId(), 2);
+
+        assertThat(results).extracting(AddToPipelineResult::getResumeId)
+                .containsExactlyInAnyOrder(items.get(1).getResumeId(), items.get(2).getResumeId());
+        assertThat(screeningItemRepository.findById(items.get(2).getId()).orElseThrow().getDecision())
+                .isEqualTo(ScreeningDecision.SHORTLISTED);
+    }
+
     private void clean() {
         items.clear();
+        matchResultRepository.deleteAll();
         auditLogRepository.deleteAll();
         stageEventRepository.deleteAll();
         jobApplicationRepository.deleteAll();

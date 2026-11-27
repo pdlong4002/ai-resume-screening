@@ -332,9 +332,11 @@ public class ScreeningServiceImpl implements ScreeningService {
             }
 
             // F22: cùng phạm vi với Kho ứng viên: CV của mình hoặc CV ứng viên đã ứng tuyển vào JD của mình
+            // N31: hoặc CV ứng viên đã công khai cho nhà tuyển dụng (từ Ứng viên gợi ý): chỉ đánh giá nội bộ, không báo ứng viên
             boolean canImport = currentUser.getRole() == Role.ADMIN
                     || resume.getOwnerId().equals(currentUser.getId())
-                    || jobDescriptionService.hasApplicationWithResumeToOwner(resume.getId(), currentUser.getId());
+                    || jobDescriptionService.hasApplicationWithResumeToOwner(resume.getId(), currentUser.getId())
+                    || (resume.isOpenToRecruiters() && resume.getStatus() == ResumeStatus.READY);
             if (!canImport) {
                 log.warn("Access denied for user {} to import resume {}", currentUser.getId(), resumeId);
                 itemResults.add(BatchResumeItemDto.builder()
@@ -567,8 +569,11 @@ public class ScreeningServiceImpl implements ScreeningService {
         ScreeningItem item = screeningItemRepository.findByIdAndScreeningId(itemId, screening.getId())
                 .orElseThrow(() -> new AppException(ErrorCode.SCREENING_ITEM_NOT_FOUND, "Screening item not found"));
 
+        boolean newlyShortlisted = false;
         if (request.getDecision() != null) {
             ScreeningDecision previousDecision = item.getDecision();
+            newlyShortlisted = request.getDecision() == ScreeningDecision.SHORTLISTED
+                    && previousDecision != ScreeningDecision.SHORTLISTED;
             item.setDecision(request.getDecision());
             item.setDecidedAt(Instant.now());
             if (previousDecision != request.getDecision()) {
@@ -585,6 +590,12 @@ public class ScreeningServiceImpl implements ScreeningService {
         item = screeningItemRepository.save(item);
         log.info("Updated screening item decision: itemId={}, decision={}, screeningId={}",
                 item.getId(), item.getDecision(), screening.getId());
+        // N30A: Shortlist = vào bảng Tuyển dụng của tin luôn (cột Vào vòng trong). Phiên ẩn danh thì không tự động vì
+        // đưa vào bảng sẽ lộ danh tính: vẫn dùng nút "Đưa vào tuyển dụng" có xác nhận. Đã có trong bảng thì bỏ qua.
+        if (newlyShortlisted && !screening.isBlindMode()) {
+            pipelineService.addResumes(screening.getJdId(), List.of(item.getResumeId()), ApplicationSource.SCREENING,
+                    JobApplicationStatus.SHORTLISTED);
+        }
 
         Resume resume = resumeLookupService.findById(item.getResumeId()).orElse(null);
         MatchResult match = matchLookupService.findByResumeIdsAndJd(
@@ -630,6 +641,39 @@ public class ScreeningServiceImpl implements ScreeningService {
             }
         }
         return results;
+    }
+
+    @Override
+    @Transactional
+    public List<AddToPipelineResult> moveTopToPipeline(Long screeningId, int count) {
+        Screening screening = getScreeningAndCheckOwnership(screeningId);
+        if (count < 1 || count > 50) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Choose between 1 and 50 candidates");
+        }
+        List<ScreeningItem> items = screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(screening.getId());
+        Map<Long, Integer> scoreByResume = new HashMap<>();
+        matchLookupService.findByResumeIdsAndJd(items.stream().map(ScreeningItem::getResumeId).toList(), screening.getJdId())
+                .forEach(m -> scoreByResume.merge(m.getResumeId(), m.getScore(), Math::max));
+        // N30B: người điểm cao nhất (đã chấm xong, chưa bị loại) → Shortlist + đưa vào bảng Tuyển dụng
+        List<ScreeningItem> top = items.stream()
+                .filter(i -> scoreByResume.containsKey(i.getResumeId()) && i.getDecision() != ScreeningDecision.REJECTED)
+                .sorted((a, b) -> Integer.compare(scoreByResume.get(b.getResumeId()), scoreByResume.get(a.getResumeId())))
+                .limit(count)
+                .toList();
+        if (top.isEmpty()) {
+            return List.of();
+        }
+        for (ScreeningItem item : top) {
+            if (item.getDecision() != ScreeningDecision.SHORTLISTED) {
+                auditLogService.record(AuditAction.SCREENING_DECISION_CHANGED, "SCREENING_ITEM", item.getId(),
+                        Map.of("screeningId", screening.getId(), "resumeId", item.getResumeId(),
+                                "from", String.valueOf(item.getDecision()), "to", ScreeningDecision.SHORTLISTED.name()));
+                item.setDecision(ScreeningDecision.SHORTLISTED);
+                item.setDecidedAt(Instant.now());
+                screeningItemRepository.save(item);
+            }
+        }
+        return moveToPipeline(screeningId, top.stream().map(ScreeningItem::getId).toList());
     }
 
     /** N18: bước pipeline hiện tại của từng CV trong tin của phiên (null = chưa có trong pipeline). */

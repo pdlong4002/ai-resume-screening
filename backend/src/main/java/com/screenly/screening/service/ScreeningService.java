@@ -81,6 +81,9 @@ public interface ScreeningService {
      */
     List<AddToPipelineResult> moveToPipeline(Long screeningId, List<Long> itemIds);
 
+    /** N30B: Shortlist `count` người điểm cao nhất (đã chấm, chưa bị loại) và đưa vào bảng Tuyển dụng của tin. */
+    List<AddToPipelineResult> moveTopToPipeline(Long screeningId, int count);
+
     /**
      * Xuất báo cáo kết quả sàng lọc ứng viên ra file CSV chuẩn OpenCSV hỗ trợ Unicode/UTF-8 tiếng Việt.
      */

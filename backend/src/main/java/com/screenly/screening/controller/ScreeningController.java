@@ -136,6 +136,13 @@ public class ScreeningController {
         return ResponseEntity.ok(ApiResponse.success(screeningService.moveToPipeline(id, request.getItemIds())));
     }
 
+    @PostMapping("/{id}/top-to-pipeline")
+    @Operation(summary = "N30B: Shortlist N người điểm cao nhất và đưa vào bảng Tuyển dụng của tin")
+    public ResponseEntity<ApiResponse<List<AddToPipelineResult>>> moveTopToPipeline(
+            @PathVariable("id") Long id, @RequestParam("count") int count) {
+        return ResponseEntity.ok(ApiResponse.success(screeningService.moveTopToPipeline(id, count)));
+    }
+
     @PatchMapping("/{id}/items/{itemId}")
     @Operation(summary = "Cập nhật quyết định (Shortlist / Reject) và ghi chú của nhà tuyển dụng cho ứng viên")
     public ResponseEntity<ApiResponse<ScreeningItemResponse>> updateItemDecision(

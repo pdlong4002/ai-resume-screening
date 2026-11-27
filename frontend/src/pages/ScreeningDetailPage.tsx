@@ -37,6 +37,7 @@ import {
   CandidateDetailDrawer,
   CandidateCompareModal,
   MAX_COMPARE,
+  ScreeningNextStepCard,
 } from '../components/Screening';
 import type { CandidateCvSubTab, CandidateDrawerTab, RankingSortOption } from '../components/Screening';
 
@@ -486,6 +487,11 @@ export const ScreeningDetailPage: React.FC = () => {
           </>
         }
       />
+
+      {/* N30B: lọc xong thì chỉ rõ bước tiếp sang bảng Tuyển dụng */}
+      {screening && screening.jdId && (screening.status === 'COMPLETED' || screening.status === 'PARTIAL') && (
+        <ScreeningNextStepCard screeningId={screening.id} jdId={screening.jdId} blindMode={!!screening.blindMode} />
+      )}
 
       {/* N11: công tắc ẩn danh + nhắc rằng đang ẩn danh */}
       {screening && (

@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../constants';
 import type {
+  AddToPipelineResult,
   ApiResponse,
   PageResponse,
   ScreeningResponse,
@@ -84,6 +85,14 @@ export const screeningService = {
    * Nhập danh sách ứng viên có sẵn từ Kho ứng viên (Talent Pool) vào phiên sàng lọc
    * Endpoint: POST /api/screenings/{id}/import-resumes
    */
+  /** N30B: Shortlist N người điểm cao nhất và đưa vào bảng Tuyển dụng. POST /api/screenings/{id}/top-to-pipeline?count= */
+  moveTopToPipeline: async (id: number | string, count: number): Promise<AddToPipelineResult[]> => {
+    const response = await apiClient.post<ApiResponse<AddToPipelineResult[]>>(API_ENDPOINTS.SCREENINGS.TOP_TO_PIPELINE(id), null, {
+      params: { count },
+    });
+    return response.data.result;
+  },
+
   importResumes: async (
     id: number | string,
     resumeIds: number[]

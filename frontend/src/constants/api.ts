@@ -80,5 +80,6 @@ export const API_ENDPOINTS = {
     BLIND_MODE: (id: number | string) => `/screenings/${id}/blind-mode`,
     COMPARE: (id: number | string) => `/screenings/${id}/compare`,
     TO_PIPELINE: (id: number | string) => `/screenings/${id}/items/to-pipeline`,
+    TOP_TO_PIPELINE: (id: number | string) => `/screenings/${id}/top-to-pipeline`,
   },
 } as const;
