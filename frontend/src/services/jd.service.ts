@@ -8,6 +8,7 @@ import type {
   JdSampleResponse,
   JdSubmitResponse,
   JdWeights,
+  ImportedJdResponse,
 } from '../types';
 
 export const jdService = {
@@ -82,6 +83,15 @@ export const jdService = {
       { params: keyword ? { keyword } : undefined }
     );
     return response.data.result || [];
+  },
+
+  /**
+   * N21: lấy chữ của trang tin tuyển dụng từ link (không lưu). Trang chặn / cần đăng nhập thì backend báo lỗi kèm lời nhắn tự copy.
+   * Endpoint: POST /api/jds/fetch-url
+   */
+  fetchFromUrl: async (url: string): Promise<ImportedJdResponse> => {
+    const response = await apiClient.post<ApiResponse<ImportedJdResponse>>(API_ENDPOINTS.JDS.FETCH_URL, { url });
+    return response.data.result;
   },
 
   /**

@@ -52,6 +52,24 @@ export const NewMatchDialog: React.FC<NewMatchDialogProps> = ({ open, onClose, i
   const [text, setText] = useState(initialJd?.text ?? '');
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [jdUrl, setJdUrl] = useState('');
+  const [fetchingUrl, setFetchingUrl] = useState(false);
+  const [urlError, setUrlError] = useState<string | null>(null);
+
+  const fetchFromUrl = async () => {
+    setFetchingUrl(true);
+    setUrlError(null);
+    try {
+      const imported = await jdService.fetchFromUrl(jdUrl.trim());
+      setText(imported.text);
+      if (imported.title && !title.trim()) setTitle(imported.title.slice(0, 150));
+    } catch (err) {
+      // Backend trả lý do + lời nhắn tự copy; không có thì dùng câu chung
+      setUrlError((err as { response?: { data?: { message?: string } } }).response?.data?.message || t.newMatch.fetchUrlFailed);
+    } finally {
+      setFetchingUrl(false);
+    }
+  };
   const busy = phase !== 'idle';
 
   const resumesQuery = useQuery({
@@ -257,6 +275,21 @@ export const NewMatchDialog: React.FC<NewMatchDialogProps> = ({ open, onClose, i
                   )
                 ) : (
                   <div className="flex flex-col gap-3">
+                    {/* N21: lấy JD từ link; không được thì người dùng tự copy (lỗi hiện tại chỗ vì đang trong dialog) */}
+                    <div className="flex items-end gap-2">
+                      <Input
+                        type="url"
+                        label={t.newMatch.urlLabel}
+                        placeholder={t.newMatch.urlPlaceholder}
+                        hint={urlError ?? t.newMatch.fetchUrlHint}
+                        value={jdUrl}
+                        onChange={(e) => setJdUrl(e.target.value)}
+                        containerClassName="flex-1"
+                      />
+                      <Button type="button" variant="secondary" loading={fetchingUrl} disabled={!jdUrl.trim()} onClick={fetchFromUrl}>
+                        {fetchingUrl ? t.newMatch.fetchingUrl : t.newMatch.fetchUrl}
+                      </Button>
+                    </div>
                     <Input
                       label={t.newMatch.jobTitleOptional}
                       placeholder={t.newMatch.jobTitlePlaceholder}

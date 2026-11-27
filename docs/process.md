@@ -85,6 +85,10 @@ Chọn ngày 2026-11-26:
 - [x] **G117, G118** N20 lịch phỏng vấn
 - [x] **G119–G123** F12 dọn phụ thuộc giữa module
 
+Chọn ngày 2026-11-27:
+
+- [x] **G124, G125** N21 so khớp bằng link tin tuyển dụng + sửa hướng dẫn bookmarklet
+
 Nhánh `feat/vector-blind-history` (tách từ `feat/fit-report`), chọn ngày 2026-11-17:
 
 - [x] **G03** F8 `ddl-auto: validate` · A3 temperature/model · thử structured output với Gemini thật
@@ -249,6 +253,7 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 
 ## Nhật ký
 
+### 2026-11-27: G124, G125 = N21 so khớp bằng link tin tuyển dụng + sửa hướng dẫn bookmarklet- Thời gian: ước lượng ~75 phút / thực tế ~35 phút- Đã làm: `POST /api/jds/fetch-url` (`JdUrlImportService`): kiểm tra link (http/https, cổng mặc định, không user:pass, mọi IP của host phải công khai), tự theo chuyển hướng và kiểm tra lại, giới hạn thời gian / dung lượng / loại nội dung, Tika lấy chữ + tiêu đề, quá ít chữ thì báo tự copy; rate limit 10/phút; không lưu, không log nội dung. FE: hộp thoại So khớp mới (tab dán JD) có ô link + "Lấy nội dung", lỗi hiện ngay dưới ô (lý do từ backend + lời nhắn tự copy). Thẻ bookmarklet chuyển lên đầu trang Kết quả so khớp, thu gọn, có 3 bước, câu nhắc rõ hơn khi bấm nhầm, nút "Sao chép mã" để tự tạo dấu trang.- Test: `JdUrlImportServiceTest` (16 link bị chặn: file / ftp / javascript / localhost / 10.x / 192.168.x / 172.16.x / 169.254.169.254 / 100.64.x / 0.0.0.0 / ::1 / fd00:: / cổng lạ / user:pass; IP công khai qua; lấy chữ + tiêu đề, bỏ script, trang gần rỗng bị từ chối).- Kiểm tra: `./mvnw test` 359 test qua (Docker bật, Skipped 0); `tsc` sạch, `oxlint` 0 cảnh báo, `vite build` OK.- Giới hạn: khe DNS rebinding còn (ghi `shortcut:` trong code); trang chặn bot / cần đăng nhập / chỉ hiện nội dung bằng JavaScript sẽ không lấy được (đã báo người dùng tự copy). Chưa thử với trang thật trên trình duyệt.
 ### 2026-11-26: G120–G123 = F12b–e dọn phụ thuộc giữa module → F12 xong
 - Thời gian: F12 ước lượng ~225 phút (5 nhóm) / thực tế cả 5 nhóm ~45 phút
 - Đã làm: mỗi module có một service đọc cho module khác, thay cho việc dùng thẳng repository: `SkillService.findAllById` + `getSkillDictionary` (F12b, guardrail giải thích AI và viết lại CV dùng chung từ điển này), `ResumeLookupService` (F12c: findById, findAllById, findSkillIds, save cho screening tạo CV khi tải lên hàng loạt), `JdLookupService` (F12d: JD, skill của JD, hồ sơ ứng tuyển theo CV), `MatchLookupService` + `ScreeningLookupService` (F12e). Thử lại lô lọc hồ sơ chuyển từ `task` sang `ScreeningService.retryBatch`. Test sửa theo: `MatchExplanationServiceTest` (mock `SkillService`), `ScreeningBatchAsyncProcessorTest` (mock `ResumeLookupService`).

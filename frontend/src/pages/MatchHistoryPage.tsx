@@ -126,6 +126,9 @@ export const MatchHistoryPage: React.FC = () => {
         }
       />
 
+      {/* N12: bookmarklet (thu gọn), đặt đầu trang cho dễ thấy */}
+      <BookmarkletCard />
+
       <Card role="search" aria-label={t.matchHistoryPage.filtersLabel} className="flex flex-col gap-3 p-4 md:flex-row md:items-end">
         <Input
           label={t.matchHistoryPage.searchLabel}
@@ -286,7 +289,6 @@ export const MatchHistoryPage: React.FC = () => {
         initialJd={newMatch.nonce === 0 ? (importedJd ?? undefined) : undefined}
       />
 
-      <BookmarkletCard />
     </div>
   );
 };

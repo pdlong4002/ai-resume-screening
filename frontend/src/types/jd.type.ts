@@ -205,3 +205,10 @@ export interface ScheduleInterviewRequest {
   location?: string;
   message?: string;
 }
+
+/** N21: nội dung lấy từ link tin tuyển dụng (chưa lưu). */
+export interface ImportedJdResponse {
+  title: string | null;
+  text: string;
+  url: string;
+}

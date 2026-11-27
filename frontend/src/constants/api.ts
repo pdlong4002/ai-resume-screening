@@ -22,6 +22,7 @@ export const API_ENDPOINTS = {
   JDS: {
     BASE: '/jds',
     SUBMIT: '/jds/submit',
+    FETCH_URL: '/jds/fetch-url',
     SAMPLES: '/jds/samples',
     EXPLORE: '/jds/explore',
     MY_APPLICATIONS: '/jds/my-applications',

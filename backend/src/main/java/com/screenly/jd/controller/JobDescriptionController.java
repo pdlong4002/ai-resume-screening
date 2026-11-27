@@ -13,6 +13,7 @@ import com.screenly.jd.dto.response.JdSampleResponse;
 import com.screenly.jd.dto.response.JdSubmitResponse;
 import com.screenly.jd.service.JdSubmissionService;
 import com.screenly.jd.service.ApplicationPipelineService;
+import com.screenly.jd.service.JdUrlImportService;
 import com.screenly.jd.service.OfferService;
 import com.screenly.jd.dto.request.SendOfferRequest;
 import com.screenly.jd.service.JobDescriptionService;
@@ -28,6 +29,7 @@ import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.request.JdStatusUpdateRequest;
 import com.screenly.jd.dto.request.JobApplicationStatusUpdateRequest;
 import com.screenly.jd.dto.request.AddToPipelineRequest;
+import com.screenly.jd.dto.request.JdUrlRequest;
 import com.screenly.jd.dto.request.RecruiterNoteRequest;
 import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.jd.dto.response.AddToPipelineResult;
@@ -35,6 +37,7 @@ import com.screenly.jd.dto.response.PipelineBoardResponse;
 import com.screenly.jd.dto.response.StageEventResponse;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.JobApplicationStatus;
+import com.screenly.jd.dto.response.ImportedJdResponse;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import jakarta.validation.Valid;
 
@@ -49,6 +52,7 @@ public class JobDescriptionController {
     private final JdSubmissionService jdSubmissionService;
     private final ApplicationPipelineService pipelineService;
     private final OfferService offerService;
+    private final JdUrlImportService jdUrlImportService;
 
     @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping
@@ -104,6 +108,13 @@ public class JobDescriptionController {
             @RequestParam(value = "keyword", required = false) String keyword) {
         List<JdResponse> response = jdService.getExploreJobs(keyword);
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.fetch-url")
+    @PostMapping("/fetch-url")
+    @Operation(summary = "N21: lấy chữ của một trang tin tuyển dụng từ link (không lưu; trang chặn / cần đăng nhập thì báo tự copy)")
+    public ResponseEntity<ApiResponse<ImportedJdResponse>> fetchJdFromUrl(@RequestBody @Valid JdUrlRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(jdUrlImportService.fetch(request.url())));
     }
 
     @PatchMapping("/{id}/status")
