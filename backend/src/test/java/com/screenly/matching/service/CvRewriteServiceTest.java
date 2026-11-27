@@ -6,6 +6,7 @@ import com.screenly.auth.entity.User;
 import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
 import com.screenly.common.exception.AppException;
+import com.screenly.common.exception.ErrorCode;
 import com.screenly.jd.entity.JdSkill;
 import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.enums.SkillRequirementType;
@@ -38,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -117,7 +119,7 @@ class CvRewriteServiceTest {
         )));
         loginAs(candidate);
 
-        CvRewriteResponse response = rewriteService.suggest(match.getId());
+        CvRewriteResponse response = rewriteService.suggest(match.getId(), false);
 
         assertThat(response.suggestions()).singleElement().satisfies(s -> {
             assertThat(s.section()).isEqualTo("EXPERIENCE");
@@ -133,7 +135,7 @@ class CvRewriteServiceTest {
         when(llmClient.explainJson(anyString(), anyString(), eq(CvRewriteDto.class))).thenThrow(new RuntimeException("down"));
         loginAs(candidate);
 
-        CvRewriteResponse response = rewriteService.suggest(match.getId());
+        CvRewriteResponse response = rewriteService.suggest(match.getId(), false);
 
         assertThat(response.suggestions()).isEmpty();
         assertThat(response.missingSkills()).containsExactly("Docker");
@@ -143,8 +145,27 @@ class CvRewriteServiceTest {
     void recruiterCannotRewriteCandidateCv() {
         loginAs(recruiter);
 
-        assertThatThrownBy(() -> rewriteService.suggest(match.getId())).isInstanceOf(AppException.class);
+        assertThatThrownBy(() -> rewriteService.suggest(match.getId(), false)).isInstanceOf(AppException.class);
         verify(llmClient, never()).explainJson(anyString(), anyString(), eq(CvRewriteDto.class));
+    }
+
+    /** N23: lần sau trả bản đã lưu (không gọi AI); "Thử lại" (refresh) mới gọi lại. N22: hết lượt thì báo đúng lỗi. */
+    @Test
+    void storedRewriteIsReused_RefreshCallsAiAgain_QuotaErrorIsReported() {
+        when(llmClient.explainJson(anyString(), anyString(), eq(CvRewriteDto.class))).thenReturn(new CvRewriteDto(List.of(
+                new CvRewriteDto.Item(1, "Developed Java REST endpoints for the order service"))));
+        loginAs(candidate);
+
+        assertThat(rewriteService.suggest(match.getId(), false).saved()).isFalse();
+        CvRewriteResponse again = rewriteService.suggest(match.getId(), false);
+        assertThat(again.saved()).isTrue();
+        assertThat(again.suggestions()).hasSize(1);
+        verify(llmClient, times(1)).explainJson(anyString(), anyString(), eq(CvRewriteDto.class));
+
+        when(llmClient.explainJson(anyString(), anyString(), eq(CvRewriteDto.class)))
+                .thenThrow(new AppException(ErrorCode.AI_QUOTA_EXHAUSTED));
+        assertThatThrownBy(() -> rewriteService.suggest(match.getId(), true))
+                .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.AI_QUOTA_EXHAUSTED);
     }
 
     private void loginAs(User user) {

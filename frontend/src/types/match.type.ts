@@ -131,4 +131,6 @@ export interface CvRewriteResponse {
   suggestions: CvRewriteSuggestion[];
   /** Skill JD cần mà CV chưa có (engine tính): chỉ ghi vào CV nếu thật sự có */
   missingSkills: string[];
+  /** N23: trả lại bản đã lưu từ lần trước (không gọi AI) */
+  saved: boolean;
 }

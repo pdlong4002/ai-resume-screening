@@ -17,7 +17,9 @@ export interface CvRewriteCardProps {
 export const CvRewriteCard: React.FC<CvRewriteCardProps> = ({ matchId }) => {
   const { t } = useLanguageStore();
   const tr = t.matchResult.rewrite;
-  const rewrite = useMutation({ mutationFn: () => matchingService.rewriteSuggestions(matchId) });
+  // N23: lần đầu lấy bản đã lưu (nếu có); "Thử lại" mới gọi AI tạo bản mới
+  const rewrite = useMutation({ mutationFn: (refresh: boolean) => matchingService.rewriteSuggestions(matchId, refresh) });
+  const errorMessage = (rewrite.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message;
   const data = rewrite.data;
 
   return (
@@ -31,14 +33,15 @@ export const CvRewriteCard: React.FC<CvRewriteCardProps> = ({ matchId }) => {
         }
         description={tr.description}
         actions={
-          <Button size="sm" variant={data ? 'secondary' : 'primary'} loading={rewrite.isPending} onClick={() => rewrite.mutate()}>
+          <Button size="sm" variant={data ? 'secondary' : 'primary'} loading={rewrite.isPending} onClick={() => rewrite.mutate(data != null)}>
             {rewrite.isPending ? tr.loading : data ? tr.regenerate : tr.generate}
           </Button>
         }
       />
       {(data || rewrite.isError) && (
         <CardBody className="flex flex-col gap-4" aria-live="polite">
-          {rewrite.isError && <p className="text-sm text-danger-600">{tr.error}</p>}
+          {rewrite.isError && <p className="text-sm text-danger-600">{errorMessage || tr.error}</p>}
+          {data?.saved && <p className="text-xs text-muted">{tr.savedNote}</p>}
 
           {data && data.suggestions.length === 0 && <p className="text-sm text-muted">{tr.empty}</p>}
 

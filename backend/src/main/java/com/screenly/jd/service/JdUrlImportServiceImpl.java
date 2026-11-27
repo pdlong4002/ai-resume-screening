@@ -3,6 +3,7 @@ package com.screenly.jd.service;
 import java.util.List;
 import java.util.ArrayList;
 import lombok.RequiredArgsConstructor;
+import com.screenly.common.utils.RecentCache;
 import com.screenly.ai.prompt.PromptTemplates;
 import com.screenly.ai.dto.JdPageCleanDto;
 import com.screenly.ai.client.LlmClient;
@@ -55,10 +56,17 @@ public class JdUrlImportServiceImpl implements JdUrlImportService {
             .build();
     private final Tika tika = new Tika();
     private final LlmClient llmClient;
+    /** N23: cùng link trong 24 giờ thì trả lại kết quả cũ (không tải trang, không gọi AI lọc lần nữa). */
+    private final RecentCache<ImportedJdResponse> cache = new RecentCache<>(200, Duration.ofHours(24));
 
     @Override
     public ImportedJdResponse fetch(String url) {
         URI uri = validate(url);
+        String key = uri.toString();
+        ImportedJdResponse cached = cache.get(key);
+        if (cached != null) {
+            return cached;
+        }
         try {
             for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
                 HttpRequest request = HttpRequest.newBuilder(uri)
@@ -84,7 +92,9 @@ public class JdUrlImportServiceImpl implements JdUrlImportService {
                         throw fail("Link này không phải một trang web có chữ.");
                     }
                     byte[] html = body.readNBytes(MAX_BYTES);
-                    return clean(extract(html, uri.toString()));
+                    ImportedJdResponse result = clean(extract(html, uri.toString()));
+                    cache.put(key, result);
+                    return result;
                 }
             }
             throw fail("Trang chuyển hướng quá nhiều lần.");

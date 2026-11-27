@@ -255,6 +255,7 @@ export const vi: Translations = {
       empty: 'Chưa có gợi ý an toàn cho CV này. Có thể các dòng đã viết tốt, hoặc CV ít mô tả kinh nghiệm.',
       error: 'Không tạo được gợi ý. Bạn thử lại sau nhé.',
       reviewNote: 'Đọc lại từng dòng trước khi dùng: AI có thể diễn đạt chưa đúng ý bạn.',
+      savedNote: 'Đang hiện gợi ý đã lưu từ lần trước. Bấm "Thử lại" để tạo bản mới (tốn một lượt AI).',
       missingTitle: 'Skill JD cần mà CV chưa thể hiện',
       missingHint: 'Chỉ thêm vào CV nếu bạn thật sự đã dùng, kèm công việc hoặc dự án cụ thể.',
       sections: { EXPERIENCE: 'Kinh nghiệm', PROJECT: 'Dự án' },

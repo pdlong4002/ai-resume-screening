@@ -86,8 +86,9 @@ public class MatchingController {
     @RateLimit(limit = 5, durationInSeconds = 60, key = "match.rewrite")
     @PostMapping("/{id}/rewrite-suggestions")
     @Operation(summary = "N2: AI rewrites CV bullet points for this job (owner only; no new skills or numbers, score unchanged)")
-    public ResponseEntity<ApiResponse<CvRewriteResponse>> rewriteSuggestions(@PathVariable("id") Long id) {
-        return ResponseEntity.ok(ApiResponse.success(cvRewriteService.suggest(id)));
+    public ResponseEntity<ApiResponse<CvRewriteResponse>> rewriteSuggestions(
+            @PathVariable("id") Long id, @RequestParam(name = "refresh", defaultValue = "false") boolean refresh) {
+        return ResponseEntity.ok(ApiResponse.success(cvRewriteService.suggest(id, refresh)));
     }
 
     @PostMapping("/{id}/simulate")

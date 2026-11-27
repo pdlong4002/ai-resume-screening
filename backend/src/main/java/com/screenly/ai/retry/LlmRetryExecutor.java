@@ -57,6 +57,11 @@ public class LlmRetryExecutor {
             try {
                 return action.get();
             } catch (Exception ex) {
+                // N22: hết hạn mức trong ngày thì thử lại vô ích; báo lỗi rõ ràng ngay
+                if (isDailyQuotaExhausted(ex)) {
+                    log.warn("Gemini daily quota exhausted during LLM operation '{}'", operationName);
+                    throw new AppException(ErrorCode.AI_QUOTA_EXHAUSTED);
+                }
                 boolean isTransient = isTransientError(ex);
 
                 if (attempt >= maxAttempts || !isTransient) {
@@ -93,6 +98,20 @@ public class LlmRetryExecutor {
      * - HTTP 5xx Server Errors (500, 502, 503, 504)
      * - Network/Socket Timeout, Connection Refused
      */
+    /**
+     * N22: Gemini trả 429 RESOURCE_EXHAUSTED kèm "per day" khi hết hạn mức ngày của gói miễn phí (khác giới hạn theo phút,
+     * vẫn thử lại được). Dò trong message của cả chuỗi nguyên nhân vì mỗi client bọc lỗi một kiểu.
+     */
+    static boolean isDailyQuotaExhausted(Throwable t) {
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) {
+            String m = c.getMessage();
+            if (m != null && m.contains("429") && (m.contains("PerDay") || m.contains("per day"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean isTransientError(Throwable t) {
         if (t == null) return false;
 

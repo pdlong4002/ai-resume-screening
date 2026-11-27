@@ -253,6 +253,7 @@ export const en = {
       empty: 'No safe rewrite for this CV yet. Lines may already be strong, or the CV has few experience details.',
       error: 'Could not create suggestions. Please try again later.',
       reviewNote: 'Check each line before using it: the AI may not phrase it the way you mean.',
+      savedNote: 'Showing the suggestions saved last time. Use "Try again" for a fresh version (uses one AI request).',
       missingTitle: 'Skills this job needs that your CV does not show',
       missingHint: 'Add them only if you have really used them, with a concrete job or project.',
       sections: { EXPERIENCE: 'Experience', PROJECT: 'Project' },

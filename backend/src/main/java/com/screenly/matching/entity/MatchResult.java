@@ -44,6 +44,10 @@ public class MatchResult extends BaseEntity {
     @Column(name = "claimed_score")
     private Integer claimedScore;
 
+    /** N23: CvRewriteResponse dạng JSON của lần viết lại gần nhất (null = chưa tạo). */
+    @Column(name = "rewrite_suggestions", columnDefinition = "TEXT")
+    private String rewriteSuggestions;
+
     @Column(name = "formula_version", nullable = false, length = 20)
     @Builder.Default
     private String formulaVersion = "v3";

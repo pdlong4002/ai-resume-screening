@@ -180,4 +180,17 @@ class LlmRetryExecutorTest {
         assertEquals(1L, metrics.registry().get(AiMetrics.CALL)
                 .tag("operation", "generate").tag("outcome", "failure").timer().count());
     }
+
+    /** N22: hết hạn mức ngày (429 + per day) thì báo AI_QUOTA_EXHAUSTED ngay, không thử lại; 429 theo phút vẫn thử lại. */
+    @Test
+    void dailyQuota429_FailsFastWithQuotaError() {
+        AtomicInteger calls = new AtomicInteger();
+        AppException ex = assertThrows(AppException.class, () -> retryExecutor.executeWithRetry(() -> {
+            calls.incrementAndGet();
+            throw new RuntimeException("429: Quota exceeded ... quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier");
+        }, "extractJson"));
+        assertEquals(ErrorCode.AI_QUOTA_EXHAUSTED, ex.getErrorCode());
+        assertEquals(1, calls.get());
+        assertFalse(LlmRetryExecutor.isDailyQuotaExhausted(new RuntimeException("429: requests per minute exceeded")));
+    }
 }

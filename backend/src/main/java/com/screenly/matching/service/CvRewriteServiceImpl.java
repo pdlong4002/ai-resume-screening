@@ -70,7 +70,7 @@ public class CvRewriteServiceImpl implements CvRewriteService {
     }
 
     @Override
-    public CvRewriteResponse suggest(Long matchId) {
+    public CvRewriteResponse suggest(Long matchId, boolean refresh) {
         MatchResult match = matchResultRepository.findById(matchId)
                 .orElseThrow(() -> new AppException(ErrorCode.MATCH_NOT_FOUND, "Match result not found with id: " + matchId));
         Resume resume = resumeLookupService.findById(match.getResumeId())
@@ -79,13 +79,23 @@ public class CvRewriteServiceImpl implements CvRewriteService {
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + match.getJdId()));
         accessPolicy.assertResumeOwnerOrAdmin(securityUtils.getAuthenticatedUser(), resume, jd, "rewrite this resume");
 
+        // N23: đã có bản lưu thì trả lại, không gọi AI (trừ khi người dùng bấm "Thử lại")
+        if (!refresh && StringUtils.hasText(match.getRewriteSuggestions())) {
+            try {
+                CvRewriteResponse stored = objectMapper.readValue(match.getRewriteSuggestions(), CvRewriteResponse.class);
+                return new CvRewriteResponse(stored.suggestions(), stored.missingSkills(), true);
+            } catch (Exception e) {
+                log.warn("Stored CV rewrite of match {} is unreadable, generating again", matchId);
+            }
+        }
+
         ScoringResult scoring = scoringEngine.calculateScore(scoringInputLoader.load(resume, jd, null));
         List<String> missing = scoring.getMissing() != null ? scoring.getMissing() : List.of();
         List<String> has = candidateSkills(scoring);
 
         List<CvLine> lines = extractLines(readParsed(resume));
         if (lines.isEmpty()) {
-            return new CvRewriteResponse(List.of(), missing);
+            return new CvRewriteResponse(List.of(), missing, false);
         }
 
         CvRewriteDto raw = null;
@@ -94,13 +104,28 @@ public class CvRewriteServiceImpl implements CvRewriteService {
                     PromptTemplates.buildCvRewriteUserPrompt(jd.getTitle(), String.join(", ", has),
                             String.join(", ", missing), numbered(lines)),
                     CvRewriteDto.class);
+        } catch (AppException e) {
+            if (e.getErrorCode() == ErrorCode.AI_QUOTA_EXHAUSTED) {
+                throw e; // N22: báo người dùng là hết lượt, không phải "không có gợi ý"
+            }
+            log.warn("CV rewrite LLM call failed for match {}: {}", matchId, e.getErrorCode());
         } catch (Exception e) {
             log.warn("CV rewrite LLM call failed for match {}: {}", matchId, e.getClass().getSimpleName());
         }
 
         List<CvRewriteResponse.Suggestion> kept = guard(raw, lines, has, skillService.getSkillDictionary());
         log.info("CV rewrite for match {}: {} line(s) sent, {} suggestion(s) kept", matchId, lines.size(), kept.size());
-        return new CvRewriteResponse(kept, missing);
+        CvRewriteResponse response = new CvRewriteResponse(kept, missing, false);
+        if (raw != null) {
+            // Chỉ lưu khi AI trả lời được (AI lỗi thì lần sau thử lại); không trong transaction, chỉ một lệnh lưu
+            try {
+                match.setRewriteSuggestions(objectMapper.writeValueAsString(response));
+                matchResultRepository.save(match);
+            } catch (Exception e) {
+                log.warn("Could not store CV rewrite of match {}", matchId);
+            }
+        }
+        return response;
     }
 
     /** Skill ứng viên đã có theo engine: matched + phần ứng viên có của partial (không lấy skill JD của partial). */

@@ -1,7 +1,11 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
+import { toast } from 'sonner';
 import { useAuthStore } from '../store';
 import { API_CONFIG, API_ENDPOINTS, STORAGE_KEYS } from '../constants';
 import type { ApiResponse, AuthResponse } from '../types';
+
+/** Khớp ErrorCode.AI_QUOTA_EXHAUSTED ở backend. */
+const AI_QUOTA_EXHAUSTED_CODE = 1026;
 
 // ============================================================================
 // 1. AXIOS INSTANCE INITIALIZATION
@@ -62,6 +66,11 @@ axiosInstance.interceptors.response.use(
 
     if (!error.response) {
       return Promise.reject(error);
+    }
+
+    // N22: Gemini hết lượt miễn phí trong ngày (mã 1026): báo một lần, rõ ràng, ở mọi màn hình
+    if (error.response.status === 429 && error.response.data?.code === AI_QUOTA_EXHAUSTED_CODE) {
+      toast.error(error.response.data.message, { id: 'ai-quota', duration: 10_000 });
     }
 
     const { status } = error.response;
