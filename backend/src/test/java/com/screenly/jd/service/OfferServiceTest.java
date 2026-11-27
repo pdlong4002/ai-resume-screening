@@ -1,6 +1,8 @@
 package com.screenly.jd.service;
 
 import com.screenly.jd.enums.InterviewMode;
+import com.screenly.jd.enums.InterviewRecommendation;
+import com.screenly.jd.dto.request.InterviewFeedbackRequest;
 import com.screenly.jd.dto.response.InterviewInfo;
 import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.auth.entity.User;
@@ -271,6 +273,23 @@ class OfferServiceTest {
         login(recruiter);
         pipelineService.moveStage(card.getId(), JobApplicationStatus.REJECTED, null);
         assertInvalid(() -> pipelineService.scheduleInterview(card.getId(), new ScheduleInterviewRequest(at, InterviewMode.PHONE, null, null)));
+    }
+
+    /** N25: recruiter lưu / sửa phiếu đánh giá; ứng viên không thấy và không sửa được. */
+    @Test
+    void interviewFeedback_RecruiterOnly_HiddenFromCandidate() {
+        login(recruiter);
+        JobApplicationResponse saved = pipelineService.saveInterviewFeedback(card.getId(),
+                new InterviewFeedbackRequest(4, 5, 3, 4, InterviewRecommendation.YES, "  Giỏi Spring, cần luyện giao tiếp  "));
+        assertThat(saved.getInterviewFeedback().average()).isEqualTo(4.0);
+        assertThat(saved.getInterviewFeedback().comment()).isEqualTo("Giỏi Spring, cần luyện giao tiếp");
+        assertThat(saved.getStatus()).isEqualTo(card.getStatus()); // lưu phiếu không đổi bước
+
+        login(candidate);
+        assertThat(jdService.getMyApplications()).singleElement().satisfies(a -> assertThat(a.getInterviewFeedback()).isNull());
+        assertThatThrownBy(() -> pipelineService.saveInterviewFeedback(card.getId(),
+                new InterviewFeedbackRequest(5, 5, 5, 5, InterviewRecommendation.STRONG_YES, null)))
+                .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 
     private Long sendAsRecruiter() {

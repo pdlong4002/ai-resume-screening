@@ -3,9 +3,11 @@ import { API_ENDPOINTS } from '../constants';
 import type {
   AddToPipelineResult,
   ApiResponse,
+  InterviewFeedbackRequest,
   JobApplicationResponse,
   JobApplicationStatus,
   PipelineBoardResponse,
+  RecruitmentReport,
   RejectionReason,
   SendOfferRequest,
   ScheduleInterviewRequest,
@@ -60,6 +62,21 @@ export const pipelineService = {
       API_ENDPOINTS.JDS.APPLICATION_OFFERS(applicationId),
       request,
     );
+    return response.data.result;
+  },
+
+  /** N25: PUT /api/jds/applications/{id}/interview-feedback */
+  saveInterviewFeedback: async (applicationId: number, request: InterviewFeedbackRequest): Promise<JobApplicationResponse> => {
+    const response = await apiClient.put<ApiResponse<JobApplicationResponse>>(
+      API_ENDPOINTS.JDS.APPLICATION_FEEDBACK(applicationId),
+      request,
+    );
+    return response.data.result;
+  },
+
+  /** N24: GET /api/jds/{id}/report */
+  getReport: async (jdId: number): Promise<RecruitmentReport> => {
+    const response = await apiClient.get<ApiResponse<RecruitmentReport>>(API_ENDPOINTS.JDS.REPORT(jdId));
     return response.data.result;
   },
 

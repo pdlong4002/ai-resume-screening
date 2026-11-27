@@ -1,5 +1,6 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.dto.request.InterviewFeedbackRequest;
 import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.audit.enums.AuditAction;
 import com.screenly.audit.service.AuditLogService;
@@ -10,6 +11,7 @@ import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
 import com.screenly.auth.service.UserLookupService;
 import com.screenly.jd.dto.response.AddToPipelineResult;
+import com.screenly.jd.dto.response.RecruitmentReportResponse;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.dto.response.PipelineBoardResponse;
 import com.screenly.jd.dto.response.StageEventResponse;
@@ -100,6 +102,19 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
                 .findFirst()
                 .map(offer -> offer.getStatus() == OfferStatus.ACCEPTED)
                 .orElse(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecruitmentReportResponse getReport(Long jdId) {
+        requireJdOwner(findJd(jdId));
+        List<JobApplication> apps = jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jdId);
+        List<Long> ids = apps.stream().map(JobApplication::getId).toList();
+        if (ids.isEmpty()) {
+            return RecruitmentReportCalculator.compute(apps, List.of(), List.of());
+        }
+        return RecruitmentReportCalculator.compute(apps, stageEventRepository.findByApplicationIdIn(ids),
+                offerRepository.findByApplicationIdInOrderByCreatedAtDescIdDesc(ids));
     }
 
     @Override
@@ -222,6 +237,24 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
                     jd.getTitle(), request.at(), request.mode().name()));
         }
         log.info("Interview scheduled for job application id={} by user id={}", app.getId(), actor.getId());
+        return mapper.toResponse(app, JobApplicationMapper.View.RECRUITER);
+    }
+
+    @Override
+    @Transactional
+    public JobApplicationResponse saveInterviewFeedback(Long applicationId, InterviewFeedbackRequest request) {
+        JobApplication app = findApplication(applicationId);
+        User actor = requireJdOwner(findJd(app.getJdId()));
+        app.setFeedbackTechnical(request.technical());
+        app.setFeedbackProblemSolving(request.problemSolving());
+        app.setFeedbackCommunication(request.communication());
+        app.setFeedbackAttitude(request.attitude());
+        app.setFeedbackRecommendation(request.recommendation());
+        app.setFeedbackComment(StringUtils.hasText(request.comment()) ? request.comment().trim() : null);
+        app.setFeedbackAt(Instant.now());
+        app.setFeedbackBy(actor.getId());
+        jobApplicationRepository.save(app);
+        log.info("Interview feedback saved for job application id={} by user id={}", app.getId(), actor.getId());
         return mapper.toResponse(app, JobApplicationMapper.View.RECRUITER);
     }
 

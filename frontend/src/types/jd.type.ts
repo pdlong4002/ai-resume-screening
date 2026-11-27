@@ -98,6 +98,8 @@ export interface JobApplicationResponse {
   offer?: OfferResponse | null;
   /** N20: lịch phỏng vấn hiện hành, null nếu chưa đặt */
   interview?: InterviewInfo | null;
+  /** N25: phiếu đánh giá phỏng vấn (chỉ recruiter thấy) */
+  interviewFeedback?: InterviewFeedbackInfo | null;
   /** Fit Report (N8): null nếu CV chưa được match với JD này */
   fit?: FitSummary | null;
 }
@@ -213,4 +215,39 @@ export interface ImportedJdResponse {
   url: string;
   /** true khi AI đã lọc chỉ giữ phần tin tuyển dụng */
   cleaned: boolean;
+}
+
+/** N24: báo cáo tuyển dụng của một tin (khớp RecruitmentReportResponse). */
+export interface RecruitmentReport {
+  totalCandidates: number;
+  funnel: { stage: JobApplicationStatus; reached: number; current: number }[];
+  currentlyRejected: number;
+  avgDaysInStage: Partial<Record<JobApplicationStatus, number>>;
+  avgDaysToHire: number | null;
+  bySource: Record<string, number>;
+  rejectionReasons: Record<string, number>;
+  offers: { sent: number; accepted: number; declined: number; pending: number; withdrawnOrExpired: number };
+}
+
+/** N25: phiếu đánh giá phỏng vấn (mỗi tiêu chí 1–5). */
+export type InterviewRecommendation = 'STRONG_YES' | 'YES' | 'NO' | 'STRONG_NO';
+
+export interface InterviewFeedbackInfo {
+  technical: number;
+  problemSolving: number;
+  communication: number;
+  attitude: number;
+  average: number;
+  recommendation: InterviewRecommendation;
+  comment?: string | null;
+  at: string;
+}
+
+export interface InterviewFeedbackRequest {
+  technical: number;
+  problemSolving: number;
+  communication: number;
+  attitude: number;
+  recommendation: InterviewRecommendation;
+  comment?: string;
 }

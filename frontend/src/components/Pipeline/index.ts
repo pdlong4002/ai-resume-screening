@@ -5,3 +5,5 @@ export * from './PipelineBoard';
 export * from './OfferSection';
 export * from './PipelineCardDrawer';
 export * from './InterviewSection';
+export * from './RecruitmentReportCard';
+export * from './InterviewFeedbackSection';

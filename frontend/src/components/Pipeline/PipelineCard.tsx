@@ -88,6 +88,13 @@ export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, bus
               : tp.offerPending}
         </p>
       )}
+      {card.interviewFeedback && (
+        <p className="text-xs font-semibold text-ink-soft">
+          {t.interviewFeedback.onCard
+            .replace('{avg}', String(card.interviewFeedback.average))
+            .replace('{rec}', t.interviewFeedback.recommendations[card.interviewFeedback.recommendation])}
+        </p>
+      )}
       {card.interview && card.status === 'INTERVIEW' && (
         <p className="flex items-center gap-1 text-xs font-semibold text-brand-800">
           <CalendarClock className="size-3.5" aria-hidden="true" />

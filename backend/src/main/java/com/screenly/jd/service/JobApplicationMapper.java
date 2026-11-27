@@ -5,6 +5,7 @@ import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.auth.entity.User;
 import com.screenly.auth.service.UserLookupService;
 import com.screenly.auth.service.AvatarUrls;
+import com.screenly.jd.dto.response.InterviewFeedbackInfo;
 import com.screenly.jd.dto.response.InterviewInfo;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.dto.response.OfferResponse;
@@ -141,6 +142,7 @@ public class JobApplicationMapper {
                 .source(recruiter ? app.getSource() : null)
                 .rejectionReason(recruiter ? app.getRejectionReason() : null)
                 .recruiterNote(recruiter ? app.getRecruiterNote() : null)
+                .interviewFeedback(recruiter ? feedbackOf(app) : null)
                 .offer(offer)
                 .interview(app.getInterviewAt() == null ? null : new InterviewInfo(app.getInterviewAt(), app.getInterviewMode(),
                         app.getInterviewLocation(), app.getInterviewMessage()))
@@ -177,5 +179,18 @@ public class JobApplicationMapper {
 
     private static <T> Map<Long, T> byId(List<T> rows, Function<T, Long> id) {
         return rows.stream().collect(Collectors.toMap(id, Function.identity(), (a, b) -> a));
+    }
+
+    /** N25: phiếu đánh giá nếu đã chấm đủ 4 tiêu chí. */
+    static InterviewFeedbackInfo feedbackOf(JobApplication app) {
+        if (app.getFeedbackTechnical() == null || app.getFeedbackProblemSolving() == null
+                || app.getFeedbackCommunication() == null || app.getFeedbackAttitude() == null) {
+            return null;
+        }
+        double avg = (app.getFeedbackTechnical() + app.getFeedbackProblemSolving() + app.getFeedbackCommunication()
+                + app.getFeedbackAttitude()) / 4.0;
+        return new InterviewFeedbackInfo(app.getFeedbackTechnical(), app.getFeedbackProblemSolving(),
+                app.getFeedbackCommunication(), app.getFeedbackAttitude(), Math.round(avg * 10) / 10.0,
+                app.getFeedbackRecommendation(), app.getFeedbackComment(), app.getFeedbackAt());
     }
 }

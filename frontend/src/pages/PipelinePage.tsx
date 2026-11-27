@@ -1,14 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Search, SquareKanban } from 'lucide-react';
+import { Plus, Search, SquareKanban, BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService, pipelineService } from '../services';
 import type { ApplicationSource, JobApplicationResponse, JobApplicationStatus, RejectionReason } from '../types';
 import { useLanguageStore } from '../store';
 import { Button, Card, EmptyState, Input, PageHeader, Select, Skeleton } from '../ui';
 import { ImportTalentModal } from '../components/Screening';
-import { allCards, PipelineBoard, PipelineCardDrawer, pipelineKey, usePipelineMove, wantsOfferForm, type DrawerIntent } from '../components/Pipeline';
+import { allCards, PipelineBoard, PipelineCardDrawer, pipelineKey, RecruitmentReportCard, usePipelineMove, wantsOfferForm, type DrawerIntent } from '../components/Pipeline';
 
 const SOURCES: ApplicationSource[] = ['APPLICATION', 'SCREENING', 'TALENT_POOL'];
 
@@ -32,6 +32,7 @@ export const PipelinePage: React.FC = () => {
   const [drawerIntent, setDrawerIntent] = useState<DrawerIntent>(null);
   const [announcement, setAnnouncement] = useState('');
   const [addOpen, setAddOpen] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const [addNonce, setAddNonce] = useState(0);
 
   const jdsQuery = useQuery({ queryKey: ['jds', 'mine'], queryFn: () => jdService.getMyJobDescriptions() });
@@ -136,6 +137,16 @@ export const PipelinePage: React.FC = () => {
         title={tp.title}
         description={tp.lead}
         actions={
+          <>
+          <Button
+            variant="secondary"
+            leftIcon={<BarChart3 className="size-4" aria-hidden="true" />}
+            disabled={!jdId}
+            aria-expanded={showReport}
+            onClick={() => setShowReport((v) => !v)}
+          >
+            {showReport ? t.recruitmentReport.hide : t.recruitmentReport.button}
+          </Button>
           <Button
             leftIcon={<Plus className="size-4" aria-hidden="true" />}
             disabled={!board}
@@ -146,8 +157,12 @@ export const PipelinePage: React.FC = () => {
           >
             {tp.addCandidates}
           </Button>
+          </>
         }
       />
+
+      {/* N24: báo cáo tuyển dụng của tin đang chọn */}
+      {showReport && jdId > 0 && <RecruitmentReportCard key={jdId} jdId={jdId} />}
 
       <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-end">
         <Select

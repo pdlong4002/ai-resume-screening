@@ -50,6 +50,9 @@ public class JobApplicationResponse {
     /** N20: lịch phỏng vấn hiện hành, null nếu chưa đặt. Hiện ở cả hai phía. */
     private InterviewInfo interview;
 
+    /** N25: phiếu đánh giá phỏng vấn; chỉ góc nhìn recruiter (ứng viên luôn null). */
+    private InterviewFeedbackInfo interviewFeedback;
+
     /** Fit Report (N8): điểm + tóm tắt match của CV này với JD; null nếu CV chưa được match. */
     private FitSummary fit;
 }

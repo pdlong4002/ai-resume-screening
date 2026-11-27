@@ -29,6 +29,7 @@ import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.request.JdStatusUpdateRequest;
 import com.screenly.jd.dto.request.JobApplicationStatusUpdateRequest;
 import com.screenly.jd.dto.request.AddToPipelineRequest;
+import com.screenly.jd.dto.request.InterviewFeedbackRequest;
 import com.screenly.jd.dto.request.JdUrlRequest;
 import com.screenly.jd.dto.request.RecruiterNoteRequest;
 import com.screenly.jd.dto.request.ScheduleInterviewRequest;
@@ -38,6 +39,7 @@ import com.screenly.jd.dto.response.StageEventResponse;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.dto.response.ImportedJdResponse;
+import com.screenly.jd.dto.response.RecruitmentReportResponse;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import jakarta.validation.Valid;
 
@@ -181,6 +183,12 @@ public class JobDescriptionController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    @GetMapping("/{id}/report")
+    @Operation(summary = "N24: báo cáo tuyển dụng của tin (phễu, thời gian mỗi bước, nguồn, lý do loại, offer)")
+    public ResponseEntity<ApiResponse<RecruitmentReportResponse>> getReport(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(ApiResponse.success(pipelineService.getReport(id)));
+    }
+
     @GetMapping("/{id}/pipeline")
     @Operation(summary = "Bảng pipeline của tin tuyển dụng: mỗi bước một cột, kèm Fit Report (N18)")
     public ResponseEntity<ApiResponse<PipelineBoardResponse>> getPipeline(@PathVariable("id") Long id) {
@@ -212,6 +220,14 @@ public class JobDescriptionController {
             @PathVariable("applicationId") Long applicationId,
             @RequestBody @Valid ScheduleInterviewRequest request) {
         return ResponseEntity.ok(ApiResponse.success(pipelineService.scheduleInterview(applicationId, request)));
+    }
+
+    @PutMapping("/applications/{applicationId}/interview-feedback")
+    @Operation(summary = "N25: lưu / sửa phiếu đánh giá phỏng vấn (chủ tin; ứng viên không thấy)")
+    public ResponseEntity<ApiResponse<JobApplicationResponse>> saveInterviewFeedback(
+            @PathVariable("applicationId") Long applicationId,
+            @RequestBody @Valid InterviewFeedbackRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(pipelineService.saveInterviewFeedback(applicationId, request)));
     }
 
     @GetMapping("/applications/{applicationId}/history")

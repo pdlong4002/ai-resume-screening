@@ -3,6 +3,7 @@ package com.screenly.jd.entity;
 import com.screenly.common.entity.BaseEntity;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.InterviewMode;
+import com.screenly.jd.enums.InterviewRecommendation;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.enums.RejectionReason;
 import jakarta.persistence.*;
@@ -84,6 +85,32 @@ public class JobApplication extends BaseEntity {
 
     @Column(name = "interview_message", length = 1000)
     private String interviewMessage;
+
+    // N25: phiếu đánh giá phỏng vấn (chỉ bên tuyển dụng thấy; NULL = chưa đánh giá)
+    @Column(name = "feedback_technical")
+    private Integer feedbackTechnical;
+
+    @Column(name = "feedback_problem_solving")
+    private Integer feedbackProblemSolving;
+
+    @Column(name = "feedback_communication")
+    private Integer feedbackCommunication;
+
+    @Column(name = "feedback_attitude")
+    private Integer feedbackAttitude;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "feedback_recommendation", length = 20)
+    private InterviewRecommendation feedbackRecommendation;
+
+    @Column(name = "feedback_comment", columnDefinition = "TEXT")
+    private String feedbackComment;
+
+    @Column(name = "feedback_at")
+    private Instant feedbackAt;
+
+    @Column(name = "feedback_by")
+    private Long feedbackBy;
 
     /** Người thêm thẻ (recruiter) khi nguồn không phải APPLICATION. */
     @Column(name = "added_by")
