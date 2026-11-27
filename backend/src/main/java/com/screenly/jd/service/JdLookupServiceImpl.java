@@ -6,6 +6,7 @@ import com.screenly.jd.entity.JobDescription;
 import com.screenly.jd.repository.JdSkillRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.jd.enums.JdStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -39,5 +40,10 @@ public class JdLookupServiceImpl implements JdLookupService {
     @Override
     public List<JobApplication> findApplications(Long jdId, Collection<Long> resumeIds) {
         return resumeIds == null || resumeIds.isEmpty() ? List.of() : jobApplicationRepository.findByJdIdAndResumeIdIn(jdId, resumeIds);
+    }
+
+    @Override
+    public List<JobDescription> findOpen() {
+        return jdRepository.findByStatusOrderByCreatedAtDesc(JdStatus.OPEN);
     }
 }

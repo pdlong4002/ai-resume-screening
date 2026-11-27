@@ -18,6 +18,9 @@ public interface JdLookupService {
 
     List<JobDescription> findAllById(Collection<Long> ids);
 
+    /** N26: các tin đang mở tuyển, mới nhất trước. */
+    List<JobDescription> findOpen();
+
     /** Skill bắt buộc / ưu tiên của JD. */
     List<JdSkill> findSkills(Long jdId);
 

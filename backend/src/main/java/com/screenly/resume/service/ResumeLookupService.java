@@ -19,6 +19,9 @@ public interface ResumeLookupService {
     /** Id các skill đã chuẩn hóa của CV (bảng resume_skills). */
     List<Long> findSkillIds(Long resumeId);
 
+    /** N26: CV trong Kho ứng viên của người dùng (CV của họ + CV đã ứng tuyển vào tin của họ; ADMIN: tất cả), mới nhất trước. */
+    List<Resume> talentPool(Long userId, boolean allAccess, int limit);
+
     /** Lưu bản ghi CV (screening tạo CV khi tải lên hàng loạt). */
     Resume save(Resume resume);
 }

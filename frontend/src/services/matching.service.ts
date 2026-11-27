@@ -8,6 +8,7 @@ import type {
   ScoreHistoryResponse,
   SimulationResponse,
   CvRewriteResponse,
+  Recommendation,
 } from '../types';
 
 export const matchingService = {
@@ -52,6 +53,18 @@ export const matchingService = {
    */
   deleteMatch: async (id: number | string): Promise<void> => {
     await apiClient.delete(API_ENDPOINTS.MATCHES.DETAIL(id));
+  },
+
+  /** N26: tin đang mở phù hợp nhất với CV (engine chấm, không gọi AI). GET /api/matches/recommend/jobs */
+  recommendJobs: async (resumeId: number, limit = 5): Promise<Recommendation[]> => {
+    const response = await apiClient.get<ApiResponse<Recommendation[]>>(API_ENDPOINTS.MATCHES.RECOMMEND_JOBS, { params: { resumeId, limit } });
+    return response.data.result;
+  },
+
+  /** N26: ứng viên trong Kho phù hợp nhất với tin. GET /api/matches/recommend/candidates */
+  recommendCandidates: async (jdId: number, limit = 8): Promise<Recommendation[]> => {
+    const response = await apiClient.get<ApiResponse<Recommendation[]>>(API_ENDPOINTS.MATCHES.RECOMMEND_CANDIDATES, { params: { jdId, limit } });
+    return response.data.result;
   },
 
   /**

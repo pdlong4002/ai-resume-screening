@@ -9,3 +9,5 @@ export * from './FitReportCard';
 export * from './ScoreHistoryCard';
 export * from './NewMatchDialog';
 export * from './BookmarkletCard';
+export * from './RecommendationList';
+export * from './JobRecommendationsCard';

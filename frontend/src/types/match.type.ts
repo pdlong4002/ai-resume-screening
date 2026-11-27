@@ -134,3 +134,12 @@ export interface CvRewriteResponse {
   /** N23: trả lại bản đã lưu từ lần trước (không gọi AI) */
   saved: boolean;
 }
+
+/** N26: một gợi ý (việc làm cho CV, hoặc ứng viên cho tin). Điểm engine, bỏ phần semantic. */
+export interface Recommendation {
+  id: number;
+  title: string;
+  score: number;
+  matched: string[];
+  missing: string[];
+}

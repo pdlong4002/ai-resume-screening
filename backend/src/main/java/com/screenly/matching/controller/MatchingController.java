@@ -9,9 +9,11 @@ import com.screenly.matching.dto.response.SemanticSimilarityResponse;
 import com.screenly.resume.service.ResumeService;
 import com.screenly.matching.dto.request.MatchRequest;
 import com.screenly.matching.dto.response.CvRewriteResponse;
+import com.screenly.matching.dto.response.RecommendationResponse;
 import com.screenly.matching.dto.response.MatchResponse;
 import com.screenly.matching.service.MatchingService;
 import com.screenly.matching.service.CvRewriteService;
+import com.screenly.matching.service.RecommendationService;
 import com.screenly.matching.service.MatchSimulationService;
 import com.screenly.matching.service.ScoreHistoryService;
 import com.screenly.matching.dto.response.ScoreHistoryResponse;
@@ -39,6 +41,7 @@ public class MatchingController {
     private final ResumeService resumeService;
     private final MatchSimulationService matchSimulationService;
     private final CvRewriteService cvRewriteService;
+    private final RecommendationService recommendationService;
     private final ScoreHistoryService scoreHistoryService;
 
     @RateLimit(limit = 15, durationInSeconds = 60, key = "match.calculate")
@@ -81,6 +84,20 @@ public class MatchingController {
         log.info("REST request to delete match result id={}", id);
         matchingService.deleteMatch(id);
         return ResponseEntity.ok(ApiResponse.success("Match result deleted successfully", null));
+    }
+
+    @GetMapping("/recommend/jobs")
+    @Operation(summary = "N26: tin đang mở phù hợp nhất với một CV (chủ CV; engine chấm, không gọi AI)")
+    public ResponseEntity<ApiResponse<List<RecommendationResponse>>> recommendJobs(
+            @RequestParam("resumeId") Long resumeId, @RequestParam(name = "limit", defaultValue = "10") int limit) {
+        return ResponseEntity.ok(ApiResponse.success(recommendationService.recommendJobs(resumeId, limit)));
+    }
+
+    @GetMapping("/recommend/candidates")
+    @Operation(summary = "N26: ứng viên trong Kho phù hợp nhất với một tin, chưa có trong bảng Tuyển dụng (chủ tin; không gọi AI)")
+    public ResponseEntity<ApiResponse<List<RecommendationResponse>>> recommendCandidates(
+            @RequestParam("jdId") Long jdId, @RequestParam(name = "limit", defaultValue = "10") int limit) {
+        return ResponseEntity.ok(ApiResponse.success(recommendationService.recommendCandidates(jdId, limit)));
     }
 
     @RateLimit(limit = 5, durationInSeconds = 60, key = "match.rewrite")

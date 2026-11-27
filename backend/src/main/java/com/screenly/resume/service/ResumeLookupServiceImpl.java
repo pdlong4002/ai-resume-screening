@@ -5,6 +5,7 @@ import com.screenly.resume.entity.ResumeSkill;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.resume.repository.ResumeSkillRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -36,5 +37,11 @@ public class ResumeLookupServiceImpl implements ResumeLookupService {
     @Override
     public Resume save(Resume resume) {
         return resumeRepository.save(resume);
+    }
+
+    @Override
+    public List<Resume> talentPool(Long userId, boolean allAccess, int limit) {
+        return resumeRepository.searchTalentPool(allAccess, userId, null, null, false, List.of(-1L),
+                PageRequest.of(0, Math.max(1, limit))).getContent();
     }
 }

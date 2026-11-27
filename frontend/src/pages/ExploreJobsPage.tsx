@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { jdService, pipelineService } from '../services';
 import type { JdResponse, JobApplicationResponse } from '../types';
 import { JobDescriptionModal, ApplyJobModal, JdApplicantsModal } from '../components/JD';
+import { JobRecommendationsCard } from '../components/Match';
 import { NewMatchDialog } from '../components/Match';
 import { useAuthStore, useLanguageStore } from '../store';
 import { Badge, Button, Card, cn, ConfirmDialog, EmptyState, Input, PageHeader, Select, Skeleton, Tabs } from '../ui';
@@ -153,6 +154,9 @@ export const ExploreJobsPage: React.FC = () => {
           </Button>
         }
       />
+
+      {/* N26: gợi ý việc làm theo CV (chỉ ứng viên) */}
+      {!isRecruiter && <JobRecommendationsCard onView={setViewJdId} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Kpi label={t.exploreJobsPage.openPositions} value={openCount} loading={loading} />

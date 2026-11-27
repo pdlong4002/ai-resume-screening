@@ -47,6 +47,8 @@ export const API_ENDPOINTS = {
     DETAIL: (id: number | string) => `/matches/${id}`,
     MY: '/matches/me',
     SIMULATE: (id: number | string) => `/matches/${id}/simulate`,
+    RECOMMEND_JOBS: '/matches/recommend/jobs',
+    RECOMMEND_CANDIDATES: '/matches/recommend/candidates',
     REWRITE_SUGGESTIONS: (id: number | string) => `/matches/${id}/rewrite-suggestions`,
     CLAIMED_SKILLS: (id: number | string) => `/matches/${id}/claimed-skills`,
     HISTORY: '/matches/history',
