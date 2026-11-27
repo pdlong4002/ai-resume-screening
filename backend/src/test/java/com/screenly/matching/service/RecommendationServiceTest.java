@@ -22,6 +22,7 @@ import com.screenly.resume.entity.ResumeSkill;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.resume.repository.ResumeSkillRepository;
+import com.screenly.resume.service.ResumeService;
 import com.screenly.skill.entity.Skill;
 import com.screenly.skill.repository.SkillRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +52,7 @@ class RecommendationServiceTest {
     @Autowired private JobApplicationRepository jobApplicationRepository;
     @Autowired private SkillRepository skillRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private ResumeService resumeService;
     @Autowired private ApplicationPipelineService pipelineService;
     @Autowired private NotificationRepository notificationRepository;
 
@@ -117,8 +119,11 @@ class RecommendationServiceTest {
         Resume open = resume(candidate.getId(), "Open Candidate", java, spring);
         open.setOpenToRecruiters(true);
         resumeRepository.save(open);
-        resume(candidate.getId(), "Private Candidate", java, spring);
+        Resume privateCv = resume(candidate.getId(), "Private Candidate", java, spring);
         login(recruiter);
+        // N28b: CV công khai xem được toàn bộ; CV riêng tư thì không
+        assertThat(resumeService.getResumeById(open.getId()).getId()).isEqualTo(open.getId());
+        assertThatThrownBy(() -> resumeService.getResumeById(privateCv.getId())).isInstanceOf(AppException.class);
 
         List<RecommendationResponse> recs = recommendationService.recommendCandidates(javaJob.getId(), 10);
         assertThat(recs).singleElement().satisfies(r -> {

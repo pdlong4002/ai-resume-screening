@@ -1093,7 +1093,7 @@ export const vi: Translations = {
   },
   openToRecruiters: {
     label: 'Công khai cho nhà tuyển dụng',
-    hint: 'Nhà tuyển dụng trên Screenly thấy CV này trong mục gợi ý (tên, kỹ năng, điểm). Họ chỉ xem đầy đủ CV sau khi mời bạn, và bạn sẽ nhận thông báo.',
+    hint: 'Nhà tuyển dụng trên Screenly thấy CV này trong mục gợi ý và xem được toàn bộ CV, kể cả thông tin liên hệ. Bạn nhận thông báo khi được mời. Tắt lúc nào cũng được.',
     error: 'Không cập nhật được. Bạn thử lại nhé.',
     badge: 'CV công khai',
     invite: 'Mời ứng tuyển',

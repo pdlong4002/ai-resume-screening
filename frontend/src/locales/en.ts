@@ -1091,7 +1091,7 @@ export const en = {
   },
   openToRecruiters: {
     label: 'Open to recruiters',
-    hint: 'Employers on Screenly can find this CV in their suggestions (name, skills, score). They see your full CV only after inviting you, and you get a notification.',
+    hint: 'Employers on Screenly can find this CV in their suggestions and view the whole CV, including your contact details. You get a notification when one invites you. Turn it off at any time.',
     error: 'Could not update. Please try again.',
     badge: 'Public CV',
     invite: 'Invite to apply',

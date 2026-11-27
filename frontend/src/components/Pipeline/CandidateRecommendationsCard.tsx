@@ -5,6 +5,7 @@ import { matchingService, pipelineService } from '../../services';
 import { useLanguageStore } from '../../store';
 import { Button, Card, CardBody, CardHeader, Skeleton } from '../../ui';
 import { RecommendationList } from '../Match/RecommendationList';
+import { ResumePdfPreviewModal } from '../Resume';
 import { pipelineKey } from './pipelineUtils';
 
 /** N26 (G131): ứng viên trong Kho hợp với tin nhất, chưa có trong bảng; thêm vào bảng bằng API có sẵn (từ Kho). */
@@ -17,6 +18,7 @@ export const CandidateRecommendationsCard: React.FC<{ jdId: number }> = ({ jdId 
   const [busyId, setBusyId] = useState<number | null>(null);
   const [added, setAdded] = useState<Set<number>>(new Set());
   const [error, setError] = useState(false);
+  const [viewing, setViewing] = useState<{ id: number; name: string } | null>(null);
 
   const add = async (resumeId: number) => {
     setBusyId(resumeId);
@@ -57,6 +59,10 @@ export const CandidateRecommendationsCard: React.FC<{ jdId: number }> = ({ jdId 
             <RecommendationList
               items={recs.data ?? []}
               action={(item) => (
+                <div className="flex gap-2">
+                <Button size="sm" variant="ghost" onClick={() => setViewing({ id: item.id, name: item.title })}>
+                  {t.pipelineCard.viewCv}
+                </Button>
                 <Button
                   size="sm"
                   variant="secondary"
@@ -68,6 +74,7 @@ export const CandidateRecommendationsCard: React.FC<{ jdId: number }> = ({ jdId 
                     ? item.openProfile ? t.openToRecruiters.invited : tr.added
                     : item.openProfile ? t.openToRecruiters.invite : tr.addToBoard}
                 </Button>
+                </div>
               )}
             />
             {error && <p className="text-sm text-danger-600">{tr.error}</p>}
@@ -75,6 +82,9 @@ export const CandidateRecommendationsCard: React.FC<{ jdId: number }> = ({ jdId 
           </>
         )}
       </CardBody>
+      {viewing && (
+        <ResumePdfPreviewModal isOpen resumeId={viewing.id} candidateName={viewing.name} onClose={() => setViewing(null)} />
+      )}
     </Card>
   );
 };

@@ -401,8 +401,11 @@ public class ResumeServiceImpl implements ResumeService {
         boolean isAdmin = currentUser.getRole() == Role.ADMIN;
         boolean isRecruiterOfAppliedJd = currentUser.getRole() == Role.RECRUITER
                 && jobDescriptionService.hasApplicationWithResumeToOwner(resume.getId(), currentUser.getId());
+        // N28b: ứng viên đã công khai CV (đã phân tích xong) cho nhà tuyển dụng → recruiter xem được toàn bộ CV
+        boolean isOpenToRecruiter = currentUser.getRole() == Role.RECRUITER
+                && resume.isOpenToRecruiters() && resume.getStatus() == ResumeStatus.READY;
 
-        if (!isOwner && !isAdmin && !isRecruiterOfAppliedJd) {
+        if (!isOwner && !isAdmin && !isRecruiterOfAppliedJd && !isOpenToRecruiter) {
             log.warn("Access denied for viewing resume {}: requested by user {}", id, currentUser.getId());
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền xem thông tin hồ sơ này");
         }
