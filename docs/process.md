@@ -131,8 +131,8 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 ## Đang làm
 
 - **Bàn giao 2026-11-26 (tối)** → đã làm F27, F28, N2, N12, N3, A1 (code + dữ liệu), N20 lịch phỏng vấn, F12 dọn phụ thuộc module. Commit local tới `2aee27e`, **chưa push** (5 commit sau `daf560c`).
-  - **Chờ:** A1 chạy đủ một lần khi Gemini còn hạn mức: `cd backend && ./mvnw test -Dtest=AiEvaluationRunner -Deval=true` (không dùng `clean`; chạy lại tự tiếp từ chỗ dở), rồi chép bảng trong `backend/target/eval/report.md` vào nhật ký.
-  - **Chưa chạy thật trên MySQL:** V16 (trọng số JD), V17 (lịch phỏng vấn). Bật Docker Desktop rồi `./mvnw test` để integration test chạy, hoặc chạy backend để Flyway áp.
+  - **Chờ:** A1 chạy đủ một lần khi Gemini còn hạn mức (2026-11-27 sáng vẫn 429; hạn mức gói miễn phí làm mới khoảng 15:00 giờ VN): `cd backend && ./mvnw test -Dtest=AiEvaluationRunner -Deval=true` (không dùng `clean`; chạy lại tự tiếp từ chỗ dở), rồi chép bảng trong `backend/target/eval/report.md` vào nhật ký.
+  - V16, V17 đã chạy được trên MySQL 8.4 (integration test qua Docker, 2026-11-27: 340 test, Skipped 0). DB local MySQL90 sẽ được Flyway áp V15–V17 khi chạy backend lần tới.
   - **Chưa xem bằng mắt:** bảng Tuyển dụng (N18), N2 viết lại CV (Gemini thật), bookmarklet N12, hộp thoại trọng số N3, lịch phỏng vấn N20, F28.
   - **Còn trong backlog:** N7 đăng nhập Google + quên mật khẩu (cần Google Cloud + email gửi), N19. Để cuối theo ý bạn: README (G71–G72), Docker (G66–G67), test tay Swagger (G68), deploy (G69–G70), R5 số liệu cho CV, chatbot C1–C7.
   - Ngoài repo: `my-cv/` và `cnn.excalidraw` chưa commit (chờ bạn quyết). Hạn mức Claude tuần này còn khoảng 40% lúc bắt đầu buổi tối 26/11.
