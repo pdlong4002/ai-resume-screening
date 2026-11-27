@@ -4,6 +4,9 @@ import com.screenly.auth.entity.User;
 import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
 import com.screenly.common.exception.AppException;
+import com.screenly.jd.dto.response.AddToPipelineResult;
+import com.screenly.jd.enums.ApplicationSource;
+import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.entity.JdSkill;
 import com.screenly.jd.entity.JobApplication;
 import com.screenly.jd.entity.JobDescription;
@@ -11,7 +14,9 @@ import com.screenly.jd.enums.SkillRequirementType;
 import com.screenly.jd.repository.JdSkillRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
+import com.screenly.jd.service.ApplicationPipelineService;
 import com.screenly.matching.dto.response.RecommendationResponse;
+import com.screenly.notification.repository.NotificationRepository;
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.entity.ResumeSkill;
 import com.screenly.resume.enums.ResumeStatus;
@@ -46,6 +51,8 @@ class RecommendationServiceTest {
     @Autowired private JobApplicationRepository jobApplicationRepository;
     @Autowired private SkillRepository skillRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private ApplicationPipelineService pipelineService;
+    @Autowired private NotificationRepository notificationRepository;
 
     private User candidate;
     private User recruiter;
@@ -101,6 +108,30 @@ class RecommendationServiceTest {
         assertThatThrownBy(() -> recommendationService.recommendCandidates(javaJob.getId(), 10)).isInstanceOf(AppException.class);
     }
 
+    /** N28: CV ứng viên công khai hiện trong gợi ý (openProfile), CV không công khai thì không; mời được vào bảng. N29: tên công ty. */
+    @Test
+    void openCvsAppearForAnyRecruiter_PrivateOnesDoNot_CompanyShownOnJobs() {
+        recruiter.setCompany("Acme Corp");
+        userRepository.save(recruiter);
+        JobDescription javaJob = job("Java Backend", java, spring);
+        Resume open = resume(candidate.getId(), "Open Candidate", java, spring);
+        open.setOpenToRecruiters(true);
+        resumeRepository.save(open);
+        resume(candidate.getId(), "Private Candidate", java, spring);
+        login(recruiter);
+
+        List<RecommendationResponse> recs = recommendationService.recommendCandidates(javaJob.getId(), 10);
+        assertThat(recs).singleElement().satisfies(r -> {
+            assertThat(r.id()).isEqualTo(open.getId());
+            assertThat(r.openProfile()).isTrue();
+        });
+        assertThat(pipelineService.addResumes(javaJob.getId(), List.of(open.getId()), ApplicationSource.TALENT_POOL, JobApplicationStatus.REVIEWING))
+                .singleElement().satisfies(r -> assertThat(r.getOutcome()).isEqualTo(AddToPipelineResult.Outcome.ADDED));
+
+        login(candidate);
+        assertThat(recommendationService.recommendJobs(open.getId(), 10).getFirst().subtitle()).isEqualTo("Acme Corp");
+    }
+
     private Skill skill(String name) {
         return skillRepository.save(Skill.builder().canonicalName(name).category("Test").build());
     }
@@ -129,6 +160,7 @@ class RecommendationServiceTest {
     }
 
     private void clean() {
+        notificationRepository.deleteAll();
         jobApplicationRepository.deleteAll();
         resumeSkillRepository.deleteAll();
         jdSkillRepository.deleteAll();

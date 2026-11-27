@@ -54,6 +54,8 @@ export interface JdResponse {
   minYears?: number;
   educationLevel?: string;
   status?: JdStatus;
+  /** N29: công ty trong hồ sơ của recruiter đăng tin */
+  companyName?: string | null;
   /** N3: trọng số chấm điểm riêng (phần trăm, tổng 100); null = mặc định */
   weights?: JdWeights | null;
   applicationsCount?: number;

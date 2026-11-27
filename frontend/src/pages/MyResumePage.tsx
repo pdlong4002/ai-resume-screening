@@ -5,7 +5,7 @@ import { AlertCircle, ArrowRight, Briefcase, FileText, GraduationCap, Plus, Spar
 import { toast } from 'sonner';
 import { jdService, matchingService, resumeService } from '../services';
 import type { MatchResponse, ResumeResponse } from '../types';
-import { ParsedResumeModal, ResumeUploadModal } from '../components/Resume';
+import { OpenToRecruitersToggle, ParsedResumeModal, ResumeUploadModal } from '../components/Resume';
 import { NewMatchDialog } from '../components/Match';
 import { TOAST_MESSAGES } from '../constants';
 import { useLanguageStore } from '../store';
@@ -152,6 +152,9 @@ function ResumeCard({
           {t.resumes.failedHint}
         </p>
       )}
+
+      {/* N28: ứng viên tự chọn cho nhà tuyển dụng tìm thấy CV */}
+      {ready && <OpenToRecruitersToggle resume={resume} />}
 
       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3">
         {ready && (

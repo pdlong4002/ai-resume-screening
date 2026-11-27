@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.screenly.ai.dto.ResumeStructuredData;
 import com.screenly.auth.entity.User;
 import com.screenly.auth.enums.Role;
+import com.screenly.auth.service.UserLookupService;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
 import com.screenly.common.utils.FindAuthenticatedUser;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -48,6 +50,7 @@ public class RecommendationServiceImpl implements RecommendationService {
     private final MatchAccessPolicy accessPolicy;
     private final FindAuthenticatedUser securityUtils;
     private final ObjectMapper objectMapper;
+    private final UserLookupService userLookupService;
 
     @Override
     public List<RecommendationResponse> recommendJobs(Long resumeId, int limit) {
@@ -59,7 +62,7 @@ public class RecommendationServiceImpl implements RecommendationService {
         }
         return jdLookupService.findOpen().stream()
                 .filter(jd -> !Objects.equals(jd.getOwnerId(), resume.getOwnerId()))
-                .map(jd -> toRecommendation(jd.getId(), jd.getTitle(), score(resume, jd)))
+                .map(jd -> toRecommendation(jd.getId(), jd.getTitle(), companyOf(jd), false, score(resume, jd)))
                 .sorted(Comparator.comparingInt(RecommendationResponse::score).reversed())
                 .limit(clamp(limit))
                 .toList();
@@ -74,15 +77,21 @@ public class RecommendationServiceImpl implements RecommendationService {
         if (!admin && !Objects.equals(jd.getOwnerId(), user.getId())) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to get candidate recommendations for this job");
         }
-        List<Resume> pool = resumeLookupService.talentPool(user.getId(), admin, MAX_POOL).stream()
+        List<Resume> known = resumeLookupService.talentPool(user.getId(), admin, MAX_POOL).stream()
                 .filter(r -> r.getStatus() == ResumeStatus.READY)
                 .toList();
+        Set<Long> knownIds = known.stream().map(Resume::getId).collect(Collectors.toSet());
+        // N28: thêm CV ứng viên đã công khai (chưa có liên hệ với recruiter): chỉ hiện tên, skill, điểm
+        List<Resume> pool = new ArrayList<>(known);
+        resumeLookupService.openPool(MAX_POOL).stream()
+                .filter(r -> !knownIds.contains(r.getId()) && !Objects.equals(r.getOwnerId(), jd.getOwnerId()))
+                .forEach(pool::add);
         Set<Long> onBoard = jdLookupService.findApplications(jdId, pool.stream().map(Resume::getId).toList()).stream()
                 .map(JobApplication::getResumeId)
                 .collect(Collectors.toSet());
         return pool.stream()
                 .filter(r -> !onBoard.contains(r.getId()))
-                .map(r -> toRecommendation(r.getId(), displayName(r), score(r, jd)))
+                .map(r -> toRecommendation(r.getId(), displayName(r), null, !knownIds.contains(r.getId()), score(r, jd)))
                 .sorted(Comparator.comparingInt(RecommendationResponse::score).reversed())
                 .limit(clamp(limit))
                 .toList();
@@ -92,10 +101,11 @@ public class RecommendationServiceImpl implements RecommendationService {
         return scoringEngine.calculateScore(scoringInputLoader.load(resume, jd, null));
     }
 
-    private static RecommendationResponse toRecommendation(Long id, String title, ScoringResult r) {
-        return new RecommendationResponse(id, title, r.getScore(),
+    private static RecommendationResponse toRecommendation(Long id, String title, String subtitle, boolean openProfile,
+                                                           ScoringResult r) {
+        return new RecommendationResponse(id, title, subtitle, r.getScore(),
                 r.getMatched() == null ? List.of() : r.getMatched().stream().limit(SKILLS_SHOWN).toList(),
-                r.getMissing() == null ? List.of() : r.getMissing().stream().limit(SKILLS_SHOWN).toList());
+                r.getMissing() == null ? List.of() : r.getMissing().stream().limit(SKILLS_SHOWN).toList(), openProfile);
     }
 
     /** Tên trong CV (đã phân tích) hoặc tên file. */
@@ -115,6 +125,11 @@ public class RecommendationServiceImpl implements RecommendationService {
             }
         }
         return resume.getOriginalFilename();
+    }
+
+    /** N29: công ty trong hồ sơ của recruiter đăng tin (null nếu chưa điền). */
+    private String companyOf(JobDescription jd) {
+        return userLookupService.findById(jd.getOwnerId()).map(User::getCompany).filter(StringUtils::hasText).orElse(null);
     }
 
     private static int clamp(int limit) {

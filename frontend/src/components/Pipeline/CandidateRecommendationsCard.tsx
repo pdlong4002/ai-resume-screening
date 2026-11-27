@@ -9,7 +9,8 @@ import { pipelineKey } from './pipelineUtils';
 
 /** N26 (G131): ứng viên trong Kho hợp với tin nhất, chưa có trong bảng; thêm vào bảng bằng API có sẵn (từ Kho). */
 export const CandidateRecommendationsCard: React.FC<{ jdId: number }> = ({ jdId }) => {
-  const tr = useLanguageStore().t.recommendations;
+  const { t } = useLanguageStore();
+  const tr = t.recommendations;
   const queryClient = useQueryClient();
   const recsKey = ['recommendations', 'candidates', jdId];
   const recs = useQuery({ queryKey: recsKey, queryFn: () => matchingService.recommendCandidates(jdId) });
@@ -63,7 +64,9 @@ export const CandidateRecommendationsCard: React.FC<{ jdId: number }> = ({ jdId 
                   disabled={added.has(item.id)}
                   onClick={() => add(item.id)}
                 >
-                  {added.has(item.id) ? tr.added : tr.addToBoard}
+                  {added.has(item.id)
+                    ? item.openProfile ? t.openToRecruiters.invited : tr.added
+                    : item.openProfile ? t.openToRecruiters.invite : tr.addToBoard}
                 </Button>
               )}
             />

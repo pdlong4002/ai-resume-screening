@@ -37,6 +37,9 @@ public interface ResumeService {
      */
     void deleteResume(Long id);
 
+    /** N28: chủ CV bật / tắt công khai CV cho nhà tuyển dụng (chỉ bật khi CV đã READY). */
+    ResumeResponse updateOpenToRecruiters(Long id, boolean open);
+
     /**
      * Tìm kiếm ứng viên trong kho hồ sơ (Talent Pool) với Semantic Search hoặc bộ lọc kỹ năng, số năm kinh nghiệm.
      */

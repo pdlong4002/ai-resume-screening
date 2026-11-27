@@ -469,6 +469,7 @@ export const en = {
   },
 
   exploreJobsPage: {
+    noCompany: 'Company not updated yet',
     pageTitle: 'Explore Jobs & Opportunities',
     pageSubtitle: 'Discover open roles matched with your skills and apply directly with your AI-verified CV',
     searchPlaceholder: 'Search jobs by title, skills (e.g. Java, React, Docker) or keywords...',
@@ -1087,6 +1088,14 @@ export const en = {
     addToBoard: 'Add to board',
     added: 'Added',
     note: 'Quick score from skills, experience and education; a full match may differ slightly.',
+  },
+  openToRecruiters: {
+    label: 'Open to recruiters',
+    hint: 'Employers on Screenly can find this CV in their suggestions (name, skills, score). They see your full CV only after inviting you, and you get a notification.',
+    error: 'Could not update. Please try again.',
+    badge: 'Public CV',
+    invite: 'Invite to apply',
+    invited: 'Invited',
   },
   pipelineCard: {
     stage: 'Stage',

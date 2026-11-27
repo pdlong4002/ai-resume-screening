@@ -112,7 +112,7 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({ isOpen
       open={isOpen}
       onClose={close}
       size="xl"
-      title={title}
+      title={jd?.companyName ? `${title} · ${jd.companyName}` : title}
       description={
         <span className="inline-flex flex-wrap items-center gap-2">
           <span>

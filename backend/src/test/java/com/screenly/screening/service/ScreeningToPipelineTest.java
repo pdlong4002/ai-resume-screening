@@ -107,7 +107,8 @@ class ScreeningToPipelineTest {
         List<ScreeningItemResponse> rows = screeningService
                 .getScreeningResults(screening.getId(), 1, 10, "createdAt", "asc", null, null, null).getItems();
         assertThat(rows).extracting(ScreeningItemResponse::getPipelineStatus)
-                .containsExactly(JobApplicationStatus.SHORTLISTED, JobApplicationStatus.SHORTLISTED, null);
+                // các dòng tạo cùng mili giây nên thứ tự theo createdAt không cố định
+                .containsExactlyInAnyOrder(JobApplicationStatus.SHORTLISTED, JobApplicationStatus.SHORTLISTED, null);
         // Không ẩn danh thì không ghi audit lộ danh tính
         assertThat(auditLogRepository.findAll()).extracting(AuditLog::getAction)
                 .doesNotContain(AuditAction.SCREENING_IDENTITY_REVEALED);

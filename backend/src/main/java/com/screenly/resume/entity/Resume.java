@@ -54,6 +54,11 @@ public class Resume extends BaseEntity {
     @Column(name = "total_years_experience")
     private Double totalYearsExperience;
 
+    /** N28: ứng viên cho phép mọi nhà tuyển dụng tìm thấy CV này trong Ứng viên gợi ý. */
+    @Column(name = "open_to_recruiters", nullable = false)
+    @Builder.Default
+    private boolean openToRecruiters = false;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 50)
     @Builder.Default

@@ -122,6 +122,8 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
         JsonNode dataset = readJson("dataset.json");
         User recruiter = saveUser(RECRUITER_EMAIL, "Demo Recruiter", Role.RECRUITER);
+        recruiter.setCompany("Screenly Demo JSC");
+        recruiter = userRepository.save(recruiter);
         User candidate = saveUser(CANDIDATE_EMAIL, "Nguyen Van An", Role.CANDIDATE);
 
         Map<String, Resume> resumes = new HashMap<>();
@@ -166,6 +168,8 @@ public class DemoDataSeeder implements ApplicationRunner {
                 .parsedJson(objectMapper.writeValueAsString(parsed))
                 .totalYearsExperience(parsed.totalYearsExperience())
                 .status(ResumeStatus.READY)
+                // N28: CV của ứng viên demo công khai cho nhà tuyển dụng
+                .openToRecruiters(owner.getRole() == Role.CANDIDATE)
                 .build());
         Set<Long> skillIds = new LinkedHashSet<>();
         skillService.normalizeSkills(allSkills(parsed.skills())).forEach(s -> skillIds.add(s.getId()));

@@ -269,6 +269,18 @@ public class ResumeServiceImpl implements ResumeService {
 
     @Override
     @Transactional
+    public ResumeResponse updateOpenToRecruiters(Long id, boolean open) {
+        Resume resume = getResumeAndCheckDeletePermission(id);
+        if (open && resume.getStatus() != ResumeStatus.READY) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Chỉ công khai được CV đã phân tích xong.");
+        }
+        resume.setOpenToRecruiters(open);
+        log.info("Resume {} openToRecruiters={}", id, open);
+        return toResumeResponse(resumeRepository.save(resume));
+    }
+
+    @Override
+    @Transactional
     public void deleteResume(Long id) {
         Resume resume = getResumeAndCheckDeletePermission(id);
 
@@ -432,6 +444,7 @@ public class ResumeServiceImpl implements ResumeService {
                 .rawText(resume.getRawText())
                 .parsedData(parsedData)
                 .status(resume.getStatus())
+                .openToRecruiters(resume.isOpenToRecruiters())
                 .createdAt(resume.getCreatedAt())
                 .updatedAt(resume.getUpdatedAt())
                 .build();

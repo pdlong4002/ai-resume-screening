@@ -31,6 +31,7 @@ import com.screenly.jd.repository.ApplicationStageEventRepository;
 import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.resume.entity.Resume;
+import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.service.ResumeLookupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -170,10 +171,12 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
                 results.add(result(resumeId, AddToPipelineResult.Outcome.NOT_FOUND, null));
                 continue;
             }
-            // F22: cùng phạm vi với Kho ứng viên: CV của mình hoặc CV đã ứng tuyển vào tin của mình
+            // F22: cùng phạm vi với Kho ứng viên: CV của mình hoặc CV đã ứng tuyển vào tin của mình.
+            // N28: hoặc CV ứng viên đã công khai cho nhà tuyển dụng (đã phân tích xong) = "Mời ứng tuyển"
             boolean canAdd = actor.getRole() == Role.ADMIN
                     || Objects.equals(resume.getOwnerId(), actor.getId())
-                    || jobApplicationRepository.existsByResumeIdAndJdOwnerId(resume.getId(), actor.getId());
+                    || jobApplicationRepository.existsByResumeIdAndJdOwnerId(resume.getId(), actor.getId())
+                    || (resume.isOpenToRecruiters() && resume.getStatus() == ResumeStatus.READY);
             if (!canAdd) {
                 log.warn("User {} may not add resume {} to pipeline of JD {}", actor.getId(), resumeId, jdId);
                 results.add(result(resumeId, AddToPipelineResult.Outcome.FORBIDDEN, null));

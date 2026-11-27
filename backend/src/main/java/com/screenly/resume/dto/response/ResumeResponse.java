@@ -25,6 +25,9 @@ public class ResumeResponse {
     private String rawText;
     private ResumeStructuredData parsedData;
     private ResumeStatus status;
+
+    /** N28: ứng viên công khai CV cho nhà tuyển dụng. */
+    private boolean openToRecruiters;
     /** N14c: ảnh chủ CV trong Kho ứng viên, chỉ khi chủ CV là ứng viên cho nhà tuyển dụng xem ảnh. */
     private String ownerAvatarUrl;
     private Instant createdAt;

@@ -405,6 +405,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .sourceType(jd.getSourceType())
                 .minYears(jd.getMinYears())
                 .weights(weightsOf(jd))
+                .companyName(userLookupService.findById(jd.getOwnerId()).map(User::getCompany).filter(StringUtils::hasText).orElse(null))
                 .educationLevel(jd.getEducationLevel())
                 .status(jd.getStatus())
                 .applicationsCount(applicationsCount)

@@ -2,6 +2,7 @@ package com.screenly.resume.service;
 
 import com.screenly.resume.entity.Resume;
 import com.screenly.resume.entity.ResumeSkill;
+import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.resume.repository.ResumeSkillRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,12 @@ public class ResumeLookupServiceImpl implements ResumeLookupService {
     @Override
     public List<Resume> talentPool(Long userId, boolean allAccess, int limit) {
         return resumeRepository.searchTalentPool(allAccess, userId, null, null, false, List.of(-1L),
+                PageRequest.of(0, Math.max(1, limit))).getContent();
+    }
+
+    @Override
+    public List<Resume> openPool(int limit) {
+        return resumeRepository.findByOpenToRecruitersTrueAndStatusOrderByIdDesc(ResumeStatus.READY,
                 PageRequest.of(0, Math.max(1, limit))).getContent();
     }
 }

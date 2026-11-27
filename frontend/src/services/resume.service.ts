@@ -54,6 +54,12 @@ export const resumeService = {
    * Delete resume by ID
    * Endpoint: DELETE /api/resumes/{id}
    */
+  /** N28: bật / tắt công khai CV cho nhà tuyển dụng. PATCH /api/resumes/{id}/open-to-recruiters?open= */
+  setOpenToRecruiters: async (id: number, open: boolean): Promise<ResumeResponse> => {
+    const response = await apiClient.patch<ApiResponse<ResumeResponse>>(API_ENDPOINTS.RESUMES.OPEN_TO_RECRUITERS(id), null, { params: { open } });
+    return response.data.result;
+  },
+
   deleteResume: async (id: number | string): Promise<void> => {
     await apiClient.delete<ApiResponse<void>>(API_ENDPOINTS.RESUMES.DETAIL(id));
   },

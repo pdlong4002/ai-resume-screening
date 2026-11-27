@@ -24,6 +24,9 @@ public interface ResumeRepository extends JpaRepository<Resume, Long> {
     /** F1c: CV theo trạng thái, để index lại vào vector store theo từng trang. */
     Page<Resume> findByStatusOrderByIdAsc(ResumeStatus status, Pageable pageable);
 
+    /** N28: CV ứng viên công khai cho nhà tuyển dụng, mới nhất trước. */
+    Page<Resume> findByOpenToRecruitersTrueAndStatusOrderByIdDesc(ResumeStatus status, Pageable pageable);
+
     long countByStatus(ResumeStatus status);
 
     /** N10: các bản mới hơn trực tiếp của một CV (mới nhất trước). */

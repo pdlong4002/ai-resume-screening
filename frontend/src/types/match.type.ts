@@ -139,6 +139,10 @@ export interface CvRewriteResponse {
 export interface Recommendation {
   id: number;
   title: string;
+  /** N29: tên công ty (gợi ý việc làm) */
+  subtitle?: string | null;
+  /** N28: ứng viên chỉ thấy vì đã công khai CV; thêm vào bảng = mời ứng tuyển */
+  openProfile?: boolean;
   score: number;
   matched: string[];
   missing: string[];

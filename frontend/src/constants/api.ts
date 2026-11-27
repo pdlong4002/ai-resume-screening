@@ -18,6 +18,7 @@ export const API_ENDPOINTS = {
     UPLOAD: '/resumes/upload',
     MY: '/resumes/me',
     DETAIL: (id: number | string) => `/resumes/${id}`,
+    OPEN_TO_RECRUITERS: (id: number | string) => `/resumes/${id}/open-to-recruiters`,
   },
   JDS: {
     BASE: '/jds',

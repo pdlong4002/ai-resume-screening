@@ -24,6 +24,9 @@ public class JdResponse {
     private Integer minYears;
     /** N3: trọng số riêng (phần trăm); null = mặc định */
     private JdWeights weights;
+
+    /** N29: công ty trong hồ sơ của recruiter đăng tin; null nếu chưa điền. */
+    private String companyName;
     private String educationLevel;
     private com.screenly.jd.enums.JdStatus status;
     private Long applicationsCount;

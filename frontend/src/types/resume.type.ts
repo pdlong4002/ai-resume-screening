@@ -45,6 +45,8 @@ export interface ResumeStructuredData {
 }
 
 export interface ResumeResponse {
+  /** N28: ứng viên công khai CV cho nhà tuyển dụng */
+  openToRecruiters?: boolean;
   id: number;
   ownerId: number;
   screeningId?: number;

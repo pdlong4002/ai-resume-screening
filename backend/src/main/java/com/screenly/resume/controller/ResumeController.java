@@ -75,6 +75,13 @@ public class ResumeController {
                 .body(resource);
     }
 
+    @PatchMapping("/{id}/open-to-recruiters")
+    @Operation(summary = "N28: bật / tắt công khai CV cho nhà tuyển dụng (chủ CV)")
+    public ResponseEntity<ApiResponse<ResumeResponse>> updateOpenToRecruiters(
+            @PathVariable("id") Long id, @RequestParam("open") boolean open) {
+        return ResponseEntity.ok(ApiResponse.success(resumeService.updateOpenToRecruiters(id, open)));
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a resume and associated physical file and vector records")
     public ResponseEntity<ApiResponse<Void>> deleteResume(@PathVariable("id") Long id) {

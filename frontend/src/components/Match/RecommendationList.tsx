@@ -11,7 +11,8 @@ export const RecommendationList: React.FC<{
   items: Recommendation[];
   action: (item: Recommendation) => React.ReactNode;
 }> = ({ items, action }) => {
-  const tr = useLanguageStore().t.recommendations;
+  const { t } = useLanguageStore();
+  const tr = t.recommendations;
   return (
     <ul className="flex flex-col divide-y divide-line">
       {items.map((item) => (
@@ -20,7 +21,11 @@ export const RecommendationList: React.FC<{
             {tr.score.replace('{score}', String(item.score))}
           </Badge>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-ink">{item.title}</p>
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink">
+              <span className="truncate">{item.title}</span>
+              {item.openProfile && <Badge tone="info">{t.openToRecruiters.badge}</Badge>}
+            </p>
+            {item.subtitle && <p className="truncate text-xs text-ink-soft">{item.subtitle}</p>}
             <p className="truncate text-xs text-muted">
               {item.matched.length > 0 && tr.matched.replace('{skills}', item.matched.join(', '))}
               {item.matched.length > 0 && item.missing.length > 0 && ' · '}

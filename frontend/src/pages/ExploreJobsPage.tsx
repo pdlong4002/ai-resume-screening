@@ -289,6 +289,7 @@ export const ExploreJobsPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h2 className="text-base font-bold text-ink">{jd.title}</h2>
+                        <p className="text-sm text-ink-soft">{jd.companyName || t.exploreJobsPage.noCompany}</p>
                         <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                           <li className="inline-flex items-center gap-1">
                             <Clock className="size-3.5" aria-hidden="true" />

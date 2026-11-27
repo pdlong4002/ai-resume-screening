@@ -471,6 +471,7 @@ export const vi: Translations = {
   },
 
   exploreJobsPage: {
+    noCompany: 'Chưa cập nhật tên công ty',
     pageTitle: 'Khám phá cơ hội việc làm',
     pageSubtitle: 'Tìm kiếm vị trí tuyển dụng phù hợp với chuyên môn của bạn và nộp CV trực tiếp',
     searchPlaceholder: 'Tìm việc làm theo chức danh, kỹ năng (Java, React, Docker)...',
@@ -1089,6 +1090,14 @@ export const vi: Translations = {
     addToBoard: 'Đưa vào tuyển dụng',
     added: 'Đã thêm',
     note: 'Điểm nhanh theo kỹ năng, kinh nghiệm, học vấn; so khớp đầy đủ có thể chênh một chút.',
+  },
+  openToRecruiters: {
+    label: 'Công khai cho nhà tuyển dụng',
+    hint: 'Nhà tuyển dụng trên Screenly thấy CV này trong mục gợi ý (tên, kỹ năng, điểm). Họ chỉ xem đầy đủ CV sau khi mời bạn, và bạn sẽ nhận thông báo.',
+    error: 'Không cập nhật được. Bạn thử lại nhé.',
+    badge: 'CV công khai',
+    invite: 'Mời ứng tuyển',
+    invited: 'Đã mời',
   },
   pipelineCard: {
     stage: 'Bước hiện tại',
