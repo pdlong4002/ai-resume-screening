@@ -145,7 +145,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 
 Phải đo được trước rồi mới sửa: không có bộ dữ liệu chuẩn thì không biết mình đang làm tốt lên hay tệ đi.
 
-- [ ] **A1 🔴 ⏱~120p ➕ Bộ dữ liệu chuẩn và khung đánh giá** (gộp với R1)
+- [x] **A1 🔴 ⏱~120p ➕ Bộ dữ liệu chuẩn và khung đánh giá** (gộp với R1)
   - Chuẩn bị khoảng 30 CV đa dạng (fresher, 3 năm, đổi ngành, 2 cột, tiếng Việt/Anh, skill viết sai chính tả) và 10 JD. Mỗi bộ có sẵn đáp án: skill đúng, số năm kinh nghiệm, trình độ học vấn, và thứ hạng mong đợi trong mỗi JD.
   - Viết test đánh giá (chạy tay, không chạy trong CI vì gọi Gemini thật) đo các chỉ số:
     - Precision/recall của bóc tách skill.
