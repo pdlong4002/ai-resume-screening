@@ -23,6 +23,7 @@ import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.enums.RejectionReason;
 import com.screenly.jd.enums.SkillRequirementType;
 import com.screenly.jd.repository.JdSkillRepository;
+import com.screenly.jd.repository.JobApplicationRepository;
 import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.jd.service.ApplicationPipelineService;
 import com.screenly.jd.service.JobDescriptionService;
@@ -41,6 +42,11 @@ import com.screenly.resume.entity.ResumeSkill;
 import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.resume.repository.ResumeSkillRepository;
+import com.screenly.screening.entity.Screening;
+import com.screenly.screening.entity.ScreeningItem;
+import com.screenly.screening.enums.ScreeningStatus;
+import com.screenly.screening.repository.ScreeningItemRepository;
+import com.screenly.screening.repository.ScreeningRepository;
 import com.screenly.skill.entity.Skill;
 import com.screenly.skill.service.SkillService;
 import com.screenly.storage.FileStorage;
@@ -68,6 +74,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +101,8 @@ public class DemoDataSeeder implements ApplicationRunner {
     static final String PASSWORD = "Demo@123456";
     private static final String BASE = "db/seed/demo/";
     private static final String CANDIDATE_CV = "cv01";
+    static final String DEMO_SCREENING = "Đợt lọc mẫu – Java Backend";
+    private static final String JAVA_JOB_TITLE = "Senior Java Backend Engineer";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -113,13 +122,22 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final OfferService offerService;
     private final JobDescriptionService jobDescriptionService;
     private final ObjectMapper objectMapper;
+    private final ScreeningRepository screeningRepository;
+    private final ScreeningItemRepository screeningItemRepository;
+    private final JobApplicationRepository jobApplicationRepository;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
         if (userRepository.existsByEmail(RECRUITER_EMAIL)) {
-            log.info("[demo] Demo data already present, skipping");
-            return;
+            log.info("[demo] Demo data already present, skipping the main seed");
+        } else {
+            seedAll();
         }
+        // Phần thêm sau (N30/N31): chạy riêng nên DB đã nạp demo trước đó vẫn nhận được
+        userRepository.findByEmail(RECRUITER_EMAIL).ifPresent(this::ensureDemoScreening);
+    }
+
+    private void seedAll() throws Exception {
         JsonNode dataset = readJson("dataset.json");
         User recruiter = saveUser(RECRUITER_EMAIL, "Demo Recruiter", Role.RECRUITER);
         recruiter.setCompany("Screenly Demo JSC");
@@ -145,6 +163,45 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
         log.info("[demo] Seeded {} CVs, {} jobs. Log in as {} or {} (password {})",
                 resumes.size(), jobs.size(), RECRUITER_EMAIL, CANDIDATE_EMAIL, PASSWORD);
+    }
+
+    /**
+     * Phiên lọc mẫu đã chấm xong cho tin Java (các CV của recruiter chưa có trong bảng), để thử Shortlist → bảng Tuyển
+     * dụng và "Đưa N người điểm cao nhất vào bảng" mà không gọi Gemini. Đã có phiên cùng tên thì bỏ qua.
+     */
+    private void ensureDemoScreening(User recruiter) {
+        if (screeningRepository.findByRecruiterIdOrderByCreatedAtDesc(recruiter.getId()).stream()
+                .anyMatch(sc -> DEMO_SCREENING.equals(sc.getName()))) {
+            return;
+        }
+        JobDescription javaJob = jdRepository.findAll().stream()
+                .filter(jd -> recruiter.getId().equals(jd.getOwnerId()) && JAVA_JOB_TITLE.equals(jd.getTitle()))
+                .findFirst().orElse(null);
+        if (javaJob == null) {
+            return;
+        }
+        Set<Long> onBoard = new HashSet<>();
+        jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(javaJob.getId()).forEach(a -> onBoard.add(a.getResumeId()));
+        List<Resume> cvs = resumeRepository.findByOwnerIdOrderByCreatedAtDesc(recruiter.getId()).stream()
+                .filter(r -> r.getStatus() == ResumeStatus.READY && !onBoard.contains(r.getId()))
+                .toList();
+        if (cvs.isEmpty()) {
+            return;
+        }
+        Screening screening = screeningRepository.save(Screening.builder().recruiterId(recruiter.getId())
+                .jdId(javaJob.getId()).name(DEMO_SCREENING).status(ScreeningStatus.COMPLETED).build());
+        String version = scoringEngine.formulaVersion(ScoringEngine.customWeights(javaJob));
+        for (Resume cv : cvs) {
+            screeningItemRepository.save(ScreeningItem.builder().screeningId(screening.getId()).resumeId(cv.getId()).build());
+            if (!matchResultRepository.existsByResumeIdAndJdIdAndFormulaVersion(cv.getId(), javaJob.getId(), version)) {
+                try {
+                    saveMatch(cv, javaJob);
+                } catch (IOException e) {
+                    log.warn("[demo] Could not store match for resume {}", cv.getId());
+                }
+            }
+        }
+        log.info("[demo] Added sample screening '{}' with {} CVs", DEMO_SCREENING, cvs.size());
     }
 
     private User saveUser(String email, String name, Role role) {

@@ -7,6 +7,8 @@ import com.screenly.jd.repository.JobDescriptionRepository;
 import com.screenly.jd.repository.OfferRepository;
 import com.screenly.matching.repository.MatchResultRepository;
 import com.screenly.resume.repository.ResumeRepository;
+import com.screenly.screening.repository.ScreeningItemRepository;
+import com.screenly.screening.repository.ScreeningRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +28,8 @@ class DemoDataSeederTest {
     @Autowired private MatchResultRepository matchResultRepository;
     @Autowired private JobApplicationRepository jobApplicationRepository;
     @Autowired private OfferRepository offerRepository;
+    @Autowired private ScreeningRepository screeningRepository;
+    @Autowired private ScreeningItemRepository screeningItemRepository;
 
     @Test
     void seedsAccountsCvsJobsMatchesAndPipeline_Idempotent() throws Exception {
@@ -39,8 +43,12 @@ class DemoDataSeederTest {
                 .contains(JobApplicationStatus.REVIEWING, JobApplicationStatus.SHORTLISTED, JobApplicationStatus.INTERVIEW,
                         JobApplicationStatus.OFFER, JobApplicationStatus.HIRED, JobApplicationStatus.REJECTED);
         assertThat(offerRepository.count()).isEqualTo(1);
+        // Phiên lọc mẫu đã chấm xong, có CV
+        assertThat(screeningRepository.findAll()).filteredOn(sc -> DemoDataSeeder.DEMO_SCREENING.equals(sc.getName())).singleElement()
+                .satisfies(sc -> assertThat(screeningItemRepository.findByScreeningIdOrderByCreatedAtDesc(sc.getId())).isNotEmpty());
 
         seeder.run(null);
         assertThat(resumeRepository.count()).isEqualTo(resumes);
+        assertThat(screeningRepository.findAll()).filteredOn(sc -> DemoDataSeeder.DEMO_SCREENING.equals(sc.getName())).hasSize(1);
     }
 }

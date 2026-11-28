@@ -117,7 +117,8 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
           ariaLabel={t.screeningTable.decisionFilter}
           idPrefix="ranking-decision"
         />
-        <div role="search" aria-label={t.screeningTable.filters} className="flex flex-col gap-3 md:flex-row md:items-end">
+        {/* Canh mép trên: dòng gợi ý dưới ô tìm kiếm không đẩy hai ô chọn bên cạnh lệch xuống */}
+        <div role="search" aria-label={t.screeningTable.filters} className="flex flex-col gap-3 md:flex-row md:items-start">
           <Input
             label={t.matchHistoryPage.searchLabel}
             containerClassName="flex-1"
