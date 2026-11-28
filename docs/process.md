@@ -17,6 +17,16 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 ## Hàng đợi (đã chọn, chưa làm)
 
+Lên kế hoạch 2026-11-28 (bạn yêu cầu ghi lại để làm ở phiên sau; thứ tự khuyên làm):
+
+- [ ] **G136, G137, G138** N36 form tạo / sửa tin đầy đủ (công ty, địa điểm, hình thức, loại hình, cấp bậc, lương, hạn nộp) + hiển thị + bộ lọc
+- [ ] **G139** A10 năm kinh nghiệm đúng ngành (formula v5)
+- [ ] **G140, G141** N37 gửi email thông báo (hỏi bạn trước vì thêm `spring-boot-starter-mail`)
+- [ ] **G143** N39 lưu việc làm
+- [ ] **G142** N38 mẫu tin nhắn cho ứng viên
+- [ ] **G144** T1 test nhập CV công khai vào phiên lọc
+- Để sau theo ý bạn: README (chưa làm), Docker, deploy, R5, chatbot C1–C7.
+
 Chọn ngày 2026-11-18 (bạn yêu cầu): sửa lỗi xóa trước, rồi ảnh đại diện.
 
 - [x] **G94** F21 Kho ứng viên: ẩn nút xóa trên CV không thuộc recruiter
@@ -133,6 +143,13 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G45** A8b Gemini đọc thẳng PDF scan làm dự phòng
 
 ## Đang làm
+
+- **Bàn giao 2026-11-28 (tối)** → đã push tới `645086a`. Hôm nay: N28b, N30 (A, B, C), N31, phiên lọc mẫu trong demo, N32 đóng tin đúng cách, N33 bảng là nơi quyết định duy nhất, N34 số lượng cần tuyển, N35 nộp lại sau khi rút đơn, ẩn Đã loại mặc định, nhắc tên công ty. Backend 376 test; migration tới V22 đã chạy trên MySQL 8.4.
+  - **Phiên sau bắt đầu từ** mục "Hàng đợi" ở trên, ưu tiên **G136 → G137 → G138** (form tạo / sửa tin đầy đủ, bạn yêu cầu).
+  - **Chưa xem bằng mắt:** gần như mọi tính năng từ 26/11 (bảng Tuyển dụng, lịch phỏng vấn, phiếu đánh giá, báo cáo, gợi ý, công khai CV, đóng tin, phiên lọc mẫu, so khớp bằng link, viết lại CV).
+  - Chạy demo (PowerShell): `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"`; tài khoản `demo.recruiter@screenly.dev` / `demo.candidate@screenly.dev`, mật khẩu `Demo@123456`.
+  - Gemini miễn phí: 20 lần / ngày / model, mở lại khoảng 14:00–15:00 giờ VN.
+  - Ngoài repo (chưa commit): `my-cv/`, `cnn.excalidraw`, `info.md`, `results/`.
 
 - **Bàn giao 2026-11-27 (tối)** → đã push lên GitHub. Từ 26/11: N2, N3, N12, N20–N27 (lịch phỏng vấn, so khớp bằng link + AI lọc, báo hết lượt AI, lưu kết quả AI, báo cáo tuyển dụng, phiếu đánh giá, gợi ý việc làm / ứng viên, dữ liệu demo), F12, F27, F28, A1 (+ sửa học vấn tiếng Việt, alias). Model chat `gemini-3.5-flash`. Backend 369 test.  - **Chưa chạy trên MySQL:** V19, V20 (Docker tắt khi chạy test). Bật Docker rồi `./mvnw test`.  - **Chưa xem bằng mắt:** gần như toàn bộ tính năng mới. Cách nhanh: `mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"`, đăng nhập `demo.recruiter@screenly.dev` / `demo.candidate@screenly.dev` (mật khẩu `Demo@123456`).  - **Hạn mức Gemini miễn phí:** 20 lần / ngày / model, mở lại khoảng 14:00–15:00 giờ VN.  - **Còn lại:** năm kinh nghiệm chỉ tính đúng ngành (A1 chỉ ra), N7, N19; để cuối: README, Docker, deploy, R5, chatbot.  - Ngoài repo (không commit): `my-cv/`, `cnn.excalidraw`, `zalo-ai-datamate/` (nên chuyển ra ngoài repo).
 - **Bàn giao 2026-11-26 (tối)** → đã làm F27, F28, N2, N12, N3, A1 (code + dữ liệu), N20 lịch phỏng vấn, F12 dọn phụ thuộc module. Commit local tới `2aee27e`, **chưa push** (5 commit sau `daf560c`).
