@@ -89,6 +89,9 @@ public interface JobDescriptionService {
      */
     JdResponse closeJob(Long id, boolean rejectRemaining);
 
+    /** N34: đặt số người cần tuyển (1–999); null = bỏ. Chủ tin / ADMIN. */
+    JdResponse updateHeadcount(Long id, Integer headcount);
+
     /** N3: trọng số chấm điểm riêng (chủ tin / ADMIN); null = về mặc định. Tổng phải bằng 100. */
     JdResponse updateJdWeights(Long id, JdWeights weights);
 

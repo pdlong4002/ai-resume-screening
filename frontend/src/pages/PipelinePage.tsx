@@ -8,7 +8,7 @@ import type { ApplicationSource, JobApplicationResponse, JobApplicationStatus, R
 import { useLanguageStore } from '../store';
 import { Button, Card, EmptyState, Input, PageHeader, Select, Skeleton } from '../ui';
 import { ImportTalentModal } from '../components/Screening';
-import { allCards, CandidateRecommendationsCard, PipelineBoard, PipelineCardDrawer, pipelineKey, RecruitmentReportCard, usePipelineMove, wantsOfferForm, type DrawerIntent } from '../components/Pipeline';
+import { allCards, CandidateRecommendationsCard, JobHiringPanel, PipelineBoard, PipelineCardDrawer, pipelineKey, RecruitmentReportCard, usePipelineMove, wantsOfferForm, type DrawerIntent } from '../components/Pipeline';
 
 const SOURCES: ApplicationSource[] = ['APPLICATION', 'SCREENING', 'TALENT_POOL'];
 
@@ -54,7 +54,10 @@ export const PipelinePage: React.FC = () => {
   });
   const board = boardQuery.data;
   // N32: tin đã đóng → bảng chỉ xem
-  const jdClosed = jds.find((j) => j.id === jdId)?.status === 'CLOSED';
+  const selectedJd = jds.find((j) => j.id === jdId);
+  const jdClosed = selectedJd?.status === 'CLOSED';
+  // N34: số người đã tuyển của tin (cột Đã tuyển)
+  const hiredCount = board?.columns.find((c) => c.status === 'HIRED')?.cards.length ?? 0;
   const cards = useMemo(() => allCards(board), [board]);
   const openCard = cards.find((c) => c.id === openCardId) ?? null;
 
@@ -179,6 +182,9 @@ export const PipelinePage: React.FC = () => {
           {t.closeJob.readOnlyBanner}
         </p>
       )}
+
+      {/* N34 + N30C: tiến độ tuyển (cần tuyển N) và các đợt lọc của tin */}
+      {selectedJd && board && <JobHiringPanel key={selectedJd.id} jd={selectedJd} hired={hiredCount} closed={jdClosed} />}
 
       {/* N24: báo cáo tuyển dụng của tin đang chọn */}
       {showReport && jdId > 0 && <RecruitmentReportCard key={jdId} jdId={jdId} />}

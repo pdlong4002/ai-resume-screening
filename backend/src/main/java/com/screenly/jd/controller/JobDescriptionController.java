@@ -120,6 +120,13 @@ public class JobDescriptionController {
         return ResponseEntity.ok(ApiResponse.success(jdUrlImportService.fetch(request.url())));
     }
 
+    @PutMapping("/{id}/headcount")
+    @Operation(summary = "N34: số người cần tuyển (bỏ trống = không đặt)")
+    public ResponseEntity<ApiResponse<JdResponse>> updateHeadcount(
+            @PathVariable("id") Long id, @RequestParam(name = "count", required = false) Integer count) {
+        return ResponseEntity.ok(ApiResponse.success(jdService.updateHeadcount(id, count)));
+    }
+
     @GetMapping("/{id}/close-preview")
     @Operation(summary = "N32: tóm tắt người còn trong quy trình trước khi đóng tin")
     public ResponseEntity<ApiResponse<JobClosePreview>> getClosePreview(@PathVariable("id") Long id) {

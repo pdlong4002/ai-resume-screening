@@ -95,6 +95,14 @@ export const jdService = {
     return response.data.result;
   },
 
+  /** N34: PUT /api/jds/{id}/headcount?count= (bỏ trống = không đặt) */
+  updateHeadcount: async (id: number, count: number | null): Promise<JdResponse> => {
+    const response = await apiClient.put<ApiResponse<JdResponse>>(API_ENDPOINTS.JDS.HEADCOUNT(id), null, {
+      params: count == null ? undefined : { count },
+    });
+    return response.data.result;
+  },
+
   /** N32: GET /api/jds/{id}/close-preview */
   getClosePreview: async (id: number): Promise<JobClosePreview> => {
     const response = await apiClient.get<ApiResponse<JobClosePreview>>(API_ENDPOINTS.JDS.CLOSE_PREVIEW(id));

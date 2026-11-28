@@ -164,7 +164,31 @@ class PipelineBoardTest {
                 });
     }
 
-/** N3: trọng số riêng của tin: tổng phải 100, chỉ chủ tin, gửi trống thì về mặc định. */    @Test    void jdWeights_MustSumTo100_OwnerOnly_AndCanReset() {        login(recruiter);        assertThatThrownBy(() -> jdService.updateJdWeights(jd.getId(), new JdWeights(50, 20, 20, 20)))                .isInstanceOf(AppException.class);        assertThat(jdService.updateJdWeights(jd.getId(), new JdWeights(60, 20, 10, 10)).getWeights())                .isEqualTo(new JdWeights(60, 20, 10, 10));        assertThat(jdService.updateJdWeights(jd.getId(), null).getWeights()).isNull();        login(candidate);        assertThatThrownBy(() -> jdService.updateJdWeights(jd.getId(), new JdWeights(60, 20, 10, 10)))                .isInstanceOf(AppException.class);    }
+    /** N34: số người cần tuyển 1–999, bỏ trống = không đặt, chỉ chủ tin. */
+    @Test
+    void headcount_ValidatedAndClearable() {
+        login(recruiter);
+        assertThat(jdService.updateHeadcount(jd.getId(), 2).getHeadcount()).isEqualTo(2);
+        assertThatThrownBy(() -> jdService.updateHeadcount(jd.getId(), 0)).isInstanceOf(AppException.class);
+        assertThat(jdService.updateHeadcount(jd.getId(), null).getHeadcount()).isNull();
+        login(candidate);
+        assertThatThrownBy(() -> jdService.updateHeadcount(jd.getId(), 3)).isInstanceOf(AppException.class);
+    }
+
+    /** N3: trọng số riêng của tin: tổng phải 100, chỉ chủ tin, gửi trống thì về mặc định. */
+    @Test
+    void jdWeights_MustSumTo100_OwnerOnly_AndCanReset() {
+        login(recruiter);
+        assertThatThrownBy(() -> jdService.updateJdWeights(jd.getId(), new JdWeights(50, 20, 20, 20)))
+                .isInstanceOf(AppException.class);
+        assertThat(jdService.updateJdWeights(jd.getId(), new JdWeights(60, 20, 10, 10)).getWeights())
+                .isEqualTo(new JdWeights(60, 20, 10, 10));
+        assertThat(jdService.updateJdWeights(jd.getId(), null).getWeights()).isNull();
+        login(candidate);
+        assertThatThrownBy(() -> jdService.updateJdWeights(jd.getId(), new JdWeights(60, 20, 10, 10)))
+                .isInstanceOf(AppException.class);
+    }
+
     @Test
     void candidateAlreadyOnBoardWithAnotherCv_IsNotAddedTwice() {
         Resume secondCv = saveResume(candidate.getId(), "candidate-v2.pdf");

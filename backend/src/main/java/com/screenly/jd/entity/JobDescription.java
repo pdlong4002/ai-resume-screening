@@ -54,6 +54,10 @@ public class JobDescription extends BaseEntity {
     @Column(name = "weight_education")
     private Integer weightEducation;
 
+    /** N34: số người cần tuyển (NULL = không đặt). */
+    @Column(name = "headcount")
+    private Integer headcount;
+
     @Column(name = "education_level", length = 50)
     private String educationLevel;
 

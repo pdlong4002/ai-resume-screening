@@ -8,3 +8,4 @@ export * from './InterviewSection';
 export * from './RecruitmentReportCard';
 export * from './InterviewFeedbackSection';
 export * from './CandidateRecommendationsCard';
+export * from './JobHiringPanel';

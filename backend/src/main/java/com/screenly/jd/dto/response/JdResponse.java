@@ -27,6 +27,9 @@ public class JdResponse {
 
     /** N29: công ty trong hồ sơ của recruiter đăng tin; null nếu chưa điền. */
     private String companyName;
+
+    /** N34: số người cần tuyển; null nếu chưa đặt. */
+    private Integer headcount;
     private String educationLevel;
     private com.screenly.jd.enums.JdStatus status;
     private Long applicationsCount;

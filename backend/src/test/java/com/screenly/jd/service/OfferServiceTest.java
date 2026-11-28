@@ -10,6 +10,7 @@ import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
+import com.screenly.jd.dto.request.JdApplyRequest;
 import com.screenly.jd.dto.request.SendOfferRequest;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import com.screenly.jd.entity.JobApplication;
@@ -308,6 +309,21 @@ class OfferServiceTest {
         assertThat(offerRepository.findById(offerId).orElseThrow().getStatus()).isEqualTo(OfferStatus.WITHDRAWN);
         assertThat(notificationRepository.findAll()).extracting(Notification::getType).contains(NotificationType.APPLICATION_STATUS_CHANGED);
         assertInvalid(() -> pipelineService.moveStage(card.getId(), JobApplicationStatus.REVIEWING, null));
+    }
+
+    /** N35: ứng viên tự rút đơn thì nộp lại được (dùng lại thẻ cũ, về Mới ứng tuyển); đơn còn chạy thì không nộp trùng. */
+    @Test
+    void candidateCanReapplyAfterWithdrawing() {
+        login(candidate);
+        JdApplyRequest apply = new JdApplyRequest();
+        apply.setResumeId(card.getResumeId());
+        assertInvalid(() -> jdService.applyToJob(jd.getId(), apply));
+
+        pipelineService.withdraw(card.getId());
+        JobApplicationResponse again = jdService.applyToJob(jd.getId(), apply);
+
+        assertThat(again.getId()).isEqualTo(card.getId());
+        assertThat(again.getStatus()).isEqualTo(JobApplicationStatus.APPLIED);
     }
 
     private Long sendAsRecruiter() {

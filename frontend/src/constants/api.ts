@@ -32,6 +32,7 @@ export const API_ENDPOINTS = {
     WEIGHTS: (id: number | string) => `/jds/${id}/weights`,
     CLOSE_PREVIEW: (id: number | string) => `/jds/${id}/close-preview`,
     CLOSE: (id: number | string) => `/jds/${id}/close`,
+    HEADCOUNT: (id: number | string) => `/jds/${id}/headcount`,
     APPLY: (id: number | string) => `/jds/${id}/apply`,
     APPLICATIONS: (id: number | string) => `/jds/${id}/applications`,
     APPLICATION_DELETE: (applicationId: number | string) => `/jds/applications/${applicationId}`,

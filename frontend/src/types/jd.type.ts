@@ -56,6 +56,8 @@ export interface JdResponse {
   status?: JdStatus;
   /** N29: công ty trong hồ sơ của recruiter đăng tin */
   companyName?: string | null;
+  /** N34: số người cần tuyển; null nếu chưa đặt */
+  headcount?: number | null;
   /** N3: trọng số chấm điểm riêng (phần trăm, tổng 100); null = mặc định */
   weights?: JdWeights | null;
   applicationsCount?: number;

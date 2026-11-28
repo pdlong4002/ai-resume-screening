@@ -399,7 +399,9 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             applicationsCount = jobApplicationRepository.countByJdId(jd.getId());
             User currentUser = securityUtils.getAuthenticatedUser();
             if (currentUser != null) {
-                hasApplied = jobApplicationRepository.existsByJdIdAndCandidateId(jd.getId(), currentUser.getId());
+                // N35: đơn đã tự rút thì coi như chưa ứng tuyển (được nộp lại)
+                hasApplied = jobApplicationRepository.findByJdIdAndCandidateId(jd.getId(), currentUser.getId())
+                        .filter(a -> !isWithdrawn(a)).isPresent();
             }
         } catch (Exception ignored) {}
 
@@ -411,6 +413,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .sourceType(jd.getSourceType())
                 .minYears(jd.getMinYears())
                 .weights(weightsOf(jd))
+                .headcount(jd.getHeadcount())
                 .companyName(userLookupService.findById(jd.getOwnerId()).map(User::getCompany).filter(StringUtils::hasText).orElse(null))
                 .educationLevel(jd.getEducationLevel())
                 .status(jd.getStatus())
@@ -517,6 +520,17 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         return updateJdStatus(id, JdStatus.CLOSED);
     }
 
+    @Override
+    @Transactional
+    public JdResponse updateHeadcount(Long id, Integer headcount) {
+        JobDescription jd = findOwnedJd(id);
+        if (headcount != null && (headcount < 1 || headcount > 999)) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Số người cần tuyển phải từ 1 đến 999.");
+        }
+        jd.setHeadcount(headcount);
+        return toJdResponse(jdRepository.save(jd));
+    }
+
     private JobDescription findOwnedJd(Long id) {
         JobDescription jd = jdRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
@@ -569,15 +583,30 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         User currentUser = securityUtils.getAuthenticatedUser();
 
-        if (jobApplicationRepository.existsByJdIdAndCandidateId(jdId, currentUser.getId())) {
-            throw new AppException(ErrorCode.INVALID_INPUT, "Bạn đã nộp hồ sơ ứng tuyển vào vị trí này rồi.");
-        }
-
         Resume resume = resumeLookupService.findById(request.getResumeId())
                 .orElseThrow(() -> new AppException(ErrorCode.RESUME_NOT_FOUND, "Hồ sơ CV không tồn tại."));
 
         if (!resume.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền sử dụng hồ sơ CV này.");
+        }
+
+        JobApplication previous = jobApplicationRepository.findByJdIdAndCandidateId(jdId, currentUser.getId()).orElse(null);
+        if (previous != null) {
+            if (!isWithdrawn(previous)) {
+                throw new AppException(ErrorCode.INVALID_INPUT, "Bạn đã nộp hồ sơ ứng tuyển vào vị trí này rồi.");
+            }
+            // N35: ứng viên từng tự rút đơn thì nộp lại được: dùng lại thẻ cũ (giữ lịch sử), về bước Mới ứng tuyển
+            JobApplication sameCv = jobApplicationRepository.findByJdIdAndResumeId(jdId, resume.getId()).orElse(null);
+            if (sameCv != null && !sameCv.getId().equals(previous.getId())) {
+                throw new AppException(ErrorCode.INVALID_INPUT, "CV này đã có trong quy trình tuyển dụng của tin.");
+            }
+            previous.setResumeId(resume.getId());
+            previous.setNote(request.getNote());
+            jobApplicationRepository.save(previous);
+            pipelineService.transition(previous, jd, JobApplicationStatus.APPLIED, null, currentUser.getId(), false);
+            log.info("Candidate id={} re-applied to JD id={} after withdrawing (card id={})", currentUser.getId(), jdId, previous.getId());
+            eventPublisher.publishEvent(new JobApplicationSubmittedEvent(previous.getId(), resume.getId(), jdId));
+            return applicationMapper.toResponse(previous, JobApplicationMapper.View.CANDIDATE);
         }
 
         // N18: CV này có thể đã là một thẻ do recruiter thêm từ Kho ứng viên / phiên lọc (chưa gắn ứng viên).
@@ -735,5 +764,10 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .build());
 
         return defaults;
+    }
+
+    /** N35: đơn ứng viên tự rút (Đã loại, lý do WITHDRAWN). */
+    private static boolean isWithdrawn(JobApplication a) {
+        return a.getStatus() == JobApplicationStatus.REJECTED && a.getRejectionReason() == RejectionReason.WITHDRAWN;
     }
 }
