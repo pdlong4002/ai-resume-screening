@@ -34,6 +34,7 @@ export const PipelinePage: React.FC = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [showSuggest, setShowSuggest] = useState(false);
+  const [showClosed, setShowClosed] = useState(false);
   const [addNonce, setAddNonce] = useState(0);
 
   const jdsQuery = useQuery({ queryKey: ['jds', 'mine'], queryFn: () => jdService.getMyJobDescriptions() });
@@ -52,6 +53,8 @@ export const PipelinePage: React.FC = () => {
     enabled: jdId > 0,
   });
   const board = boardQuery.data;
+  // N32: tin đã đóng → bảng chỉ xem
+  const jdClosed = jds.find((j) => j.id === jdId)?.status === 'CLOSED';
   const cards = useMemo(() => allCards(board), [board]);
   const openCard = cards.find((c) => c.id === openCardId) ?? null;
 
@@ -142,7 +145,7 @@ export const PipelinePage: React.FC = () => {
           <Button
             variant="secondary"
             leftIcon={<UserPlus className="size-4" aria-hidden="true" />}
-            disabled={!jdId}
+            disabled={!jdId || jdClosed}
             aria-expanded={showSuggest}
             onClick={() => setShowSuggest((v) => !v)}
           >
@@ -159,7 +162,7 @@ export const PipelinePage: React.FC = () => {
           </Button>
           <Button
             leftIcon={<Plus className="size-4" aria-hidden="true" />}
-            disabled={!board}
+            disabled={!board || jdClosed}
             onClick={() => {
               setAddNonce((n) => n + 1);
               setAddOpen(true);
@@ -171,10 +174,16 @@ export const PipelinePage: React.FC = () => {
         }
       />
 
+      {jdClosed && (
+        <p role="status" className="rounded-control border border-line bg-surface-muted px-4 py-2.5 text-sm text-ink-soft">
+          {t.closeJob.readOnlyBanner}
+        </p>
+      )}
+
       {/* N24: báo cáo tuyển dụng của tin đang chọn */}
       {showReport && jdId > 0 && <RecruitmentReportCard key={jdId} jdId={jdId} />}
       {/* N26: ứng viên gợi ý cho tin đang chọn */}
-      {showSuggest && jdId > 0 && <CandidateRecommendationsCard key={jdId} jdId={jdId} />}
+      {showSuggest && jdId > 0 && !jdClosed && <CandidateRecommendationsCard key={jdId} jdId={jdId} />}
 
       <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-end">
         <Select
@@ -185,11 +194,19 @@ export const PipelinePage: React.FC = () => {
             setOpenCardId(null);
             setSearchParams({ jd: e.target.value }, { replace: true });
           }}
-          options={jds.map((j) => ({
-            value: String(j.id),
-            label: tp.jobOption.replace('{title}', j.title).replace('{count}', String(j.applicationsCount ?? 0)),
-          }))}
+          options={jds
+            .filter((j) => showClosed || j.status !== 'CLOSED' || j.id === jdId)
+            .map((j) => ({
+              value: String(j.id),
+              label:
+                tp.jobOption.replace('{title}', j.title).replace('{count}', String(j.applicationsCount ?? 0)) +
+                (j.status === 'CLOSED' ? ` · ${t.closeJob.closedTag}` : ''),
+            }))}
         />
+        <label className="inline-flex cursor-pointer items-center gap-2 pb-2.5 text-sm text-ink-soft">
+          <input type="checkbox" className="size-4 accent-brand-700" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
+          {t.closeJob.showClosed}
+        </label>
         <Input
           label={tp.search}
           containerClassName="flex-1"
@@ -230,6 +247,7 @@ export const PipelinePage: React.FC = () => {
         />
       ) : (
         <PipelineBoard
+          readOnly={jdClosed}
           board={board}
           visible={visible}
           busyIds={busyIds}

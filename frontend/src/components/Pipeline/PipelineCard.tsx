@@ -16,6 +16,8 @@ export interface PipelineCardProps {
   /** F24: mở ngăn kéo thẳng tới form gửi offer */
   onOpenOffer?: (card: JobApplicationResponse) => void;
   onMove: (card: JobApplicationResponse, target: JobApplicationStatus) => void;
+  /** N32: tin đã đóng → không chuyển bước */
+  readOnly?: boolean;
   onDragStart?: (card: JobApplicationResponse) => void;
   onDragEnd?: () => void;
 }
@@ -26,7 +28,7 @@ const fitTone = (score: number): BadgeTone => (score >= 75 ? 'success' : score >
  * N18: một thẻ ứng viên trên bảng. Tên là nút mở ngăn kéo chi tiết; "Chuyển sang…" là ô chọn riêng
  * (không lồng trong nút). Kéo-thả chỉ là cách nhanh hơn, mọi việc vẫn làm được bằng bàn phím.
  */
-export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, busy, onOpen, onOpenOffer, onMove, onDragStart, onDragEnd }) => {
+export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, busy, onOpen, onOpenOffer, onMove, onDragStart, onDragEnd, readOnly = false }) => {
   const { t, lang } = useLanguageStore();
   const tp = t.pipelinePage;
   const name = card.candidateName && card.candidateName !== 'N/A' ? card.candidateName : card.resumeFilename || '—';
@@ -128,7 +130,7 @@ export const PipelineCard: React.FC<PipelineCardProps> = ({ card, draggable, bus
           {days === 0 ? tp.today : tp.daysInStage.replace('{days}', String(days))}
           {stale && <span className="sr-only"> ({tp.stale})</span>}
         </span>
-        <MoveToSelect card={card} name={name} disabled={busy} onMove={(target) => onMove(card, target)} />
+        {!readOnly && <MoveToSelect card={card} name={name} disabled={busy} onMove={(target) => onMove(card, target)} />}
       </div>
     </article>
   );

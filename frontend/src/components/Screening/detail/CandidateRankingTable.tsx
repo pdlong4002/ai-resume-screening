@@ -266,6 +266,10 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
                       )}
                     </TD>
                     <TD className="text-center" onClick={(e) => e.stopPropagation()}>
+                      {/* N33: đã vào bảng Tuyển dụng thì quyết định ở bảng, không đổi ở đây */}
+                      {c.pipelineStatus ? (
+                        <span className="text-xs font-semibold text-muted">{t.screeningNextStep.decidedOnBoard}</span>
+                      ) : (
                       <div role="group" aria-label={`${t.screening.decision}: ${name}`} className="inline-flex gap-1 rounded-control bg-brand-100 p-0.5">
                         <button
                           type="button"
@@ -290,6 +294,7 @@ const CandidateRankingTableBase: React.FC<CandidateRankingTableProps> = ({
                           {t.screening.rejectBtn}
                         </button>
                       </div>
+                      )}
                     </TD>
                     <TD className="text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex flex-col items-end gap-1.5">

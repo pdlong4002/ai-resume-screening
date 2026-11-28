@@ -7,5 +7,7 @@ public enum RejectionReason {
     WITHDRAWN,
     /** F23: đã tuyển rồi hủy (không đến nhận việc, hủy hợp đồng…) */
     CANCELLED_AFTER_HIRE,
+    /** N32: tin đã đóng, người còn trong quy trình được loại cùng lúc (ứng viên nhận thông báo) */
+    JOB_CLOSED,
     OTHER
 }

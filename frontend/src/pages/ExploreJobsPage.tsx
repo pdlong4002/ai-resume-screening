@@ -4,7 +4,7 @@ import { Briefcase, Calendar, Clock, GraduationCap, RefreshCw, Search, Sparkles,
 import { toast } from 'sonner';
 import { jdService, pipelineService } from '../services';
 import type { JdResponse, JobApplicationResponse } from '../types';
-import { JobDescriptionModal, ApplyJobModal, JdApplicantsModal } from '../components/JD';
+import { CloseJobDialog, JobDescriptionModal, ApplyJobModal, JdApplicantsModal } from '../components/JD';
 import { JobRecommendationsCard } from '../components/Match';
 import { NewMatchDialog } from '../components/Match';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -55,6 +55,7 @@ export const ExploreJobsPage: React.FC = () => {
   const [withdrawApp, setWithdrawApp] = useState<JobApplicationResponse | null>(null);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [closingJd, setClosingJd] = useState<JdResponse | null>(null);
 
   const jobsQuery = useQuery({ queryKey: JOBS_KEY, queryFn: () => jdService.getExploreJobs() });
   const appsQuery = useQuery({
@@ -120,7 +121,12 @@ export const ExploreJobsPage: React.FC = () => {
   };
 
   const toggleStatus = async (jd: JdResponse) => {
-    const nextStatus = jd.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
+    // N32: đóng tin qua hộp thoại (loại người còn lại, rút offer); mở lại thì đổi trạng thái thẳng
+    if (jd.status !== 'CLOSED') {
+      setClosingJd(jd);
+      return;
+    }
+    const nextStatus = 'OPEN';
     setTogglingId(jd.id);
     try {
       await jdService.updateJdStatus(jd.id, nextStatus);
@@ -428,6 +434,16 @@ export const ExploreJobsPage: React.FC = () => {
         open={matchDialog.open}
         jd={matchDialog.jd}
         onClose={() => setMatchDialog((m) => ({ ...m, open: false }))}
+      />
+      <CloseJobDialog
+        jd={closingJd}
+        onClose={() => setClosingJd(null)}
+        onClosed={(updated) => {
+          queryClient.setQueryData<JdResponse[]>(JOBS_KEY, (prev) => prev?.map((item) => (item.id === updated.id ? { ...item, status: 'CLOSED' } : item)));
+          queryClient.invalidateQueries({ queryKey: ['jobs', 'explore'] });
+          queryClient.invalidateQueries({ queryKey: ['jds', 'mine'] });
+          toast.success(t.closeJob.closed);
+        }}
       />
     </div>
   );

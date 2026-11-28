@@ -52,6 +52,7 @@ public class OfferServiceImpl implements OfferService {
                 .orElseThrow(() -> new AppException(ErrorCode.APPLICATION_NOT_FOUND, "Không tìm thấy hồ sơ ứng tuyển."));
         JobDescription jd = findJd(app.getJdId());
         User actor = requireJdOwner(jd);
+        ApplicationPipelineServiceImpl.requireOpenJob(jd);
 
         // F24: gửi được từ mọi bước còn chạy (kéo sang cột Offer = gửi offer); hồ sơ đã kết thúc thì không
         if (app.getStatus() == JobApplicationStatus.HIRED || app.getStatus() == JobApplicationStatus.REJECTED) {

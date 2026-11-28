@@ -39,6 +39,7 @@ import com.screenly.jd.dto.response.StageEventResponse;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.dto.response.ImportedJdResponse;
+import com.screenly.jd.dto.response.JobClosePreview;
 import com.screenly.jd.dto.response.RecruitmentReportResponse;
 import com.screenly.jd.dto.response.JobApplicationResponse;
 import jakarta.validation.Valid;
@@ -117,6 +118,19 @@ public class JobDescriptionController {
     @Operation(summary = "N21: lấy chữ của một trang tin tuyển dụng từ link (không lưu; trang chặn / cần đăng nhập thì báo tự copy)")
     public ResponseEntity<ApiResponse<ImportedJdResponse>> fetchJdFromUrl(@RequestBody @Valid JdUrlRequest request) {
         return ResponseEntity.ok(ApiResponse.success(jdUrlImportService.fetch(request.url())));
+    }
+
+    @GetMapping("/{id}/close-preview")
+    @Operation(summary = "N32: tóm tắt người còn trong quy trình trước khi đóng tin")
+    public ResponseEntity<ApiResponse<JobClosePreview>> getClosePreview(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(ApiResponse.success(jdService.getClosePreview(id)));
+    }
+
+    @PostMapping("/{id}/close")
+    @Operation(summary = "N32: đóng tin; rejectRemaining=true loại người còn lại (báo ứng viên, rút offer đang chờ)")
+    public ResponseEntity<ApiResponse<JdResponse>> closeJob(
+            @PathVariable("id") Long id, @RequestParam(name = "rejectRemaining", defaultValue = "true") boolean rejectRemaining) {
+        return ResponseEntity.ok(ApiResponse.success(jdService.closeJob(id, rejectRemaining)));
     }
 
     @PatchMapping("/{id}/status")

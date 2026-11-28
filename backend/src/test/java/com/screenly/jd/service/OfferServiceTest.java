@@ -292,6 +292,24 @@ class OfferServiceTest {
                 .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 
+    /** N32: đóng tin loại người còn lại (lý do JOB_CLOSED, rút offer đang chờ, báo ứng viên); bảng chỉ xem. */
+    @Test
+    void closeJob_RejectsRemaining_WithdrawsOffer_BoardReadOnly() {
+        Long offerId = sendAsRecruiter();
+        login(recruiter);
+        assertThat(jdService.getClosePreview(jd.getId()).pendingOffers()).isEqualTo(1);
+        assertThat(jdService.getClosePreview(jd.getId()).activeCandidates()).isEqualTo(1);
+
+        jdService.closeJob(jd.getId(), true);
+
+        JobApplication closed = jobApplicationRepository.findById(card.getId()).orElseThrow();
+        assertThat(closed.getStatus()).isEqualTo(JobApplicationStatus.REJECTED);
+        assertThat(closed.getRejectionReason()).isEqualTo(RejectionReason.JOB_CLOSED);
+        assertThat(offerRepository.findById(offerId).orElseThrow().getStatus()).isEqualTo(OfferStatus.WITHDRAWN);
+        assertThat(notificationRepository.findAll()).extracting(Notification::getType).contains(NotificationType.APPLICATION_STATUS_CHANGED);
+        assertInvalid(() -> pipelineService.moveStage(card.getId(), JobApplicationStatus.REVIEWING, null));
+    }
+
     private Long sendAsRecruiter() {
         login(recruiter);
         Long offerId = offerService.send(card.getId(), request(Instant.now().plus(3, ChronoUnit.DAYS))).getOffer().getId();

@@ -5,7 +5,7 @@ import { Briefcase, Calendar, Clock, Eye, GraduationCap, Plus, RefreshCw, Rocket
 import { toast } from 'sonner';
 import { jdService } from '../services';
 import type { JdResponse } from '../types';
-import { JobDescriptionModal, JdApplicantsModal, JdWeightsModal } from '../components/JD';
+import { CloseJobDialog, JobDescriptionModal, JdApplicantsModal, JdWeightsModal } from '../components/JD';
 import { useLanguageStore } from '../store';
 import {
   Badge,
@@ -216,6 +216,7 @@ export const JobOpeningsPage: React.FC = () => {
   const [deleteJd, setDeleteJd] = useState<JdResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [closingJd, setClosingJd] = useState<JdResponse | null>(null);
   const [create, setCreate] = useState({ open: false, nonce: 0 });
 
   const jdsQuery = useQuery({ queryKey: JDS_KEY, queryFn: () => jdService.getMyJobDescriptions() });
@@ -271,7 +272,12 @@ export const JobOpeningsPage: React.FC = () => {
   };
 
   const toggleStatus = async (jd: JdResponse) => {
-    const nextStatus = jd.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
+    // N32: đóng tin qua hộp thoại (loại người còn lại, rút offer); mở lại thì đổi trạng thái thẳng
+    if (jd.status !== 'CLOSED') {
+      setClosingJd(jd);
+      return;
+    }
+    const nextStatus = 'OPEN';
     setTogglingId(jd.id);
     try {
       await jdService.updateJdStatus(jd.id, nextStatus);
@@ -521,6 +527,16 @@ export const JobOpeningsPage: React.FC = () => {
       />
 
       <CreateJdDialog key={create.nonce} open={create.open} onClose={() => setCreate((c) => ({ ...c, open: false }))} onCreated={handleCreated} />
+      <CloseJobDialog
+        jd={closingJd}
+        onClose={() => setClosingJd(null)}
+        onClosed={(updated) => {
+          queryClient.setQueryData<JdResponse[]>(JDS_KEY, (prev) => prev?.map((item) => (item.id === updated.id ? { ...item, status: 'CLOSED' } : item)));
+          queryClient.invalidateQueries({ queryKey: ['jobs', 'explore'] });
+          queryClient.invalidateQueries({ queryKey: ['jds', 'mine'] });
+          toast.success(t.closeJob.closed);
+        }}
+      />
     </div>
   );
 };

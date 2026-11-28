@@ -9,6 +9,7 @@ import type {
   JdSubmitResponse,
   JdWeights,
   ImportedJdResponse,
+  JobClosePreview,
 } from '../types';
 
 export const jdService = {
@@ -91,6 +92,18 @@ export const jdService = {
    */
   fetchFromUrl: async (url: string): Promise<ImportedJdResponse> => {
     const response = await apiClient.post<ApiResponse<ImportedJdResponse>>(API_ENDPOINTS.JDS.FETCH_URL, { url });
+    return response.data.result;
+  },
+
+  /** N32: GET /api/jds/{id}/close-preview */
+  getClosePreview: async (id: number): Promise<JobClosePreview> => {
+    const response = await apiClient.get<ApiResponse<JobClosePreview>>(API_ENDPOINTS.JDS.CLOSE_PREVIEW(id));
+    return response.data.result;
+  },
+
+  /** N32: POST /api/jds/{id}/close?rejectRemaining= */
+  closeJob: async (id: number, rejectRemaining: boolean): Promise<JdResponse> => {
+    const response = await apiClient.post<ApiResponse<JdResponse>>(API_ENDPOINTS.JDS.CLOSE(id), null, { params: { rejectRemaining } });
     return response.data.result;
   },
 

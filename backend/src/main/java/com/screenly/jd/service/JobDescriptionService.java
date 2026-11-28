@@ -1,6 +1,7 @@
 package com.screenly.jd.service;
 
 import com.screenly.jd.dto.JdWeights;
+import com.screenly.jd.dto.response.JobClosePreview;
 import com.screenly.auth.entity.User;
 import com.screenly.jd.dto.request.JdCreateRequest;
 import com.screenly.jd.entity.JobDescription;
@@ -78,6 +79,15 @@ public interface JobDescriptionService {
      * Bật / tắt trạng thái tuyển dụng của JD (OPEN / CLOSED).
      */
     JdResponse updateJdStatus(Long id, JdStatus status);
+
+    /** N32: tóm tắt người còn trong quy trình trước khi đóng tin (chủ tin / ADMIN). */
+    JobClosePreview getClosePreview(Long id);
+
+    /**
+     * N32: đóng tin. rejectRemaining = true thì loại mọi người còn trong quy trình (lý do JOB_CLOSED, ứng viên được báo,
+     * offer đang chờ tự rút). Sau khi đóng, bảng Tuyển dụng của tin chỉ xem.
+     */
+    JdResponse closeJob(Long id, boolean rejectRemaining);
 
     /** N3: trọng số chấm điểm riêng (chủ tin / ADMIN); null = về mặc định. Tổng phải bằng 100. */
     JdResponse updateJdWeights(Long id, JdWeights weights);

@@ -1,5 +1,9 @@
 package com.screenly.jd.service;
 
+import com.screenly.jd.repository.OfferRepository;
+import com.screenly.jd.enums.RejectionReason;
+import com.screenly.jd.enums.OfferStatus;
+import com.screenly.jd.dto.response.JobClosePreview;
 import com.screenly.jd.dto.JdWeights;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.event.JobApplicationSubmittedEvent;
@@ -41,6 +45,7 @@ import org.springframework.util.StringUtils;
 import com.screenly.auth.enums.Role;
 import com.screenly.resume.entity.Resume;
 import com.screenly.screening.service.ScreeningLookupService;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -86,6 +91,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final UserLookupService userLookupService;
     private final PlatformTransactionManager transactionManager;
     private final ApplicationPipelineService pipelineService;
+    private final OfferRepository offerRepository;
     private final JobApplicationMapper applicationMapper;
 
     /*
@@ -466,6 +472,59 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 Map.of("from", String.valueOf(previousStatus), "to", saved.getStatus().name()));
         log.info("Updated JD id={} status to {}", id, jd.getStatus());
         return toJdResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobClosePreview getClosePreview(Long id) {
+        JobDescription jd = findOwnedJd(id);
+        List<JobApplication> apps = jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jd.getId());
+        Instant now = Instant.now();
+        int active = 0, interviews = 0, hired = 0;
+        for (JobApplication a : apps) {
+            if (a.getStatus() == JobApplicationStatus.HIRED) {
+                hired++;
+            } else if (a.getStatus() != JobApplicationStatus.REJECTED) {
+                active++;
+                if (a.getStatus() == JobApplicationStatus.INTERVIEW && a.getInterviewAt() != null && a.getInterviewAt().isAfter(now)) {
+                    interviews++;
+                }
+            }
+        }
+        List<Long> ids = apps.stream().map(JobApplication::getId).toList();
+        int offers = ids.isEmpty() ? 0 : (int) offerRepository.findByApplicationIdInOrderByCreatedAtDescIdDesc(ids).stream()
+                .filter(o -> o.getStatus() == OfferStatus.SENT && (o.getExpiresAt() == null || o.getExpiresAt().isAfter(now)))
+                .count();
+        return new JobClosePreview(active, offers, interviews, hired);
+    }
+
+    @Override
+    @Transactional
+    public JdResponse closeJob(Long id, boolean rejectRemaining) {
+        JobDescription jd = findOwnedJd(id);
+        User actor = securityUtils.getAuthenticatedUser();
+        if (rejectRemaining) {
+            int rejected = 0;
+            for (JobApplication a : jobApplicationRepository.findByJdIdOrderByCreatedAtDesc(jd.getId())) {
+                if (a.getStatus() != JobApplicationStatus.HIRED && a.getStatus() != JobApplicationStatus.REJECTED) {
+                    // transition: ghi lịch sử, rút offer đang chờ, báo ứng viên (F27: lần đầu bị loại)
+                    pipelineService.transition(a, jd, JobApplicationStatus.REJECTED, RejectionReason.JOB_CLOSED, actor.getId(), true);
+                    rejected++;
+                }
+            }
+            log.info("Closing JD id={}: rejected {} remaining candidate(s)", id, rejected);
+        }
+        return updateJdStatus(id, JdStatus.CLOSED);
+    }
+
+    private JobDescription findOwnedJd(Long id) {
+        JobDescription jd = jdRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
+        User currentUser = securityUtils.getAuthenticatedUser();
+        if (!jd.getOwnerId().equals(currentUser.getId()) && currentUser.getRole() != Role.ADMIN) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền với tin tuyển dụng này.");
+        }
+        return jd;
     }
 
     @Override

@@ -165,6 +165,23 @@ class ScreeningToPipelineTest {
         assertThat(jobApplicationRepository.findByJdIdAndResumeId(screening.getJdId(), other.getResumeId())).isEmpty();
     }
 
+    /** N33: đã vào bảng thì không đổi quyết định ở phiên lọc nữa (ghi chú vẫn sửa được). */
+    @Test
+    void decisionLockedOnceOnBoard() {
+        ScreeningItem pending = items.get(2);
+        UpdateScreeningItemRequest shortlist = new UpdateScreeningItemRequest();
+        shortlist.setDecision(ScreeningDecision.SHORTLISTED);
+        screeningService.updateItemDecision(screening.getId(), pending.getId(), shortlist);
+
+        UpdateScreeningItemRequest reject = new UpdateScreeningItemRequest();
+        reject.setDecision(ScreeningDecision.REJECTED);
+        assertThatThrownBy(() -> screeningService.updateItemDecision(screening.getId(), pending.getId(), reject))
+                .isInstanceOf(AppException.class);
+        UpdateScreeningItemRequest note = new UpdateScreeningItemRequest();
+        note.setNote("Gọi lại tuần sau");
+        assertThat(screeningService.updateItemDecision(screening.getId(), pending.getId(), note).getNote()).isEqualTo("Gọi lại tuần sau");
+    }
+
     /** N30B: đưa N người điểm cao nhất (chưa bị loại) vào bảng, tự Shortlist. */
     @Test
     void topScorersGoToBoard() {

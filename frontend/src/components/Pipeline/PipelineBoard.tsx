@@ -15,6 +15,8 @@ export interface PipelineBoardProps {
   /** F24: mở ngăn kéo thẳng tới form gửi offer */
   onOpenOffer: (card: JobApplicationResponse) => void;
   onMove: (card: JobApplicationResponse, target: JobApplicationStatus) => void;
+  /** N32: tin đã đóng → bảng chỉ xem (không kéo-thả, không chuyển bước) */
+  readOnly?: boolean;
 }
 
 const SECTION_PREVIEW = 5;
@@ -38,7 +40,7 @@ const nameOf = (card: JobApplicationResponse) =>
  * "Đã tuyển" (danh sách gọn, vẫn thả vào được với thẻ được phép, thẻ bị khóa thì hiện lý do) và "Đã loại"
  * (không thả vào: loại qua "Chuyển sang…" / ngăn kéo để chọn lý do). Mobile (dưới md): mỗi bước một tab, không kéo.
  */
-export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, busyIds, onOpen, onOpenOffer, onMove }) => {
+export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, busyIds, onOpen, onOpenOffer, onMove, readOnly = false }) => {
   const { t, lang } = useLanguageStore();
   const tp = t.pipelinePage;
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
@@ -97,6 +99,7 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
               onMove={onMove}
               onDragStart={setDragging}
               onDragEnd={endDrag}
+              readOnly={readOnly}
             />
           </li>
         ))}
@@ -140,7 +143,7 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
                       {count}
                     </Badge>
                   </h2>
-                  {renderCards(stage, true)}
+                  {renderCards(stage, !readOnly)}
                   {accepts && (
                     <p className="rounded-control border-2 border-dashed border-brand-300 p-3 text-center text-xs font-semibold text-brand-700">
                       {tp.dropHere}
@@ -209,7 +212,7 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
               <p className="text-xs text-muted">{tp.emptyColumn}</p>
             ) : (
               rejected.map((card) => (
-                <PipelineCard key={card.id} card={card} busy={busyIds.has(card.id)} onOpen={onOpen} onMove={onMove} />
+                <PipelineCard key={card.id} card={card} busy={busyIds.has(card.id)} onOpen={onOpen} onMove={onMove} readOnly={readOnly} />
               ))
             )}
           </div>

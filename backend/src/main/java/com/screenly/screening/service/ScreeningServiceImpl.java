@@ -569,6 +569,11 @@ public class ScreeningServiceImpl implements ScreeningService {
         ScreeningItem item = screeningItemRepository.findByIdAndScreeningId(itemId, screening.getId())
                 .orElseThrow(() -> new AppException(ErrorCode.SCREENING_ITEM_NOT_FOUND, "Screening item not found"));
 
+        // N33: đã vào bảng Tuyển dụng thì bảng là nơi quyết định duy nhất (tránh phiên lọc ghi "Shortlist" khi bảng là "Đã loại")
+        if (request.getDecision() != null && request.getDecision() != item.getDecision()
+                && !jdLookupService.findApplications(screening.getJdId(), List.of(item.getResumeId())).isEmpty()) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Ứng viên đã ở bảng Tuyển dụng: đổi bước trên bảng.");
+        }
         boolean newlyShortlisted = false;
         if (request.getDecision() != null) {
             ScreeningDecision previousDecision = item.getDecision();

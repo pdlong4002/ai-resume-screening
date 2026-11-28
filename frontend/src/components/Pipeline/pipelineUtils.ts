@@ -9,7 +9,7 @@ export const BOARD_STAGES: JobApplicationStatus[] = ['APPLIED', 'REVIEWING', 'SH
 /** Mọi bước recruiter chọn được trong "Chuyển sang…" (kể cả REJECTED). */
 export const MOVE_TARGETS: JobApplicationStatus[] = [...BOARD_STAGES, 'HIRED', 'REJECTED'];
 
-export const REJECTION_REASONS: RejectionReason[] = ['NOT_FIT', 'CANDIDATE_DECLINED', 'WITHDRAWN', 'CANCELLED_AFTER_HIRE', 'OTHER'];
+export const REJECTION_REASONS: RejectionReason[] = ['NOT_FIT', 'CANDIDATE_DECLINED', 'WITHDRAWN', 'CANCELLED_AFTER_HIRE', 'JOB_CLOSED', 'OTHER'];
 
 export const STALE_DAYS = 7;
 

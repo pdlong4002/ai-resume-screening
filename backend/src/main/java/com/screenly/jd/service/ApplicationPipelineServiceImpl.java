@@ -22,6 +22,7 @@ import com.screenly.jd.entity.Offer;
 import com.screenly.jd.enums.OfferStatus;
 import com.screenly.jd.repository.OfferRepository;
 import com.screenly.jd.enums.ApplicationSource;
+import com.screenly.jd.enums.JdStatus;
 import com.screenly.jd.enums.JobApplicationStatus;
 import com.screenly.jd.enums.RejectionReason;
 import com.screenly.jd.event.ApplicationInvitedEvent;
@@ -72,6 +73,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         JobApplication app = findApplication(applicationId);
         JobDescription jd = findJd(app.getJdId());
         User actor = requireJdOwner(jd);
+        requireOpenJob(jd);
 
         JobApplicationStatus current = app.getStatus();
         // F23: đã tuyển thì chỉ có thể hủy (sang Đã loại), không lùi về các bước trước
@@ -158,6 +160,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         }
         JobDescription jd = findJd(jdId);
         User actor = requireJdOwner(jd);
+        requireOpenJob(jd);
 
         List<Long> ids = resumeIds == null ? List.of() : resumeIds.stream().filter(Objects::nonNull).distinct().toList();
         Map<Long, Resume> resumes = resumeLookupService.findAllById(ids).stream()
@@ -225,6 +228,7 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
         JobApplication app = findApplication(applicationId);
         JobDescription jd = findJd(app.getJdId());
         User actor = requireJdOwner(jd);
+        requireOpenJob(jd);
         if (app.getStatus() == JobApplicationStatus.HIRED || app.getStatus() == JobApplicationStatus.REJECTED) {
             throw new AppException(ErrorCode.INVALID_INPUT, "Hồ sơ đã kết thúc, không đặt lịch phỏng vấn được.");
         }
@@ -425,5 +429,12 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền quản lý pipeline của tin tuyển dụng này.");
         }
         return currentUser;
+    }
+
+    /** N32: tin đã đóng thì bảng chỉ xem (mở lại tin để tiếp tục). Đóng tin tự loại người còn lại qua transition. */
+    static void requireOpenJob(JobDescription jd) {
+        if (jd.getStatus() == JdStatus.CLOSED) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Tin đã đóng: bảng Tuyển dụng chỉ xem. Mở lại tin để tiếp tục.");
+        }
     }
 }
