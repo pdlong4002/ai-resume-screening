@@ -764,6 +764,8 @@ export const en = {
     loadFailed: 'Could not load the applicants.',
   },
   jobOpenings: {
+    companyMissing: 'Your profile has no company name, so your job posts show "Company not updated yet".',
+    companyMissingAction: 'Add it in your profile',
     kpiOpen: 'Open / total',
     kpiApplicants: 'Applicants',
     filtersLabel: 'Filter job openings',
@@ -938,6 +940,8 @@ export const en = {
     invitedBadge: 'Invited by the employer',
   },
   pipelinePage: {
+    showHired: 'Show hired ({count})',
+    showRejected: 'Show rejected ({count})',
     title: 'Hiring pipeline',
     lead: 'Every candidate for a job in one place, whether they applied, came from a screening or from the talent pool.',
     addCandidates: 'Add candidates',

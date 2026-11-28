@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Briefcase, Calendar, Clock, Eye, GraduationCap, Plus, RefreshCw, Rocket, Search, Trash2, Users, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService } from '../services';
 import type { JdResponse } from '../types';
 import { CloseJobDialog, JobDescriptionModal, JdApplicantsModal, JdWeightsModal } from '../components/JD';
-import { useLanguageStore } from '../store';
+import { useAuthStore, useLanguageStore } from '../store';
 import {
   Badge,
   Button,
@@ -206,6 +206,7 @@ function CreateJdDialog({ open, onClose, onCreated }: { open: boolean; onClose: 
 export const JobOpeningsPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { user } = useAuthStore();
   const { t, lang } = useLanguageStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -316,6 +317,16 @@ export const JobOpeningsPage: React.FC = () => {
           </>
         }
       />
+
+      {/* N29: tin hiện tên công ty từ hồ sơ; chưa điền thì nhắc */}
+      {!user?.company?.trim() && (
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-control border border-warning-700/30 bg-warning-50 px-4 py-2.5 text-sm text-ink">
+          {t.jobOpenings.companyMissing}
+          <Link to="/settings" className="font-semibold text-brand-700 hover:underline">
+            {t.jobOpenings.companyMissingAction}
+          </Link>
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Kpi label={t.jobOpenings.kpiOpen} value={`${openCount}/${jds.length}`} loading={loading} />

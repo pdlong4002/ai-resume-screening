@@ -766,6 +766,8 @@ export const vi: Translations = {
     loadFailed: 'Không tải được danh sách ứng viên.',
   },
   jobOpenings: {
+    companyMissing: 'Hồ sơ của bạn chưa có tên công ty, nên tin tuyển dụng đang hiện "Chưa cập nhật tên công ty".',
+    companyMissingAction: 'Cập nhật trong hồ sơ',
     kpiOpen: 'Đang mở / tổng',
     kpiApplicants: 'Ứng viên',
     filtersLabel: 'Lọc tin tuyển dụng',
@@ -940,6 +942,8 @@ export const vi: Translations = {
     invitedBadge: 'Nhà tuyển dụng mời',
   },
   pipelinePage: {
+    showHired: 'Hiện đã tuyển ({count})',
+    showRejected: 'Hiện đã loại ({count})',
     title: 'Tuyển dụng',
     lead: 'Theo dõi mọi ứng viên của một tin tuyển dụng, dù họ tự ứng tuyển, đến từ phiên lọc hay từ Kho ứng viên.',
     addCandidates: 'Thêm ứng viên',

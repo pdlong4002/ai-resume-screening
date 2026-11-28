@@ -17,6 +17,9 @@ export interface PipelineBoardProps {
   onMove: (card: JobApplicationResponse, target: JobApplicationStatus) => void;
   /** N32: tin đã đóng → bảng chỉ xem (không kéo-thả, không chuyển bước) */
   readOnly?: boolean;
+  /** Hiện mục Đã tuyển / Đã loại (trang tắt / bật bằng ô chọn) */
+  showHired?: boolean;
+  showRejected?: boolean;
 }
 
 const SECTION_PREVIEW = 5;
@@ -40,7 +43,7 @@ const nameOf = (card: JobApplicationResponse) =>
  * "Đã tuyển" (danh sách gọn, vẫn thả vào được với thẻ được phép, thẻ bị khóa thì hiện lý do) và "Đã loại"
  * (không thả vào: loại qua "Chuyển sang…" / ngăn kéo để chọn lý do). Mobile (dưới md): mỗi bước một tab, không kéo.
  */
-export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, busyIds, onOpen, onOpenOffer, onMove, readOnly = false }) => {
+export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, busyIds, onOpen, onOpenOffer, onMove, readOnly = false, showHired = true, showRejected = true }) => {
   const { t, lang } = useLanguageStore();
   const tp = t.pipelinePage;
   const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
@@ -156,6 +159,7 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
         </div>
 
         {/* F24: Đã tuyển thu gọn, vẫn là chỗ thả */}
+        {showHired && (
         <details
           {...hiredDrop.handlers}
           className={cn(
@@ -202,7 +206,9 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
           )}
           <ShowAllToggle total={hiredAll.length} expanded={showAllHired} onToggle={() => setShowAllHired((v) => !v)} />
         </details>
+        )}
 
+        {showRejected && (
         <details className="rounded-card border border-line bg-surface p-3">
           <summary className="cursor-pointer text-sm font-bold text-ink">
             {tp.rejectedSummary.replace('{count}', String(rejectedAll.length))}
@@ -218,12 +224,17 @@ export const PipelineBoard: React.FC<PipelineBoardProps> = ({ board, visible, bu
           </div>
           <ShowAllToggle total={rejectedAll.length} expanded={showAllRejected} onToggle={() => setShowAllRejected((v) => !v)} />
         </details>
+        )}
       </div>
 
       {/* Mobile */}
       <div className="flex flex-col gap-3 md:hidden">
         <Tabs<JobApplicationStatus>
-          items={MOVE_TARGETS.map((s) => ({ id: s, label: tp.stages[s], count: cardsOf(s).length }))}
+          items={MOVE_TARGETS.filter((s) => (s !== 'HIRED' || showHired) && (s !== 'REJECTED' || showRejected)).map((s) => ({
+            id: s,
+            label: tp.stages[s],
+            count: cardsOf(s).length,
+          }))}
           value={mobileStage}
           onChange={setMobileStage}
           ariaLabel={tp.stagesLabel}

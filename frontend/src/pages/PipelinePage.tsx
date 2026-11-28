@@ -35,6 +35,9 @@ export const PipelinePage: React.FC = () => {
   const [showReport, setShowReport] = useState(false);
   const [showSuggest, setShowSuggest] = useState(false);
   const [showClosed, setShowClosed] = useState(false);
+  // Mục Đã loại ẩn mặc định cho gọn; Đã tuyển hiện mặc định (ít người, là chỗ thả để ghi nhận tuyển)
+  const [showRejected, setShowRejected] = useState(false);
+  const [showHired, setShowHired] = useState(true);
   const [addNonce, setAddNonce] = useState(0);
 
   const jdsQuery = useQuery({ queryKey: ['jds', 'mine'], queryFn: () => jdService.getMyJobDescriptions() });
@@ -58,6 +61,7 @@ export const PipelinePage: React.FC = () => {
   const jdClosed = selectedJd?.status === 'CLOSED';
   // N34: số người đã tuyển của tin (cột Đã tuyển)
   const hiredCount = board?.columns.find((c) => c.status === 'HIRED')?.cards.length ?? 0;
+  const rejectedCount = board?.columns.find((c) => c.status === 'REJECTED')?.cards.length ?? 0;
   const cards = useMemo(() => allCards(board), [board]);
   const openCard = cards.find((c) => c.id === openCardId) ?? null;
 
@@ -213,6 +217,14 @@ export const PipelinePage: React.FC = () => {
           <input type="checkbox" className="size-4 accent-brand-700" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
           {t.closeJob.showClosed}
         </label>
+        <label className="inline-flex cursor-pointer items-center gap-2 pb-2.5 text-sm text-ink-soft">
+          <input type="checkbox" className="size-4 accent-brand-700" checked={showHired} onChange={(e) => setShowHired(e.target.checked)} />
+          {tp.showHired.replace('{count}', String(hiredCount))}
+        </label>
+        <label className="inline-flex cursor-pointer items-center gap-2 pb-2.5 text-sm text-ink-soft">
+          <input type="checkbox" className="size-4 accent-brand-700" checked={showRejected} onChange={(e) => setShowRejected(e.target.checked)} />
+          {tp.showRejected.replace('{count}', String(rejectedCount))}
+        </label>
         <Input
           label={tp.search}
           containerClassName="flex-1"
@@ -254,6 +266,8 @@ export const PipelinePage: React.FC = () => {
       ) : (
         <PipelineBoard
           readOnly={jdClosed}
+          showHired={showHired}
+          showRejected={showRejected}
           board={board}
           visible={visible}
           busyIds={busyIds}
