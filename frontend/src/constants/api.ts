@@ -49,6 +49,7 @@ export const API_ENDPOINTS = {
     REPORT: (id: number | string) => `/jds/${id}/report`,
     APPLICATION_NOTE: (applicationId: number | string) => `/jds/applications/${applicationId}/recruiter-note`,
     APPLICATION_HISTORY: (applicationId: number | string) => `/jds/applications/${applicationId}/history`,
+    APPLICATION_EMAILS: (applicationId: number | string) => `/jds/applications/${applicationId}/emails`,
     APPLICATION_WITHDRAW: (applicationId: number | string) => `/jds/applications/${applicationId}/withdraw`,
     APPLICATION_OFFERS: (applicationId: number | string) => `/jds/applications/${applicationId}/offers`,
     APPLICATION_INTERVIEW: (applicationId: number | string) => `/jds/applications/${applicationId}/interview`,

@@ -11,6 +11,7 @@ import { OfferSection } from './OfferSection';
 import { InterviewSection } from './InterviewSection';
 import { InterviewFeedbackSection } from './InterviewFeedbackSection';
 import { MessageTemplatePicker } from './MessageTemplatePicker';
+import { EmailSection } from './EmailSection';
 import { canMoveTo, hiredLockedFor, historyKey, MOVE_TARGETS, pipelineKey, REJECTION_REASONS, wantsOfferForm } from './pipelineUtils';
 
 export type DrawerIntent = 'reject' | 'offer' | null;
@@ -217,6 +218,7 @@ const DrawerBody: React.FC<{
       <InterviewSection card={card} jdId={jdId} />
       <InterviewFeedbackSection card={card} jdId={jdId} />
       <OfferSection card={card} jdId={jdId} focusSignal={offerSignal} />
+      <EmailSection card={card} />
 
       {/* Ghi chú nội bộ */}
       <div className="flex flex-col gap-2">

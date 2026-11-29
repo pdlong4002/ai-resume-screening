@@ -3,6 +3,7 @@ import { API_ENDPOINTS } from '../constants';
 import type {
   AddToPipelineResult,
   ApiResponse,
+  CandidateEmail,
   InterviewFeedbackRequest,
   JobApplicationResponse,
   JobApplicationStatus,
@@ -39,6 +40,18 @@ export const pipelineService = {
       API_ENDPOINTS.JDS.APPLICATION_STATUS(applicationId),
       { status, rejectionReason, message },
     );
+    return response.data.result;
+  },
+
+  /** N40: GET /api/jds/applications/{id}/emails */
+  getEmails: async (applicationId: number): Promise<CandidateEmail[]> => {
+    const response = await apiClient.get<ApiResponse<CandidateEmail[]>>(API_ENDPOINTS.JDS.APPLICATION_EMAILS(applicationId));
+    return response.data.result || [];
+  },
+
+  /** N40: POST /api/jds/applications/{id}/emails */
+  sendEmail: async (applicationId: number, email: { to: string; subject: string; body: string }): Promise<CandidateEmail> => {
+    const response = await apiClient.post<ApiResponse<CandidateEmail>>(API_ENDPOINTS.JDS.APPLICATION_EMAILS(applicationId), email);
     return response.data.result;
   },
 

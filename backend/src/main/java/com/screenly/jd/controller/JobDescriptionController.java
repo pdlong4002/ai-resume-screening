@@ -18,6 +18,9 @@ import com.screenly.jd.service.OfferService;
 import com.screenly.jd.dto.request.SendOfferRequest;
 import com.screenly.jd.service.JobDescriptionService;
 import com.screenly.jd.service.CvLinkService;
+import com.screenly.jd.service.CandidateEmailService;
+import com.screenly.jd.dto.request.CandidateEmailRequest;
+import com.screenly.jd.dto.response.CandidateEmailResponse;
 import com.screenly.jd.dto.response.CvLinkRequestResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -60,6 +63,7 @@ public class JobDescriptionController {
     private final OfferService offerService;
     private final JdUrlImportService jdUrlImportService;
     private final CvLinkService cvLinkService;
+    private final CandidateEmailService candidateEmailService;
 
     @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping
@@ -100,6 +104,20 @@ public class JobDescriptionController {
     public ResponseEntity<ApiResponse<List<JdResponse>>> getMyJobDescriptions() {
         List<JdResponse> response = jdService.getMyJobDescriptions();
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @RateLimit(limit = 30, durationInSeconds = 3600, key = "pipeline.email")
+    @PostMapping("/applications/{applicationId}/emails")
+    @Operation(summary = "N40: chủ tin gửi email cho ứng viên của thẻ (Reply-To = email người gửi); lưu người nhận + tiêu đề")
+    public ResponseEntity<ApiResponse<CandidateEmailResponse>> sendCandidateEmail(
+            @PathVariable("applicationId") Long applicationId, @RequestBody @Valid CandidateEmailRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Đã gửi email.", candidateEmailService.send(applicationId, request)));
+    }
+
+    @GetMapping("/applications/{applicationId}/emails")
+    @Operation(summary = "N40: email đã gửi cho ứng viên của thẻ (chủ tin / ADMIN)")
+    public ResponseEntity<ApiResponse<List<CandidateEmailResponse>>> getCandidateEmails(@PathVariable("applicationId") Long applicationId) {
+        return ResponseEntity.ok(ApiResponse.success(candidateEmailService.history(applicationId)));
     }
 
     @GetMapping("/link-requests")

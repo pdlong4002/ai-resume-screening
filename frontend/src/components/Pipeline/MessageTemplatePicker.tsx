@@ -8,7 +8,8 @@ import { Select } from '../../ui';
 import { fillTemplate, MESSAGE_TEMPLATES_KEY } from './pipelineUtils';
 
 export interface MessageTemplatePickerProps {
-  kind: MessageTemplateKind;
+  /** Bỏ trống = mọi loại mẫu (email tự do, N40) */
+  kind?: MessageTemplateKind;
   candidateName?: string | null;
   jobTitle?: string | null;
   onPick: (text: string) => void;
@@ -19,8 +20,12 @@ export const MessageTemplatePicker: React.FC<MessageTemplatePickerProps> = ({ ki
   const tm = useLanguageStore().t.messageTemplates;
   const company = useAuthStore().user?.company;
   const query = useQuery({ queryKey: MESSAGE_TEMPLATES_KEY, queryFn: () => messageTemplateService.list(), staleTime: 60_000 });
-  const saved = (query.data ?? []).filter((m) => m.kind === kind);
-  const bodies = new Map<string, string>([['builtin', tm.defaults[kind]], ...saved.map((m) => [String(m.id), m.body] as [string, string])]);
+  const kinds: MessageTemplateKind[] = kind ? [kind] : ['INTERVIEW', 'OFFER', 'REJECTION'];
+  const saved = (query.data ?? []).filter((m) => kinds.includes(m.kind));
+  const bodies = new Map<string, string>([
+    ...kinds.map((k) => [`builtin-${k}`, tm.defaults[k]] as [string, string]),
+    ...saved.map((m) => [String(m.id), m.body] as [string, string]),
+  ]);
 
   return (
     <div className="flex flex-wrap items-end gap-2">
@@ -34,8 +39,8 @@ export const MessageTemplatePicker: React.FC<MessageTemplatePickerProps> = ({ ki
           if (body) onPick(fillTemplate(body, { ten: candidateName, vi_tri: jobTitle, cong_ty: company }));
         }}
         options={[
-          { value: 'builtin', label: `${tm.builtIn}: ${tm.kinds[kind]}` },
-          ...saved.map((m) => ({ value: String(m.id), label: m.name })),
+          ...kinds.map((k) => ({ value: `builtin-${k}`, label: `${tm.builtIn}: ${tm.kinds[k]}` })),
+          ...saved.map((m) => ({ value: String(m.id), label: kind ? m.name : `${m.name} · ${tm.kinds[m.kind]}` })),
         ]}
       />
       <Link to="/settings?tab=templates" className="pb-2.5 text-sm font-semibold text-brand-700 hover:underline">

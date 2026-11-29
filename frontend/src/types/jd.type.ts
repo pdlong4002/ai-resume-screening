@@ -19,6 +19,15 @@ export interface JdStructuredData {
 
 export type JdStatus = 'OPEN' | 'CLOSED';
 
+/** N40: email đã gửi cho ứng viên của thẻ */
+export interface CandidateEmail {
+  id: number;
+  to: string;
+  subject: string;
+  sentByName?: string | null;
+  sentAt: string;
+}
+
 /** N19: yêu cầu xác nhận CV nhà tuyển dụng tải lên là của mình */
 export interface CvLinkRequest {
   id: number;

@@ -17,6 +17,16 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 ## Hàng đợi (đã chọn, chưa làm)
 
+Chọn ngày 2026-11-29 (làm trước README):
+
+- [x] **G145, G146** N40 gửi email cho ứng viên (thủ công)
+
+Hẹn tối 2026-11-29 (bạn nhắc trước, **chỉ làm khi bạn bảo**):
+
+- [ ] Chụp ảnh vài màn hình chính (dữ liệu demo) để đưa vào README
+- [ ] **G71, G72** viết README kèm ảnh (+ F9)
+- [ ] Vẽ sơ đồ pipeline xử lý (CV → Tika → AI bóc tách → chuẩn hóa skill → vector → chấm điểm) và sơ đồ kiến trúc dự án
+
 Lên kế hoạch 2026-11-28 (bạn yêu cầu ghi lại để làm ở phiên sau; thứ tự khuyên làm):
 
 - [x] **G136, G137, G138** N36 form tạo / sửa tin đầy đủ (công ty, địa điểm, hình thức, loại hình, cấp bậc, lương, hạn nộp) + hiển thị + bộ lọc
@@ -260,6 +270,7 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G136–G138** (N36 form tạo / sửa tin đầy đủ), 2026-11-28
 - [x] **G142–G144** (N38 mẫu tin nhắn, N39 lưu việc làm, T1 test nhập CV công khai), 2026-11-28
 - [x] **G86–G89** (N7 quên mật khẩu + đăng nhập Google), 2026-11-29
+- [x] **G145, G146** (N40 gửi email cho ứng viên, thủ công), 2026-11-29
 - [x] **N19** (liên kết CV recruiter tải lên với tài khoản ứng viên), **G68** (checklist test tay Swagger), **G73** (số liệu cho CV), 2026-11-29
 
 ## Cách ghi Nhật ký
@@ -278,6 +289,13 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-29: G145, G146 = N40 gửi email cho ứng viên (thủ công)
+- Thời gian: ước lượng ~70 phút / thực tế ~30 phút
+- G145 (BE): V28 `candidate_emails` (thẻ, người gửi, người nhận, tiêu đề; không lưu nội dung). `POST /api/jds/applications/{id}/emails` {to, subject, body} (chủ tin / ADMIN; rate limit 30 / giờ), `GET .../emails` lịch sử. Gửi đồng bộ từ Gmail hệ thống, **Reply-To = email nhà tuyển dụng**; gửi lỗi → `EMAIL_SEND_FAILED` (502), không ghi lịch sử; chưa cấu hình SMTP → `FEATURE_DISABLED`.
+- G146 (FE): mục "Email" trong ngăn kéo thẻ (`EmailSection`): người nhận điền sẵn (email tài khoản, hoặc email AI đọc trong CV kèm nhắc kiểm tra), tiêu đề mặc định "vị trí – công ty", chọn mẫu tin nhắn (picker nay nhận mọi loại mẫu khi không truyền `kind`), báo đã gửi / lỗi tại chỗ, danh sách email đã gửi. Ẩn khi máy chủ chưa có SMTP.
+- Test: `CandidateEmailServiceTest` (gửi cho CV tự tải lên, Reply-To đúng, có lịch sử; recruiter khác bị chặn; gửi lỗi không ghi). `./mvnw test` 391 qua (V28 chạy trên MySQL 8.4). FE `npm run build` OK, `oxlint` 0.
+- Bạn đã thử gửi thật qua Gmail từ giao diện: OK (2026-11-29).
 
 ### 2026-11-29: làm đẹp thẻ việc làm + văn bản JD gốc, sửa "null" ở địa điểm (bạn gửi ảnh)
 - Thẻ tin (trang Việc làm, Tin tuyển dụng): thông tin gom thành một hàng chip (địa điểm, lương nổi bật màu brand, kinh nghiệm "Từ 3 năm", cấp bậc, hình thức, loại hình, học vấn tiếng Việt "Đại học" thay cho "BACHELOR", hạn nộp; hết hạn thì chip đỏ), dòng "Đăng ngày …" dưới tên công ty. Hàng nút dưới thẻ chia hai nhóm trái / phải (`justify-between`), xuống dòng thì thẳng hàng thay vì lệch.

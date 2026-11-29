@@ -11,3 +11,4 @@ export * from './CandidateRecommendationsCard';
 export * from './JobHiringPanel';
 export * from './MessageTemplatePicker';
 export * from './MessageTemplatesSection';
+export * from './EmailSection';

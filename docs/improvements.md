@@ -11,6 +11,7 @@
   - Hiển thị: thẻ tin ở trang Việc làm (công ty, địa điểm, lương, hình thức, cấp bậc, hạn nộp), chi tiết tin, gợi ý việc làm; bộ lọc Việc làm thêm địa điểm, hình thức, mức lương tối thiểu.
 - [ ] **A10 🟡 ⏱~60p Năm kinh nghiệm chỉ tính đúng ngành** (A1 2026-11-27 chỉ ra): engine tính tổng năm của mọi việc nên người đổi ngành được điểm cao. Cách làm: "năm liên quan" = tổng thời gian các việc có dùng ít nhất một skill của JD (theo công nghệ / mô tả việc đã chuẩn hóa skill), dùng cho thành phần kinh nghiệm; nâng formula-version lên v5; chạy lại A1 từ cache để so (không tốn lượt AI).
 - [ ] **N37 🟢 ⏱~90p Gửi email thông báo** (miễn phí: SMTP Gmail + mật khẩu ứng dụng trong `.env`): gửi kèm thông báo trong app cho offer, lịch phỏng vấn, kết quả (bị loại / tin đóng), mời ứng tuyển. Gửi nền sau khi commit; lỗi gửi không làm hỏng thao tác; không cấu hình SMTP thì tắt. Ứng viên tắt được email trong Cài đặt. ⚠️ Cần thêm `spring-boot-starter-mail` (ngoài danh sách stack trong spec): hỏi bạn trước khi làm.
+- [x] **N40 🟢 ⏱~70p Gửi email cho ứng viên (thủ công)** (bạn chọn 2026-11-29, thay cho N37 tự động): nút "Gửi email" trong ngăn kéo thẻ ở bảng Tuyển dụng, cho cả CV nhà tuyển dụng tự tải lên; người nhận điền sẵn (email tài khoản, hoặc email AI đọc trong CV, sửa được), nội dung chọn từ mẫu tin nhắn (N38); gửi từ Gmail hệ thống, Reply-To = email nhà tuyển dụng; chỉ chủ tin / ADMIN, giới hạn tần suất; lưu lịch sử email đã gửi trên thẻ (không lưu nội dung); chưa cấu hình SMTP thì ẩn.
 - [x] **N38 🟢 ⏱~45p Mẫu tin nhắn cho ứng viên**: recruiter lưu mẫu (mời phỏng vấn, từ chối lịch sự, gửi offer) có chỗ điền `{ten}`, `{vi_tri}`, `{cong_ty}`; chọn mẫu khi đặt lịch phỏng vấn / gửi offer / loại (lời nhắn đi kèm thông báo cho ứng viên).
 - [x] **N39 🟢 ⏱~30p Lưu việc làm**: ứng viên bấm lưu tin ở trang Việc làm, có bộ lọc "Việc đã lưu"; tin đã đóng / hết hạn vẫn hiện nhưng ghi rõ.
 - [x] **T1 🟢 ⏱~15p Test nhập CV công khai vào phiên lọc** (chỗ N31 chưa có test).
@@ -456,6 +457,8 @@ Cách dùng:
 | [ ] | G139 | **A10** năm kinh nghiệm đúng ngành + formula v5 + chạy lại A1 từ cache | 60 | |
 | [ ] | G140 | **N37a** BE gửi email (SMTP, nền, tắt được) cho offer / phỏng vấn / kết quả / mời | 45 | |
 | [ ] | G141 | **N37b** FE tùy chọn nhận email trong Cài đặt + hướng dẫn cấu hình SMTP | 45 | G140 |
+| [x] | G145 | **N40a** BE gửi email cho ứng viên của thẻ + lịch sử email (V28) | 40 | |
+| [x] | G146 | **N40b** FE khung soạn email trong ngăn kéo thẻ (chọn mẫu, sửa người nhận) | 30 | G145 |
 | [x] | G142 | **N38** mẫu tin nhắn cho ứng viên | 45 | |
 | [x] | G143 | **N39** lưu việc làm | 30 | |
 | [x] | G144 | **T1** test nhập CV công khai vào phiên lọc | 15 | |
