@@ -62,7 +62,7 @@ Ký hiệu: 🔴 quan trọng/bảo mật · 🟡 nên làm · 🟢 nice-to-have
 - [x] **F8 🟡 ⏱~20p Lệch giữa schema và migration**
   - Vấn đề: bật cả `ddl-auto: update` lẫn Flyway.
   - Cách sửa: đổi `ddl-auto` sang `validate`.
-- [ ] **F9 🟢 ⏱~30p Tài liệu và file thiếu**
+- [x] **F9 🟢 ⏱~30p Tài liệu và file thiếu**
   - Vấn đề: `README.md` trống, `docker-compose.yml` mount tới `data/init.sql` nhưng file không tồn tại.
   - Cách sửa: viết README (xem R4), tạo `init.sql` hoặc bỏ dòng mount.
 - [x] **F10 🔴 ⏱~20p Bí mật trong repo**
@@ -234,7 +234,7 @@ Phase 0–7 đã xong. Phase 8.1 đã có trong F3/F4, Phase 8.3 đã có trong 
   - Dockerfile frontend build ra static file, serve bằng Nginx.
   - `docker-compose.prod.yml` chạy cả hệ thống bằng 1 lệnh.
 - [ ] **R3 🟢 ⏱~60p ➕ Deploy demo:** backend lên Render, Railway hoặc Fly.io; frontend lên Vercel, Netlify hoặc Cloudflare Pages; MySQL và Redis trên cloud (Aiven, Upstash hoặc TiDB).
-- [ ] **R4 🟡 ⏱~60p README đầy đủ:**
+- [x] **R4 🟡 ⏱~60p README đầy đủ:**
   - Sơ đồ kiến trúc và ERD (Mermaid).
   - Công thức tính điểm và cơ chế chống hallucination.
   - ADR giải thích các lựa chọn: vì sao dùng `@Async` thay vì Kafka, chọn vector store nào.
@@ -374,8 +374,8 @@ Cách dùng:
 | [x] | G68 | **R1b** checklist test tay qua Swagger (phân quyền, file giả mạo) | 30 | G12 |
 | [ ] | G69 | **R3a** deploy backend + MySQL/Redis cloud | 30 | G67, ➕ tài khoản cloud |
 | [ ] | G70 | **R3b** deploy frontend | 30 | G69 |
-| [ ] | G71 | **R4a** README: kiến trúc, ERD, công thức điểm, chống hallucination | 30 | |
-| [ ] | G72 | **R4b** README: ADR, hướng dẫn chạy, ảnh demo · **F9** sửa mount `init.sql` | 40 | G71 |
+| [x] | G71 | **R4a** README: kiến trúc, ERD, công thức điểm, chống hallucination | 30 | |
+| [x] | G72 | **R4b** README: ADR, hướng dẫn chạy, ảnh demo · **F9** sửa mount `init.sql` | 40 | G71 |
 | [x] | G73 | **R5** đo số liệu cho CV (dùng runner A1) | 45 | G12 |
 | [x] | G74 | **N12a** ~~endpoint + CORS~~ không cần: bookmarklet mở Screenly với JD trong phần # (không gọi API chéo trang, không đụng CORS) | 15 | |
 | [x] | G75 | **N12b** script bookmarklet + trang hướng dẫn | 30 | G74 |

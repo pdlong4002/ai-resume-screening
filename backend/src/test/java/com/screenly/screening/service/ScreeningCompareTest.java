@@ -26,6 +26,8 @@ import com.screenly.screening.enums.ScreeningStatus;
 import com.screenly.screening.repository.ScreeningItemRepository;
 import com.screenly.screening.repository.ScreeningRepository;
 import com.screenly.skill.entity.Skill;
+import com.screenly.skill.repository.SkillAliasRepository;
+import com.screenly.skill.repository.SkillRelationRepository;
 import com.screenly.skill.repository.SkillRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +61,8 @@ class ScreeningCompareTest {
     @Autowired private JobDescriptionRepository jdRepository;
     @Autowired private JdSkillRepository jdSkillRepository;
     @Autowired private SkillRepository skillRepository;
+    @Autowired private SkillAliasRepository skillAliasCleanupRepository;
+    @Autowired private SkillRelationRepository skillRelationCleanupRepository;
     @Autowired private UserRepository userRepository;
 
     private Screening screening;
@@ -217,6 +221,8 @@ class ScreeningCompareTest {
         screeningItemRepository.deleteAll();
         screeningRepository.deleteAll();
         jdSkillRepository.deleteAll();
+        skillRelationCleanupRepository.deleteAll();
+        skillAliasCleanupRepository.deleteAll();
         skillRepository.deleteAll();
         resumeRepository.deleteAll();
         jdRepository.deleteAll();

@@ -25,7 +25,7 @@ Hẹn tối 2026-11-29 (bạn nhắc trước, **chỉ làm khi bạn bảo**):
 
 - [ ] Chụp ảnh vài màn hình chính (dữ liệu demo) để đưa vào README
 - [ ] **G71, G72** viết README kèm ảnh (+ F9)
-- [ ] Vẽ sơ đồ pipeline xử lý (CV → Tika → AI bóc tách → chuẩn hóa skill → vector → chấm điểm) và sơ đồ kiến trúc dự án
+- [x] Vẽ sơ đồ pipeline xử lý (CV → Tika → AI bóc tách → chuẩn hóa skill → vector → chấm điểm) và sơ đồ kiến trúc dự án
 
 Lên kế hoạch 2026-11-28 (bạn yêu cầu ghi lại để làm ở phiên sau; thứ tự khuyên làm):
 
@@ -289,6 +289,15 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-29: sửa CI đỏ (ScreeningCompareTest) + README chốt trọng tâm
+- CI lỗi `ScreeningCompareTest.clean`: xóa `skills` bị khóa ngoại từ `skill_aliases`. Nguyên nhân: `SkillServiceImpl.normalizeSkills` tự tạo alias cho skill chưa có trong từ điển, test khác (không transactional) để lại alias; trên máy dev thứ tự chạy khác nên không lộ. Sửa 5 test xóa thẳng `skills` (ScreeningCompare, Matching, MatchSimulation, Recommendation, CvRewrite): xóa `skill_relations` + `skill_aliases` trước. `./mvnw test` 391 qua cả thứ tự mặc định lẫn `-Dsurefire.runOrder=reversealphabetical`.
+- README: trọng tâm "tuyển dụng với sàng lọc CV bằng AI", kênh tìm việc ghi "đang phát triển thêm"; bỏ link mọi file `.md` trong `docs/` (bạn không muốn đưa lên GitHub chính); bỏ "Hướng phát triển", thêm "Tóm lại" + dòng tác giả.
+
+### 2026-11-29: README + sơ đồ Excalidraw (G71, G72, F9)
+- Sơ đồ `docs/diagrams/architecture.excalidraw`, `pipeline.excalidraw` theo phong cách 2 ảnh mẫu bạn đưa (Excalifont, viền đậm, nền pastel, icon trái, làn nét đứt); logo Simple Icons + icon Lucide tải từ CDN, nhúng trong file; cỡ chữ tăng 2, đã soát không tràn thẻ.
+- `README.md`: giới thiệu, ảnh demo, tính năng theo vai trò, kiến trúc + pipeline (ảnh sơ đồ), chống hallucination, công thức điểm (đối chiếu `ScoringEngine`), số liệu (`experiment.md`), công nghệ, hướng dẫn chạy (`.env`, Redis, MySQL, demo, Gmail, Google), kiểm thử, cấu trúc, hướng phát triển. F9: mount `init.sql` đã bỏ từ trước, nay có README.
+- Ảnh: bạn cho phép chạy script chụp (Edge headless, tài khoản demo, localhost): 4 ảnh `docs/images/{match-result,jobs,screening,pipeline-board}.png`; 2 sơ đồ xuất PNG bằng thư viện Excalidraw thật (`docs/diagrams/{architecture,pipeline}.png`). Sửa thêm: "↔" hiện thành emoji → "–", giãn khoảng cách thẻ cho mũi tên rõ. Phiên lọc demo "Đợt lọc mẫu – Java Backend" chưa có trong DB local nên chụp phiên có 3 ứng viên. Ảnh mẫu `pipline.png`, `dia.png` (dự án Vision QC) không commit.
 
 ### 2026-11-29: G145, G146 = N40 gửi email cho ứng viên (thủ công)
 - Thời gian: ước lượng ~70 phút / thực tế ~30 phút

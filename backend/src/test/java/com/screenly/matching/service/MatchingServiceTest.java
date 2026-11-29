@@ -26,6 +26,8 @@ import com.screenly.resume.enums.ResumeStatus;
 import com.screenly.resume.repository.ResumeRepository;
 import com.screenly.resume.repository.ResumeSkillRepository;
 import com.screenly.skill.entity.Skill;
+import com.screenly.skill.repository.SkillAliasRepository;
+import com.screenly.skill.repository.SkillRelationRepository;
 import com.screenly.skill.repository.SkillRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +69,8 @@ public class MatchingServiceTest {
 
     @Autowired
     private SkillRepository skillRepository;
+    @Autowired private SkillAliasRepository skillAliasCleanupRepository;
+    @Autowired private SkillRelationRepository skillRelationCleanupRepository;
 
     @Autowired
     private ResumeSkillRepository resumeSkillRepository;
@@ -95,6 +99,8 @@ public class MatchingServiceTest {
         jdSkillRepository.deleteAll();
         jdRepository.deleteAll();
         resumeRepository.deleteAll();
+        skillRelationCleanupRepository.deleteAll();
+        skillAliasCleanupRepository.deleteAll();
         skillRepository.deleteAll();
         userRepository.deleteAll();
 
@@ -343,6 +349,8 @@ public class MatchingServiceTest {
         jdSkillRepository.deleteAll();
         jdRepository.deleteAll();
         resumeRepository.deleteAll();
+        skillRelationCleanupRepository.deleteAll();
+        skillAliasCleanupRepository.deleteAll();
         skillRepository.deleteAll();
         userRepository.deleteAll();
     }
