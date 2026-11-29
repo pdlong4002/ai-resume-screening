@@ -164,5 +164,5 @@ Reading hundreds of CVs by hand is slow, and letting an AI score them is hard to
 
 <p align="center">
   <b>Screenly</b> · a personal project, from idea and design to code<br/>
-  Designed and built by <a href="https://github.com/pdlong4002">LongSamma</a> · © 2026 · All rights reserved
+  Designed and built by <a href="https://github.com/pdlong4002">LongPhamm</a> · © 2026 · All rights reserved
 </p>
