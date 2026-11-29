@@ -1,9 +1,16 @@
 package com.screenly.jd.entity;
 
 import com.screenly.common.entity.BaseEntity;
+import com.screenly.jd.enums.EmploymentType;
 import com.screenly.jd.enums.JdSourceType;
+import com.screenly.jd.enums.JdStatus;
+import com.screenly.jd.enums.JobLevel;
+import com.screenly.jd.enums.WorkMode;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 @Entity
 @Table(name = "job_descriptions", indexes = {
@@ -58,15 +65,48 @@ public class JobDescription extends BaseEntity {
     @Column(name = "headcount")
     private Integer headcount;
 
+    // N36: thông tin tin tuyển dụng (V23); NULL = chưa điền
+    @Column(name = "company_name", length = 255)
+    private String companyName;
+
+    @Column(name = "location", length = 255)
+    private String location;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "work_mode", length = 20)
+    private WorkMode workMode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "employment_type", length = 20)
+    private EmploymentType employmentType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "job_level", length = 20)
+    private JobLevel jobLevel;
+
+    @Column(name = "salary_min")
+    private Long salaryMin;
+
+    @Column(name = "salary_max")
+    private Long salaryMax;
+
+    @Column(name = "application_deadline")
+    private LocalDate applicationDeadline;
+
     @Column(name = "education_level", length = 50)
     private String educationLevel;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", length = 30)
     @Builder.Default
-    private com.screenly.jd.enums.JdStatus status = com.screenly.jd.enums.JdStatus.OPEN;
+    private JdStatus status = JdStatus.OPEN;
 
-    public com.screenly.jd.enums.JdStatus getStatus() {
-        return status != null ? status : com.screenly.jd.enums.JdStatus.OPEN;
+    /** N36: đã qua hạn nộp (hạn tính cả ngày đó, giờ VN). */
+    public boolean isExpired() {
+        return applicationDeadline != null && applicationDeadline.isBefore(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+    }
+
+    public JdStatus getStatus() {
+        return status != null ? status : JdStatus.OPEN;
     }
 }

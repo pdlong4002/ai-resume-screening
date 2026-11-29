@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
+import com.screenly.jd.enums.JobApplicationStatus;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -141,6 +142,7 @@ public class JobApplicationMapper {
                 .stageChangedAt(app.getStageChangedAt())
                 .source(recruiter ? app.getSource() : null)
                 .rejectionReason(recruiter ? app.getRejectionReason() : null)
+                .rejectionMessage(app.getStatus() == JobApplicationStatus.REJECTED ? app.getRejectionMessage() : null)
                 .recruiterNote(recruiter ? app.getRecruiterNote() : null)
                 .interviewFeedback(recruiter ? feedbackOf(app) : null)
                 .offer(offer)
@@ -150,7 +152,7 @@ public class JobApplicationMapper {
                 .build();
     }
 
-    private ResumeStructuredData readParsed(Resume resume, Long applicationId) {
+    ResumeStructuredData readParsed(Resume resume, Long applicationId) {
         if (resume == null || !StringUtils.hasText(resume.getParsedJson())) {
             return null;
         }

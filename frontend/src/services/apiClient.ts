@@ -81,7 +81,8 @@ axiosInstance.interceptors.response.use(
       if (
         url.includes(API_ENDPOINTS.AUTH.LOGIN) ||
         url.includes(API_ENDPOINTS.AUTH.REGISTER) ||
-        url.includes(API_ENDPOINTS.AUTH.REFRESH)
+        url.includes(API_ENDPOINTS.AUTH.REFRESH) ||
+        url.includes(API_ENDPOINTS.AUTH.GOOGLE)
       ) {
         return Promise.reject(error);
       }

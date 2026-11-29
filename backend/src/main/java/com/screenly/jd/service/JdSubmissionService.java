@@ -50,6 +50,7 @@ public class JdSubmissionService {
         if (request == null || !StringUtils.hasText(request.getText())) {
             throw new AppException(ErrorCode.INVALID_INPUT, "Please provide the job description text");
         }
+        JobDescriptionServiceImpl.validatePosting(request.getPosting(), null); // báo lỗi ngay, không đợi luồng nền
         User owner = securityUtils.getAuthenticatedUser();
         ProcessingTask task = taskTrackingService.createTask(TaskType.PARSE_JD, PENDING_REF_ID, owner.getId());
         Long taskId = task.getId();

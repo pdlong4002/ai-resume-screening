@@ -56,6 +56,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ApplicationPipelineServiceImpl implements ApplicationPipelineService {
 
+    private final CvLinkService cvLinkService;
     private final JobApplicationRepository jobApplicationRepository;
     private final JobDescriptionRepository jdRepository;
     private final ApplicationStageEventRepository stageEventRepository;
@@ -69,7 +70,8 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
 
     @Override
     @Transactional
-    public JobApplicationResponse moveStage(Long applicationId, JobApplicationStatus status, RejectionReason reason) {
+    public JobApplicationResponse moveStage(Long applicationId, JobApplicationStatus status, RejectionReason reason,
+                                            String rejectionMessage) {
         JobApplication app = findApplication(applicationId);
         JobDescription jd = findJd(app.getJdId());
         User actor = requireJdOwner(jd);
@@ -93,6 +95,10 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
             effectiveReason = RejectionReason.CANCELLED_AFTER_HIRE;
         }
         transition(app, jd, status, effectiveReason, actor.getId(), true);
+        if (status == JobApplicationStatus.REJECTED) {
+            app.setRejectionMessage(StringUtils.hasText(rejectionMessage) ? rejectionMessage.trim() : null);
+            jobApplicationRepository.save(app);
+        }
         return mapper.toResponse(app, JobApplicationMapper.View.RECRUITER);
     }
 
@@ -211,6 +217,8 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
             recordCreated(card, actor.getId());
             if (candidateId != null) {
                 eventPublisher.publishEvent(new ApplicationInvitedEvent(card.getId(), candidateId, jd.getId(), jd.getTitle()));
+            } else {
+                cvLinkService.proposeFor(card, resume, jd, actor); // N19
             }
             results.add(result(resumeId, AddToPipelineResult.Outcome.ADDED, card));
             added++;
@@ -366,6 +374,9 @@ public class ApplicationPipelineServiceImpl implements ApplicationPipelineServic
 
         app.setStatus(to);
         app.setRejectionReason(effectiveReason);
+        if (to != JobApplicationStatus.REJECTED) {
+            app.setRejectionMessage(null);
+        }
         if (from != to) {
             app.setStageChangedAt(Instant.now());
         }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Camera, Globe, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { Camera, Globe, LogOut, MessageSquareText, ShieldCheck, Trash2, UserRound } from 'lucide-react';
+import { MessageTemplatesSection } from '../components/Pipeline';
 import type { LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -22,8 +23,8 @@ import {
 } from '../ui';
 import { AVATAR_ACCEPT, AVATAR_MAX_BYTES, avatarSrc } from '../utils';
 
-type Section = 'profile' | 'security' | 'preferences';
-const SECTIONS: Section[] = ['profile', 'security', 'preferences'];
+type Section = 'profile' | 'security' | 'preferences' | 'templates';
+const SECTIONS: Section[] = ['profile', 'security', 'preferences', 'templates'];
 
 const formatDate = (iso: string | undefined, lang: string) => {
   if (!iso) return null;
@@ -405,12 +406,18 @@ export const SettingsPage: React.FC = () => {
   const { user } = useAuthStore();
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab');
-  const section: Section = SECTIONS.includes(raw as Section) ? (raw as Section) : 'profile';
+  const isRecruiter = user?.role === 'RECRUITER' || user?.role === 'ADMIN';
+  const requested: Section = SECTIONS.includes(raw as Section) ? (raw as Section) : 'profile';
+  // N38: mẫu tin nhắn chỉ cho nhà tuyển dụng
+  const section: Section = requested === 'templates' && !isRecruiter ? 'profile' : requested;
 
   const items: { id: Section; label: string; desc: string; icon: LucideIcon }[] = [
     { id: 'profile', label: t.settingsPage.profileTab, desc: t.settingsPage.profileTabDesc, icon: UserRound },
     { id: 'security', label: t.settingsPage.securityTab, desc: t.settingsPage.securityTabDesc, icon: ShieldCheck },
     { id: 'preferences', label: t.settingsPage.preferencesTab, desc: t.settingsPage.preferencesTabDesc, icon: Globe },
+    ...(isRecruiter
+      ? [{ id: 'templates' as const, label: t.messageTemplates.tabLabel, desc: t.messageTemplates.tabDesc, icon: MessageSquareText }]
+      : []),
   ];
 
   return (
@@ -461,6 +468,7 @@ export const SettingsPage: React.FC = () => {
           )}
           {section === 'security' && <SecuritySection />}
           {section === 'preferences' && <PreferencesSection />}
+          {section === 'templates' && <MessageTemplatesSection />}
         </div>
       </div>
     </div>

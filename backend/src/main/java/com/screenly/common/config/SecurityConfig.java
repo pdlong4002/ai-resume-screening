@@ -79,6 +79,7 @@ public class SecurityConfig {
 
                         // 3. Recruiter endpoints (Batch screening, ranking, creating JDs)
                         .requestMatchers("/api/screenings/**").hasAnyRole("RECRUITER", "ADMIN")
+                        .requestMatchers("/api/message-templates/**").hasAnyRole("RECRUITER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/matches/semantic-search").hasAnyRole("RECRUITER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/jds/**").hasAnyRole("CANDIDATE", "RECRUITER", "ADMIN")
 

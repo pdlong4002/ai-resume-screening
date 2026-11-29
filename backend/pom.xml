@@ -79,6 +79,16 @@
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- N7: gửi email đặt lại mật khẩu (SMTP; không cấu hình thì tắt) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!-- N7: kiểm tra chữ ký Google ID token (JWK của Google), không tự viết -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-oauth2-jose</artifactId>
+        </dependency>
         <!-- F8: Boot 4 tách autoconfig Flyway sang module riêng; chỉ có flyway-core thì migration không bao giờ chạy -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

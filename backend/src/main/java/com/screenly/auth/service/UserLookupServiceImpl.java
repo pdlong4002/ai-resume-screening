@@ -21,6 +21,11 @@ public class UserLookupServiceImpl implements UserLookupService {
     }
 
     @Override
+    public Optional<User> findByEmail(String email) {
+        return email == null ? Optional.empty() : userRepository.findByEmail(email.trim().toLowerCase());
+    }
+
+    @Override
     public List<User> findAllById(Collection<Long> ids) {
         return ids == null || ids.isEmpty() ? List.of() : userRepository.findAllById(ids);
     }

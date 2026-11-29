@@ -27,7 +27,12 @@ public interface ApplicationPipelineService {
      * F23: thẻ HIRED chỉ chuyển được sang REJECTED (không lý do thì CANCELLED_AFTER_HIRE); thẻ có tài khoản đang
      * REJECTED được đưa lại HIRED nếu offer gần nhất đã được nhận (sửa loại nhầm).
      */
-    JobApplicationResponse moveStage(Long applicationId, JobApplicationStatus status, RejectionReason reason);
+    default JobApplicationResponse moveStage(Long applicationId, JobApplicationStatus status, RejectionReason reason) {
+        return moveStage(applicationId, status, reason, null);
+    }
+
+    /** N38: như trên, kèm lời nhắn cho ứng viên khi chuyển sang Đã loại (null = không có). */
+    JobApplicationResponse moveStage(Long applicationId, JobApplicationStatus status, RejectionReason reason, String rejectionMessage);
 
     /** N18b: bảng của một tin (chủ tin / ADMIN), mỗi bước một cột, thẻ nằm lâu nhất ở trên. */
     PipelineBoardResponse getBoard(Long jdId);

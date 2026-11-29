@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, Check, Clock, Copy, GraduationCap, Laptop, MapPin } from 'lucide-react';
+import { AlertCircle, BadgeCheck, Briefcase, CalendarClock, Check, Clock, Copy, GraduationCap, Laptop, MapPin, Wallet } from 'lucide-react';
+import { postingSummary } from './jobPosting';
+import { JdTextView } from './JdTextView';
 import type { JdResponse } from '../../types';
 import { jdService } from '../../services';
 import { useLanguageStore } from '../../store';
@@ -78,8 +80,10 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({ isOpen
   const responsibilities: string[] = parsed?.responsibilities || jd?.responsibilities || [];
   const minYears = parsed?.minYears ?? jd?.minYears;
   const educationLevel = parsed?.educationLevel ?? jd?.educationLevel;
-  const location = parsed?.location || jd?.location;
-  const workMode = parsed?.workMode || jd?.workMode;
+  // N36: ô recruiter điền ưu tiên hơn chữ AI đọc trong JD
+  const posting = jd ? postingSummary(jd, t.jobPosting, lang) : null;
+  const location = posting?.location;
+  const workMode = posting?.workMode;
 
   const formatExperience = (years: number | null | undefined) => {
     if (years == null) return t.jdModal.notSpecified;
@@ -155,11 +159,25 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({ isOpen
           <Fact
             icon={<GraduationCap className="size-4" />}
             label={t.jdModal.educationLevel}
-            value={educationLevel || t.jdModal.notSpecified}
+            value={(educationLevel && t.jobPosting.educationLevels[educationLevel as keyof typeof t.jobPosting.educationLevels]) || educationLevel || t.jdModal.notSpecified}
             loading={loading}
           />
           <Fact icon={<MapPin className="size-4" />} label={t.jdModal.location} value={location || t.jdModal.notSpecified} loading={loading} />
           <Fact icon={<Laptop className="size-4" />} label={t.jdModal.workMode} value={workMode || t.jdModal.notSpecified} loading={loading} />
+          <Fact icon={<Wallet className="size-4" />} label={t.jobPosting.salary} value={posting?.salary ?? t.jdModal.notSpecified} loading={loading} />
+          <Fact icon={<BadgeCheck className="size-4" />} label={t.jobPosting.jobLevel} value={posting?.jobLevel || t.jdModal.notSpecified} loading={loading} />
+          <Fact
+            icon={<Briefcase className="size-4" />}
+            label={t.jobPosting.employmentType}
+            value={posting?.employmentType || t.jdModal.notSpecified}
+            loading={loading}
+          />
+          <Fact
+            icon={<CalendarClock className="size-4" />}
+            label={t.jobPosting.deadline}
+            value={jd?.expired ? t.jobPosting.expired : posting?.deadline || t.jdModal.notSpecified}
+            loading={loading}
+          />
         </div>
 
         <Tabs<JdTab>
@@ -216,9 +234,7 @@ export const JobDescriptionModal: React.FC<JobDescriptionModalProps> = ({ isOpen
           <TabPanel tab="raw" idPrefix="jd-modal" className="flex flex-col gap-2">
             <p className="text-xs text-muted">{t.jdModal.rawCharacters.replace('{count}', String(rawText.length))}</p>
             {rawText ? (
-              <div className="whitespace-pre-wrap rounded-card border border-line bg-surface-muted p-4 text-sm leading-relaxed text-ink">
-                {rawText}
-              </div>
+              <JdTextView text={rawText} />
             ) : (
               <p className="text-sm text-muted">{t.jdModal.noRawText}</p>
             )}

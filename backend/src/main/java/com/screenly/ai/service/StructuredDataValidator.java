@@ -120,9 +120,18 @@ public class StructuredDataValidator {
                 minYears,
                 edu,
                 responsibilities,
-                data.location() != null ? data.location().trim() : null,
+                placeholderToNull(data.location()),
                 workMode
         );
+    }
+
+    /** LLM đôi khi trả chữ "null" / "N/A" thay cho null: coi như không có. */
+    static String placeholderToNull(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String v = value.trim();
+        return Set.of("null", "none", "n/a", "na", "unknown", "not specified", "-").contains(v.toLowerCase()) ? null : v;
     }
 
     private String normalizeEducationLevel(String edu) {

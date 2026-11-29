@@ -17,6 +17,8 @@ import com.screenly.jd.service.JdUrlImportService;
 import com.screenly.jd.service.OfferService;
 import com.screenly.jd.dto.request.SendOfferRequest;
 import com.screenly.jd.service.JobDescriptionService;
+import com.screenly.jd.service.CvLinkService;
+import com.screenly.jd.dto.response.CvLinkRequestResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,7 @@ import com.screenly.jd.dto.request.JobApplicationStatusUpdateRequest;
 import com.screenly.jd.dto.request.AddToPipelineRequest;
 import com.screenly.jd.dto.request.InterviewFeedbackRequest;
 import com.screenly.jd.dto.request.JdUrlRequest;
+import com.screenly.jd.dto.request.JdUpdateRequest;
 import com.screenly.jd.dto.request.RecruiterNoteRequest;
 import com.screenly.jd.dto.request.ScheduleInterviewRequest;
 import com.screenly.jd.dto.response.AddToPipelineResult;
@@ -56,11 +59,12 @@ public class JobDescriptionController {
     private final ApplicationPipelineService pipelineService;
     private final OfferService offerService;
     private final JdUrlImportService jdUrlImportService;
+    private final CvLinkService cvLinkService;
 
     @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping
     @Operation(summary = "Create and parse a Job Description from raw text or sampleId using LLM")
-    public ResponseEntity<ApiResponse<JdResponse>> createJobDescription(@RequestBody JdCreateRequest request) {
+    public ResponseEntity<ApiResponse<JdResponse>> createJobDescription(@RequestBody @Valid JdCreateRequest request) {
         JdResponse response = jdService.createJobDescription(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Job description created and analyzed successfully", response));
@@ -72,7 +76,7 @@ public class JobDescriptionController {
     @RateLimit(limit = 10, durationInSeconds = 60, key = "jd.create")
     @PostMapping("/submit")
     @Operation(summary = "Submit JD text for background analysis; poll /api/tasks/{taskId}, its refId is the JD id when DONE")
-    public ResponseEntity<ApiResponse<JdSubmitResponse>> submitJobDescription(@RequestBody JdCreateRequest request) {
+    public ResponseEntity<ApiResponse<JdSubmitResponse>> submitJobDescription(@RequestBody @Valid JdCreateRequest request) {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .body(ApiResponse.success("Job description accepted for analysis", jdSubmissionService.submit(request)));
     }
@@ -98,6 +102,39 @@ public class JobDescriptionController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    @GetMapping("/link-requests")
+    @Operation(summary = "N19: yêu cầu xác nhận 'CV nhà tuyển dụng tải lên có phải của bạn?' đang chờ trả lời")
+    public ResponseEntity<ApiResponse<List<CvLinkRequestResponse>>> getLinkRequests() {
+        return ResponseEntity.ok(ApiResponse.success(cvLinkService.myPending()));
+    }
+
+    @PostMapping("/link-requests/{id}/respond")
+    @Operation(summary = "N19: ứng viên trả lời; accept=true thì thẻ gắn vào tài khoản của họ")
+    public ResponseEntity<ApiResponse<Void>> respondLinkRequest(@PathVariable("id") Long id, @RequestParam("accept") boolean accept) {
+        cvLinkService.respond(id, accept);
+        return ResponseEntity.ok(ApiResponse.success("OK", null));
+    }
+
+    @GetMapping("/saved")
+    @Operation(summary = "N39: tin đã lưu của người dùng (mới lưu trước, gồm cả tin đã đóng / hết hạn)")
+    public ResponseEntity<ApiResponse<List<JdResponse>>> getSavedJobs() {
+        return ResponseEntity.ok(ApiResponse.success(jdService.getSavedJobs()));
+    }
+
+    @PutMapping("/{id}/saved")
+    @Operation(summary = "N39: lưu tin tuyển dụng")
+    public ResponseEntity<ApiResponse<Void>> saveJob(@PathVariable("id") Long id) {
+        jdService.saveJob(id);
+        return ResponseEntity.ok(ApiResponse.success("OK", null));
+    }
+
+    @DeleteMapping("/{id}/saved")
+    @Operation(summary = "N39: bỏ lưu tin tuyển dụng")
+    public ResponseEntity<ApiResponse<Void>> unsaveJob(@PathVariable("id") Long id) {
+        jdService.unsaveJob(id);
+        return ResponseEntity.ok(ApiResponse.success("OK", null));
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a Job Description created by currently authenticated user")
     public ResponseEntity<ApiResponse<Void>> deleteJobDescription(@PathVariable("id") Long id) {
@@ -118,6 +155,13 @@ public class JobDescriptionController {
     @Operation(summary = "N21: lấy chữ của một trang tin tuyển dụng từ link (không lưu; trang chặn / cần đăng nhập thì báo tự copy)")
     public ResponseEntity<ApiResponse<ImportedJdResponse>> fetchJdFromUrl(@RequestBody @Valid JdUrlRequest request) {
         return ResponseEntity.ok(ApiResponse.success(jdUrlImportService.fetch(request.url())));
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "N36: sửa tiêu đề + thông tin tin (công ty, địa điểm, hình thức, lương, hạn nộp…); nội dung JD giữ nguyên")
+    public ResponseEntity<ApiResponse<JdResponse>> updateJobDescription(
+            @PathVariable("id") Long id, @RequestBody @Valid JdUpdateRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(jdService.updateJobDescription(id, request)));
     }
 
     @PutMapping("/{id}/headcount")
@@ -199,7 +243,7 @@ public class JobDescriptionController {
     public ResponseEntity<ApiResponse<JobApplicationResponse>> updateApplicationStatus(
             @PathVariable("applicationId") Long applicationId,
             @RequestBody @Valid JobApplicationStatusUpdateRequest request) {
-        JobApplicationResponse response = pipelineService.moveStage(applicationId, request.getStatus(), request.getRejectionReason());
+        JobApplicationResponse response = pipelineService.moveStage(applicationId, request.getStatus(), request.getRejectionReason(), request.getMessage());
         withFit(response.getJdId(), List.of(response));
         return ResponseEntity.ok(ApiResponse.success(response));
     }

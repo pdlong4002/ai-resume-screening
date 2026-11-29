@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * N26 (G130): gợi ý việc làm cho CV và ứng viên cho tin. Chấm bằng {@link ScoringEngine} trên skill / kinh nghiệm / học vấn,
@@ -62,7 +63,8 @@ public class RecommendationServiceImpl implements RecommendationService {
         }
         return jdLookupService.findOpen().stream()
                 .filter(jd -> !Objects.equals(jd.getOwnerId(), resume.getOwnerId()))
-                .map(jd -> toRecommendation(jd.getId(), jd.getTitle(), companyOf(jd), false, score(resume, jd)))
+                .filter(jd -> !jd.isExpired()) // N36: hết hạn nộp thì không gợi ý
+                .map(jd -> toRecommendation(jd.getId(), jd.getTitle(), subtitleOf(jd), false, score(resume, jd)))
                 .sorted(Comparator.comparingInt(RecommendationResponse::score).reversed())
                 .limit(clamp(limit))
                 .toList();
@@ -127,9 +129,12 @@ public class RecommendationServiceImpl implements RecommendationService {
         return resume.getOriginalFilename();
     }
 
-    /** N29: công ty trong hồ sơ của recruiter đăng tin (null nếu chưa điền). */
-    private String companyOf(JobDescription jd) {
-        return userLookupService.findById(jd.getOwnerId()).map(User::getCompany).filter(StringUtils::hasText).orElse(null);
+    /** N29/N36: "công ty · địa điểm"; công ty điền cho tin, không có thì lấy hồ sơ recruiter. null nếu đều trống. */
+    private String subtitleOf(JobDescription jd) {
+        String company = StringUtils.hasText(jd.getCompanyName()) ? jd.getCompanyName()
+                : userLookupService.findById(jd.getOwnerId()).map(User::getCompany).filter(StringUtils::hasText).orElse(null);
+        String text = Stream.of(company, jd.getLocation()).filter(StringUtils::hasText).collect(Collectors.joining(" · "));
+        return text.isEmpty() ? null : text;
     }
 
     private static int clamp(int limit) {

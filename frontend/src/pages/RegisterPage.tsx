@@ -10,6 +10,7 @@ import { authService } from '../services';
 import { useAuthStore, useLanguageStore } from '../store';
 import { AuthShell } from '../layouts/AuthShell';
 import { Button, cn, Input, PasswordInput } from '../ui';
+import { GoogleSignInButton } from '../components/Auth';
 
 type Role = RegisterFormData['role'];
 
@@ -168,6 +169,9 @@ export const RegisterPage: React.FC = () => {
         <Button type="submit" size="lg" fullWidth loading={isLoading} className="mt-1">
           {isLoading ? t.auth.creatingAccount : t.auth.registerBtn}
         </Button>
+
+        {/* N7d: tài khoản Google mới nhận vai trò đang chọn ở trên */}
+        <GoogleSignInButton role={selectedRole === 'RECRUITER' ? 'RECRUITER' : 'CANDIDATE'} />
 
         <p className="text-center text-sm text-muted">
           {t.auth.hasAccount}{' '}

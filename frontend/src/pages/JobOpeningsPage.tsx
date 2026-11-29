@@ -1,11 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Calendar, Clock, Eye, GraduationCap, Plus, RefreshCw, Rocket, Search, Trash2, Users, SlidersHorizontal } from 'lucide-react';
+import { Briefcase, Eye, Pencil, Plus, RefreshCw, Rocket, Search, Trash2, Users, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService } from '../services';
-import type { JdResponse } from '../types';
-import { CloseJobDialog, JobDescriptionModal, JdApplicantsModal, JdWeightsModal } from '../components/JD';
+import type { JdPostingDetails, JdResponse } from '../types';
+import {
+  CloseJobDialog,
+  EditJobDialog,
+  JobDescriptionModal,
+  JdApplicantsModal,
+  JdWeightsModal,
+  JobPostingFields,
+  JobPostingMeta,
+  salaryRangeInvalid,
+  toWorkMode,
+} from '../components/JD';
 import { useAuthStore, useLanguageStore } from '../store';
 import {
   Badge,
@@ -55,6 +65,7 @@ function CreateJdDialog({ open, onClose, onCreated }: { open: boolean; onClose: 
   const [pickedSampleId, setPickedSampleId] = useState<number | null>(null);
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
+  const [posting, setPosting] = useState<JdPostingDetails>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,10 +93,11 @@ function CreateJdDialog({ open, onClose, onCreated }: { open: boolean; onClose: 
       setError(t.matchDialog.errorNoText);
       return;
     }
+    if (mode === 'custom' && salaryRangeInvalid(posting)) return;
     setSubmitting(true);
     try {
       const jd = await jdService.createJobDescription(
-        mode === 'sample' ? { sampleId: sampleId ?? undefined } : { title: title.trim() || undefined, text: text.trim() },
+        mode === 'sample' ? { sampleId: sampleId ?? undefined } : { title: title.trim() || undefined, text: text.trim(), posting },
       );
       onCreated(jd);
     } catch (err: unknown) {
@@ -183,6 +195,8 @@ function CreateJdDialog({ open, onClose, onCreated }: { open: boolean; onClose: 
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
+              {/* N36: JD mẫu dùng lại bản có sẵn nên chỉ tin tự dán mới điền thông tin lúc tạo */}
+              <JobPostingFields value={posting} onChange={setPosting} />
             </fieldset>
           )}
         </TabPanel>
@@ -219,6 +233,7 @@ export const JobOpeningsPage: React.FC = () => {
   const [togglingId, setTogglingId] = useState<number | null>(null);
   const [closingJd, setClosingJd] = useState<JdResponse | null>(null);
   const [create, setCreate] = useState({ open: false, nonce: 0 });
+  const [editing, setEditing] = useState<{ jd: JdResponse; justCreated: boolean } | null>(null);
 
   const jdsQuery = useQuery({ queryKey: JDS_KEY, queryFn: () => jdService.getMyJobDescriptions() });
   const jds = useMemo(() => jdsQuery.data ?? [], [jdsQuery.data]);
@@ -237,12 +252,6 @@ export const JobOpeningsPage: React.FC = () => {
   const totalApplicants = jds.reduce((sum, jd) => sum + (jd.applicationsCount || 0), 0);
   const sampleCount = jds.filter((jd) => jd.sourceType === 'SAMPLE').length;
 
-  const formatExperience = (years: number | null | undefined) => {
-    if (years == null) return t.common.notSpecified;
-    if (years === 0) return t.common.fresher;
-    if (lang === 'vi') return `${years} ${t.common.years}`;
-    return `${years} ${years === 1 ? 'Year' : 'Years'}`;
-  };
 
   const openCreate = () => setCreate((c) => ({ open: true, nonce: c.nonce + 1 }));
 
@@ -250,7 +259,19 @@ export const JobOpeningsPage: React.FC = () => {
     setCreate((c) => ({ ...c, open: false }));
     queryClient.setQueryData<JdResponse[]>(JDS_KEY, (prev) => [jd, ...(prev ?? [])]);
     queryClient.invalidateQueries({ queryKey: ['jobs', 'explore'] });
-    toast.success(t.jobOpenings.created);
+    // N36: AI đọc được địa điểm / hình thức mà ô còn trống → mở hộp sửa để người dùng chọn có dùng gợi ý không
+    const suggestLocation = !jd.posting?.location && jd.parsedData?.location?.trim();
+    const suggestMode = !jd.posting?.workMode && toWorkMode(jd.parsedData?.workMode);
+    if (jd.sourceType !== 'SAMPLE' && (suggestLocation || suggestMode)) {
+      setEditing({ jd, justCreated: true });
+    } else {
+      toast.success(t.jobOpenings.created);
+    }
+  };
+
+  const handleSaved = (updated: JdResponse) => {
+    queryClient.setQueryData<JdResponse[]>(JDS_KEY, (prev) => prev?.map((j) => (j.id === updated.id ? { ...j, ...updated } : j)));
+    queryClient.invalidateQueries({ queryKey: ['jobs', 'explore'] });
   };
 
   const confirmDelete = async () => {
@@ -390,8 +411,6 @@ export const JobOpeningsPage: React.FC = () => {
           <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {filteredJds.map((jd) => {
               const { required, preferred } = jdSkills(jd);
-              const minYears = jd.parsedData?.minYears ?? jd.minYears;
-              const educationLevel = jd.parsedData?.educationLevel ?? jd.educationLevel;
               const isClosed = jd.status === 'CLOSED';
               return (
                 <li key={jd.id}>
@@ -403,26 +422,17 @@ export const JobOpeningsPage: React.FC = () => {
                             {jd.title}
                           </button>
                         </h2>
-                        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                          <li className="inline-flex items-center gap-1">
-                            <Clock className="size-3.5" aria-hidden="true" />
-                            {formatExperience(minYears)}
-                          </li>
-                          <li className="inline-flex items-center gap-1">
-                            <GraduationCap className="size-3.5" aria-hidden="true" />
-                            {educationLevel || t.common.notSpecified}
-                          </li>
-                          <li className="inline-flex items-center gap-1">
-                            <Calendar className="size-3.5" aria-hidden="true" />
-                            {new Date(jd.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}
-                          </li>
-                        </ul>
+                        <p className="mt-1 text-xs text-muted">
+                          {t.exploreJobsPage.postedOn.replace('{date}', new Date(jd.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US'))}
+                        </p>
+                        <JobPostingMeta jd={jd} className="mt-3" />
                       </div>
                       <div className="flex shrink-0 items-start gap-1.5">
                         <div className="flex flex-col items-end gap-1.5">
                           <Badge tone={isClosed ? 'neutral' : 'success'} dot={!isClosed}>
                             {isClosed ? t.jobsPage.statusClosed : t.jobsPage.statusOpen}
                           </Badge>
+                          {jd.expired && !isClosed && <Badge tone="danger">{t.jobPosting.expired}</Badge>}
                           <Badge tone={jd.sourceType === 'SAMPLE' ? 'info' : 'brand'}>
                             {jd.sourceType === 'SAMPLE' ? t.jobsPage.sampleBadge : t.jobsPage.customBadge}
                           </Badge>
@@ -476,7 +486,8 @@ export const JobOpeningsPage: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-3 border-t border-line pt-4">
+                      <div className="flex flex-wrap items-center gap-1">
                       <Button variant="ghost" size="sm" leftIcon={<Eye className="size-4" aria-hidden="true" />} onClick={() => setViewJdId(jd.id)}>
                         {t.jobsPage.viewDetails}
                       </Button>
@@ -491,12 +502,21 @@ export const JobOpeningsPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="sm"
+                        leftIcon={<Pencil className="size-4" aria-hidden="true" />}
+                        onClick={() => setEditing({ jd, justCreated: false })}
+                      >
+                        {t.jobPosting.edit}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         leftIcon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
                         onClick={() => setWeightsJd(jd)}
                       >
                         {jd.weights ? t.jdWeights.custom : t.jdWeights.button}
                       </Button>
-                      <div className="ml-auto flex flex-wrap items-center gap-2">
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button variant="secondary" size="sm" loading={togglingId === jd.id} onClick={() => toggleStatus(jd)}>
                           {isClosed ? t.exploreJobsPage.reopenHiring : t.exploreJobsPage.closeHiring}
                         </Button>
@@ -537,6 +557,7 @@ export const JobOpeningsPage: React.FC = () => {
         onSaved={(updated) => queryClient.setQueryData<JdResponse[]>(JDS_KEY, (prev) => prev?.map((j) => (j.id === updated.id ? { ...j, ...updated } : j)))}
       />
 
+      <EditJobDialog jd={editing?.jd ?? null} justCreated={editing?.justCreated} onClose={() => setEditing(null)} onSaved={handleSaved} />
       <CreateJdDialog key={create.nonce} open={create.open} onClose={() => setCreate((c) => ({ ...c, open: false }))} onCreated={handleCreated} />
       <CloseJobDialog
         jd={closingJd}

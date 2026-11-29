@@ -39,6 +39,8 @@ public class JobApplicationResponse {
     // N18: chỉ có ở góc nhìn recruiter (JobApplicationMapper.View.RECRUITER); ứng viên luôn nhận null
     private ApplicationSource source;
     private RejectionReason rejectionReason;
+    /** N38: lời nhắn khi loại (ứng viên và recruiter đều thấy). */
+    private String rejectionMessage;
     private String recruiterNote;
 
     /** N18d: offer gần nhất (mọi trạng thái), null nếu chưa từng gửi. */

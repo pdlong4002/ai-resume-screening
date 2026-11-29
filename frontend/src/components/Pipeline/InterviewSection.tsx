@@ -6,6 +6,7 @@ import type { InterviewMode, JobApplicationResponse } from '../../types';
 import { useLanguageStore } from '../../store';
 import { Button, Input, Select, Textarea } from '../../ui';
 import { historyKey, pipelineKey } from './pipelineUtils';
+import { MessageTemplatePicker } from './MessageTemplatePicker';
 
 const MODES: InterviewMode[] = ['ONLINE', 'ONSITE', 'PHONE'];
 
@@ -98,7 +99,8 @@ export const InterviewSection: React.FC<{ card: JobApplicationResponse; jdId: nu
             options={MODES.map((m) => ({ value: m, label: ti.modes[m] }))}
           />
           <Input label={ti.location} maxLength={500} value={location} onChange={(e) => setLocation(e.target.value)} />
-          <Textarea label={ti.message} maxLength={1000} rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <MessageTemplatePicker kind="INTERVIEW" candidateName={card.candidateName !== 'N/A' ? card.candidateName : null} jobTitle={card.jdTitle} onPick={setMessage} />
+          <Textarea label={ti.message} maxLength={1000} rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />
           <p className="text-xs text-muted">{card.status === 'INTERVIEW' ? ti.notifiesCandidate : ti.movesToInterview}</p>
           {error && <p className="text-sm text-danger-600">{error}</p>}
           <div className="flex gap-2">

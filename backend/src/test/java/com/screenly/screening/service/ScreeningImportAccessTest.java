@@ -90,6 +90,25 @@ class ScreeningImportAccessTest {
         assertThat(screeningItemRepository.findByScreeningIdAndResumeId(screening.getId(), stranger.getId())).isEmpty();
     }
 
+    /** T1 (N31): CV ứng viên đã công khai cho nhà tuyển dụng nhập được vào phiên lọc, nhưng chỉ khi đã READY. */
+    @Test
+    void importsOpenToRecruitersResume_onlyWhenReady() {
+        stranger.setOpenToRecruiters(true);
+        resumeRepository.save(stranger);
+        Resume openProcessing = saveResume(stranger.getOwnerId(), "open-processing.pdf");
+        openProcessing.setOpenToRecruiters(true);
+        openProcessing.setStatus(ResumeStatus.PROCESSING);
+        resumeRepository.save(openProcessing);
+
+        BatchUploadResponse res = screeningService.importResumesFromTalentPool(screening.getId(),
+                List.of(stranger.getId(), openProcessing.getId()));
+
+        assertThat(res.getAcceptedFiles()).isEqualTo(1);
+        assertThat(res.getFailedFiles()).isEqualTo(1);
+        assertThat(screeningItemRepository.findByScreeningIdAndResumeId(screening.getId(), stranger.getId())).isPresent();
+        assertThat(screeningItemRepository.findByScreeningIdAndResumeId(screening.getId(), openProcessing.getId())).isEmpty();
+    }
+
     private User saveUser(String email, Role role) {
         return userRepository.save(User.builder().email(email).passwordHash("x").fullName(email).role(role).build());
     }

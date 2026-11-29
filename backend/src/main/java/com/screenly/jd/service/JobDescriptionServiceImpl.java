@@ -1,10 +1,16 @@
 package com.screenly.jd.service;
 
 import com.screenly.jd.repository.OfferRepository;
+import com.screenly.jd.repository.SavedJobRepository;
+import com.screenly.jd.entity.SavedJob;
 import com.screenly.jd.enums.RejectionReason;
 import com.screenly.jd.enums.OfferStatus;
 import com.screenly.jd.dto.response.JobClosePreview;
 import com.screenly.jd.dto.JdWeights;
+import com.screenly.jd.dto.JdPostingDetails;
+import com.screenly.jd.dto.request.JdUpdateRequest;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import com.screenly.jd.enums.ApplicationSource;
 import com.screenly.jd.event.JobApplicationSubmittedEvent;
 import org.springframework.context.ApplicationEventPublisher;
@@ -93,6 +99,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     private final ApplicationPipelineService pipelineService;
     private final OfferRepository offerRepository;
     private final JobApplicationMapper applicationMapper;
+    private final SavedJobRepository savedJobRepository;
 
     /*
      * P1b (G07): CỐ Ý không có @Transactional. Gọi LLM mất vài giây; nằm trong transaction thì giữ 1 connection DB
@@ -154,6 +161,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         } else {
             throw new AppException(ErrorCode.INVALID_INPUT, "Please provide job description text or select a sample JD");
         }
+        validatePosting(request.getPosting(), null); // trước khi gọi AI: dữ liệu sai thì không tốn lượt
 
         // 1. Gọi LLM trích xuất cấu trúc JD theo schema
         String systemPrompt = PromptTemplates.JD_EXTRACTION_SYSTEM_PROMPT;
@@ -176,7 +184,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         // 3-4. Lưu JD + skill trong một transaction ngắn (không có lời gọi AI bên trong)
         JobDescription saved = new TransactionTemplate(transactionManager).execute(status ->
-                persistJobDescription(currentUser, title, rawText, sourceType, json, sanitized));
+                persistJobDescription(currentUser, title, rawText, sourceType, json, sanitized, request.getPosting()));
 
         // 5. Index văn bản JD vào VectorStore (gọi embedding) sau khi đã commit
         vectorStoreService.saveJobDescription(
@@ -192,7 +200,8 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     }
 
     private JobDescription persistJobDescription(User currentUser, String title, String rawText,
-                                                 JdSourceType sourceType, String json, JdStructuredData sanitized) {
+                                                 JdSourceType sourceType, String json, JdStructuredData sanitized,
+                                                 JdPostingDetails posting) {
         // 3. Lưu vào Database
         JobDescription jd = JobDescription.builder()
                 .ownerId(currentUser.getId())
@@ -203,6 +212,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .minYears(sanitized.minYears())
                 .educationLevel(sanitized.educationLevel())
                 .build();
+        applyPosting(jd, posting);
 
         jd = jdRepository.save(jd);
         log.info("Saved Job Description: id={}, title='{}', ownerId={}", jd.getId(), jd.getTitle(), currentUser.getId());
@@ -374,8 +384,9 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         // 1. Xóa vector trong VectorStore
         vectorStoreService.deleteJobDescription(id);
 
-        // 2. Xóa các kỹ năng jd_skills liên quan
+        // 2. Xóa các kỹ năng jd_skills liên quan + tin đã được lưu (N39)
         jdSkillRepository.deleteByJdId(id);
+        savedJobRepository.deleteByJdId(id);
 
         // 3. Xóa bản ghi trong DB
         jdRepository.delete(jd);
@@ -393,11 +404,14 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
             }
         }
 
-        long applicationsCount = 0;
+        Long applicationsCount = null;
         Boolean hasApplied = null;
         try {
-            applicationsCount = jobApplicationRepository.countByJdId(jd.getId());
             User currentUser = securityUtils.getAuthenticatedUser();
+            // Số ứng viên chỉ chủ tin / ADMIN thấy (recruiter khác và ứng viên nhận null)
+            if (currentUser != null && (currentUser.getRole() == Role.ADMIN || Objects.equals(currentUser.getId(), jd.getOwnerId()))) {
+                applicationsCount = jobApplicationRepository.countByJdId(jd.getId());
+            }
             if (currentUser != null) {
                 // N35: đơn đã tự rút thì coi như chưa ứng tuyển (được nộp lại)
                 hasApplied = jobApplicationRepository.findByJdIdAndCandidateId(jd.getId(), currentUser.getId())
@@ -414,7 +428,10 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
                 .minYears(jd.getMinYears())
                 .weights(weightsOf(jd))
                 .headcount(jd.getHeadcount())
-                .companyName(userLookupService.findById(jd.getOwnerId()).map(User::getCompany).filter(StringUtils::hasText).orElse(null))
+                .posting(postingOf(jd))
+                .expired(jd.isExpired())
+                .companyName(StringUtils.hasText(jd.getCompanyName()) ? jd.getCompanyName()
+                        : userLookupService.findById(jd.getOwnerId()).map(User::getCompany).filter(StringUtils::hasText).orElse(null))
                 .educationLevel(jd.getEducationLevel())
                 .status(jd.getStatus())
                 .applicationsCount(applicationsCount)
@@ -531,6 +548,93 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
         return toJdResponse(jdRepository.save(jd));
     }
 
+    @Override
+    @Transactional
+    public JdResponse updateJobDescription(Long id, JdUpdateRequest request) {
+        JobDescription jd = findOwnedJd(id);
+        validatePosting(request.posting(), jd.getApplicationDeadline());
+        jd.setTitle(request.title().trim());
+        applyPosting(jd, request.posting());
+        log.info("Updated posting details of JD id={}", id);
+        return toJdResponse(jdRepository.save(jd));
+    }
+
+    /** N36: hôm nay theo giờ VN (hạn nộp là ngày, tính cả ngày đó). */
+    static LocalDate today() {
+        return LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+    }
+
+    /**
+     * N36: kiểm tra chéo các trường tin (từng trường đã có @Valid). Hạn nộp mới không được ở quá khứ; giữ nguyên hạn cũ
+     * (đã qua) thì vẫn sửa được các trường khác.
+     */
+    static void validatePosting(JdPostingDetails p, LocalDate previousDeadline) {
+        if (p == null) {
+            return;
+        }
+        if (p.salaryMin() != null && p.salaryMax() != null && p.salaryMin() > p.salaryMax()) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Lương tối thiểu không được lớn hơn lương tối đa.");
+        }
+        LocalDate deadline = p.applicationDeadline();
+        if (deadline != null && !deadline.equals(previousDeadline) && deadline.isBefore(today())) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Hạn nộp hồ sơ không được ở quá khứ.");
+        }
+        if (p.headcount() != null && (p.headcount() < 1 || p.headcount() > 999)) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Số người cần tuyển phải từ 1 đến 999.");
+        }
+    }
+
+    private static void applyPosting(JobDescription jd, JdPostingDetails p) {
+        if (p == null) {
+            return;
+        }
+        jd.setCompanyName(StringUtils.hasText(p.companyName()) ? p.companyName().trim() : null);
+        jd.setLocation(StringUtils.hasText(p.location()) ? p.location().trim() : null);
+        jd.setWorkMode(p.workMode());
+        jd.setEmploymentType(p.employmentType());
+        jd.setJobLevel(p.jobLevel());
+        jd.setSalaryMin(p.salaryMin());
+        jd.setSalaryMax(p.salaryMax());
+        jd.setApplicationDeadline(p.applicationDeadline());
+        jd.setHeadcount(p.headcount());
+    }
+
+    private static JdPostingDetails postingOf(JobDescription jd) {
+        return new JdPostingDetails(jd.getCompanyName(), jd.getLocation(), jd.getWorkMode(), jd.getEmploymentType(),
+                jd.getJobLevel(), jd.getSalaryMin(), jd.getSalaryMax(), jd.getApplicationDeadline(), jd.getHeadcount());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<JdResponse> getSavedJobs() {
+        User user = securityUtils.getAuthenticatedUser();
+        List<Long> ids = savedJobRepository.findByUserIdOrderByCreatedAtDesc(user.getId()).stream().map(SavedJob::getJdId).toList();
+        Map<Long, JobDescription> byId = jdRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(JobDescription::getId, jd -> jd));
+        // Tin đã đóng / hết hạn vẫn trả về (FE ghi rõ), giữ thứ tự lưu mới nhất trước
+        return ids.stream().map(byId::get).filter(Objects::nonNull).map(this::toJdResponse).toList();
+    }
+
+    @Override
+    @Transactional
+    public void saveJob(Long id) {
+        JobDescription jd = jdRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
+        User user = securityUtils.getAuthenticatedUser();
+        if (!canView(user, jd)) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "You are not authorized to view this job description");
+        }
+        if (!savedJobRepository.existsByUserIdAndJdId(user.getId(), id)) {
+            savedJobRepository.save(SavedJob.builder().userId(user.getId()).jdId(id).build());
+        }
+    }
+
+    @Override
+    @Transactional
+    public void unsaveJob(Long id) {
+        savedJobRepository.deleteByUserIdAndJdId(securityUtils.getAuthenticatedUser().getId(), id);
+    }
+
     private JobDescription findOwnedJd(Long id) {
         JobDescription jd = jdRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.JD_NOT_FOUND, "Job description not found with id: " + id));
@@ -579,6 +683,9 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
 
         if (jd.getStatus() == JdStatus.CLOSED) {
             throw new AppException(ErrorCode.INVALID_INPUT, "Vị trí tuyển dụng này đã đóng nhận hồ sơ.");
+        }
+        if (jd.isExpired()) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Tin tuyển dụng này đã hết hạn nhận hồ sơ.");
         }
 
         User currentUser = securityUtils.getAuthenticatedUser();

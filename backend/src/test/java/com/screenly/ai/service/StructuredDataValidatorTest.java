@@ -148,4 +148,12 @@ public class StructuredDataValidatorTest {
             assertEquals(expected, validator.validateAndSanitize(data).highestEducationLevel(), raw);
         });
     }
+
+    @Test
+    void placeholderLocationsBecomeNull() {
+        assertNull(StructuredDataValidator.placeholderToNull("null"));
+        assertNull(StructuredDataValidator.placeholderToNull(" N/A "));
+        assertNull(StructuredDataValidator.placeholderToNull(""));
+        assertEquals("Hà Nội", StructuredDataValidator.placeholderToNull(" Hà Nội "));
+    }
 }

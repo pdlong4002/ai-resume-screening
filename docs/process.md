@@ -19,12 +19,12 @@ File này ghi lại tiến độ: đã làm đến đâu và bước tiếp theo
 
 Lên kế hoạch 2026-11-28 (bạn yêu cầu ghi lại để làm ở phiên sau; thứ tự khuyên làm):
 
-- [ ] **G136, G137, G138** N36 form tạo / sửa tin đầy đủ (công ty, địa điểm, hình thức, loại hình, cấp bậc, lương, hạn nộp) + hiển thị + bộ lọc
+- [x] **G136, G137, G138** N36 form tạo / sửa tin đầy đủ (công ty, địa điểm, hình thức, loại hình, cấp bậc, lương, hạn nộp) + hiển thị + bộ lọc
 - [ ] **G139** A10 năm kinh nghiệm đúng ngành (formula v5)
 - [ ] **G140, G141** N37 gửi email thông báo (hỏi bạn trước vì thêm `spring-boot-starter-mail`)
-- [ ] **G143** N39 lưu việc làm
-- [ ] **G142** N38 mẫu tin nhắn cho ứng viên
-- [ ] **G144** T1 test nhập CV công khai vào phiên lọc
+- [x] **G143** N39 lưu việc làm
+- [x] **G142** N38 mẫu tin nhắn cho ứng viên
+- [x] **G144** T1 test nhập CV công khai vào phiên lọc
 - Để sau theo ý bạn: README (chưa làm), Docker, deploy, R5, chatbot C1–C7.
 
 Chọn ngày 2026-11-18 (bạn yêu cầu): sửa lỗi xóa trước, rồi ảnh đại diện.
@@ -144,6 +144,9 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 
 ## Đang làm
 
+- **2026-11-29 (đợt 2):** xong N19 (liên kết CV recruiter tải lên với tài khoản ứng viên, V27), G68 (`docs/manual-test-checklist.md`), G73 (`docs/experiment.md` + `ScoringMetricsRunner`), dọn `improvements.md` (27.496 → 466 dòng, không mất dòng nào). **Chưa commit.** Docker bật: 387 test qua, V26–V27 đã chạy trên MySQL 8.4. Bạn chọn không deploy (bỏ cả G66–G70). Còn lại: README (G71–G72), commit + push, test tay theo checklist.
+- **2026-11-29:** xong N7 (G86–G89: quên mật khẩu + đăng nhập Google), **chưa commit**. Thêm 2 thư viện `spring-boot-starter-mail`, `spring-security-oauth2-jose`. **V26 chưa chạy trên MySQL** (Docker tắt khi test). Muốn dùng: điền `MAIL_USERNAME` / `MAIL_PASSWORD` (mật khẩu ứng dụng Gmail) và `GOOGLE_CLIENT_ID` trong `.env` (xem `.env.example`); để trống thì chức năng tự tắt. Bạn quyết định bỏ N37 email thông báo, G139 (A10) và chatbot C1–C7.
+- **2026-11-28 (khuya):** xong G136–G138 (N36) và G142–G144 (N38, N39, T1), **chưa commit**. Migration V23–V25 đã chạy trên MySQL 8.4 (test Flyway). Còn trong Hàng đợi: G139 (A10, formula v5), G140–G141 (N37 email, hỏi trước vì thêm `spring-boot-starter-mail`). Chưa xem bằng mắt: form tạo / sửa tin, gợi ý AI, bộ lọc Việc làm, nút Lưu tin + tab Việc đã lưu, mẫu tin nhắn (Cài đặt → Mẫu tin nhắn; ô chọn mẫu ở phỏng vấn / offer / loại).
 - **Bàn giao 2026-11-28 (tối)** → đã push tới `645086a`. Hôm nay: N28b, N30 (A, B, C), N31, phiên lọc mẫu trong demo, N32 đóng tin đúng cách, N33 bảng là nơi quyết định duy nhất, N34 số lượng cần tuyển, N35 nộp lại sau khi rút đơn, ẩn Đã loại mặc định, nhắc tên công ty. Backend 376 test; migration tới V22 đã chạy trên MySQL 8.4.
   - **Phiên sau bắt đầu từ** mục "Hàng đợi" ở trên, ưu tiên **G136 → G137 → G138** (form tạo / sửa tin đầy đủ, bạn yêu cầu).
   - **Chưa xem bằng mắt:** gần như mọi tính năng từ 26/11 (bảng Tuyển dụng, lịch phỏng vấn, phiếu đánh giá, báo cáo, gợi ý, công khai CV, đóng tin, phiên lọc mẫu, so khớp bằng link, viết lại CV).
@@ -253,6 +256,10 @@ Nhánh `feat/pdf-vision-fallback` (tách từ `main`), chọn ngày 2026-11-18:
 - [x] **G76, G77** (N2 gợi ý viết lại CV theo JD) → **N2 xong**, 2026-11-26
 - [x] **G74, G75** (N12 bookmarklet chấm JD trên web khác) → **N12 xong**, 2026-11-26
 - [x] **G78, G79, G80** (N3 trọng số chấm điểm theo từng tin) → **N3 xong**, 2026-11-26
+- [x] **G136–G138** (N36 form tạo / sửa tin đầy đủ), 2026-11-28
+- [x] **G142–G144** (N38 mẫu tin nhắn, N39 lưu việc làm, T1 test nhập CV công khai), 2026-11-28
+- [x] **G86–G89** (N7 quên mật khẩu + đăng nhập Google), 2026-11-29
+- [x] **N19** (liên kết CV recruiter tải lên với tài khoản ứng viên), **G68** (checklist test tay Swagger), **G73** (số liệu cho CV), 2026-11-29
 
 ## Cách ghi Nhật ký
 
@@ -270,6 +277,55 @@ Mỗi lần làm xong, thêm một entry mới lên **đầu** phần Nhật ký
 ---
 
 ## Nhật ký
+
+### 2026-11-29: làm đẹp thẻ việc làm + văn bản JD gốc, sửa "null" ở địa điểm (bạn gửi ảnh)
+- Thẻ tin (trang Việc làm, Tin tuyển dụng): thông tin gom thành một hàng chip (địa điểm, lương nổi bật màu brand, kinh nghiệm "Từ 3 năm", cấp bậc, hình thức, loại hình, học vấn tiếng Việt "Đại học" thay cho "BACHELOR", hạn nộp; hết hạn thì chip đỏ), dòng "Đăng ngày …" dưới tên công ty. Hàng nút dưới thẻ chia hai nhóm trái / phải (`justify-between`), xuống dòng thì thẳng hàng thay vì lệch.
+- Tab "Văn bản JD gốc": `JdTextView` + `parseJdText` tách tiêu đề mục / gạch đầu dòng / đoạn văn (chữ giữ nguyên), trình bày giống tab Yêu cầu & Kỹ năng thay vì khối chữ thô. Đã thử hàm tách bằng node với JD mẫu (tiêu đề, danh sách, đoạn, tiêu đề viết hoa).
+- "null" ở địa điểm: LLM trả chuỗi "null". Backend `StructuredDataValidator.placeholderToNull` (null / N/A / none / unknown → null, có test); FE `realText` lọc cho dữ liệu đã lưu trước đó.
+- Kiểm tra: `StructuredDataValidatorTest` 8 qua; FE `tsc` sạch, `oxlint` 0, `vite build` OK. Chưa xem bằng mắt trên trình duyệt.
+
+### 2026-11-29: sửa lỗi recruiter khác thấy số ứng viên + nút quản lý tin không phải của mình (bạn báo)
+- Trang Việc làm: nút "Xem ứng viên (N)" và "Đóng / Mở tuyển" chỉ hiện với chủ tin hoặc ADMIN. Backend vốn đã chặn các thao tác này (danh sách ứng viên, đóng tin, đổi trạng thái), nhưng `JdResponse.applicationsCount` trả cho mọi người: nay chỉ chủ tin / ADMIN nhận số, người khác nhận null. Ô "Ứng viên" ở đầu trang Việc làm của recruiter giờ chỉ cộng tin của chính họ.
+- Test: `PipelineBoardTest.applicationsCount_OnlyForJobOwner`. `./mvnw test` 388 qua. FE `npm run build` OK, `oxlint` 0.
+
+### 2026-11-29: G73 bổ sung: đo qua API thật (bạn đồng ý dùng ~10 lượt Gemini)
+- Script Python gọi API backend đang chạy: 5 CV DOCX (bộ A1) tải lên liền nhau → READY trung vị 138 s (lô 5 CV 146 s, xử lý song song; gần hết là lời gọi Gemini bóc tách, trung bình 92 s, 0 lần thử lại); so khớp lần đầu trung vị 7,1 s, lặp lại 88 ms (cache); cache vector JD 4/5 lần trúng. Ghi vào `docs/experiment.md` mục 4 + câu gợi ý CV.
+- Dọn: đã xóa 5 CV đo; tài khoản tạm `metrics_1795937825@example.com` còn trong DB local (chưa có API xóa tài khoản).
+- Lần chạy đầu của script hiểu nhầm mã 202 của upload là lỗi, nên dùng lại 5 CV đã tải (không tải lại) và tính thời gian xử lý từ createdAt / updatedAt của CV.
+
+### 2026-11-29: dọn improvements.md + N19 + G68 + G73
+- Thời gian: ước lượng ~175 phút / thực tế ~60 phút
+- Dọn `improvements.md`: các dòng gạch đầu dòng bị chèn lặp ~27 nghìn lần (lỗi chỉnh sửa cũ); giữ lần xuất hiện đầu của mỗi dòng: 27.496 → 466 dòng, so với bản trong git không mất dòng nội dung nào.
+- N19: V27 `cv_link_requests`. Khi recruiter đưa CV tự tải lên vào bảng (thẻ không gắn tài khoản) mà email trong CV trùng một tài khoản CANDIDATE thì tạo yêu cầu + thông báo `CV_LINK_REQUESTED` cho ứng viên (recruiter không biết email đó có tài khoản hay không). `GET /api/jds/link-requests`, `POST /api/jds/link-requests/{id}/respond?accept=`: đồng ý thì thẻ gắn vào tài khoản (ứng viên thấy đơn, nhận thông báo mời như F25, tự trả lời offer); ứng viên đã có hồ sơ cho tin đó thì không gắn. FE: thẻ "CV này có phải của bạn?" ở đầu trang Đơn ứng tuyển, câu thông báo trên chuông.
+- G68: `docs/manual-test-checklist.md` (chuẩn bị tài khoản / token / file giả bằng PowerShell; xác thực, phân quyền theo vai trò, theo chủ sở hữu, file giả mạo, giới hạn tần suất; đường dẫn API đã đối chiếu với code).
+- G73: `ScoringMetricsRunner` (chỉ chạy khi `-Dmetrics=true`): 300 cặp CV–JD demo, công thức ~78 µs / cặp, kèm đọc DB ~5.7 ms / cặp. `docs/experiment.md` gom số A1, tốc độ chấm, số test (387), phần chưa đo được (thời gian Gemini, cache: cần app thật, xem `/actuator/metrics/screenly.ai.call`) và câu gợi ý ghi CV.
+- Test: `PipelineBoardTest.uploadedCvWithCandidateEmail_LinksOnlyAfterCandidateAccepts`, `.cvLinkDeclined_CardStaysUnlinked`. `./mvnw test` 387 qua (Docker bật, Skipped 0: V26, V27 chạy trên MySQL 8.4). FE `npm run build` OK, `oxlint` 0.
+- Lưu ý: `./mvnw clean` (chạy trong phiên này để sửa lỗi class cũ) đã xóa `target/eval/cache` của A1; kết quả AI vẫn còn bản ở `db/seed/demo/parsed`, nhưng chạy lại `AiEvaluationRunner` sẽ gọi Gemini lại từ đầu. Bên recruiter chưa thấy trạng thái "đang chờ ứng viên xác nhận" trên thẻ. Coverage chưa đo (chưa có JaCoCo).
+
+### 2026-11-29: G86–G89 = N7 quên mật khẩu + đăng nhập Google
+- Thời gian: ước lượng ~150 phút / thực tế ~50 phút
+- Thư viện mới (bạn bảo làm N7, đã báo trước): `spring-boot-starter-mail` (SMTP), `spring-security-oauth2-jose` (kiểm tra chữ ký Google ID token bằng JWK của Google, không tự viết).
+- N7a: V26 `password_reset_tokens` (chỉ lưu SHA-256, 30 phút, dùng một lần) + `users.google_sub`. `POST /api/auth/forgot-password` (trả lời giống nhau dù email có tài khoản hay không; gửi email ở luồng nền nên thời gian trả lời cũng không lộ; xin link mới thì link cũ hết hiệu lực; rate limit 5 / 15 phút), `POST /api/auth/reset-password` (đặt mật khẩu mới, đăng xuất mọi phiên). `GET /api/auth/options` cho FE biết chức năng nào bật. `MAIL_USERNAME` trống thì trả lỗi `FEATURE_DISABLED` (503). Tắt health check mail để `/actuator/health` không thử kết nối SMTP.
+- N7c: `POST /api/auth/google` (`GoogleTokenVerifier`: chữ ký, iss, aud = `GOOGLE_CLIENT_ID`, hạn, email đã xác minh). Đã liên kết thì đăng nhập; email trùng tài khoản có sẵn thì liên kết; chưa có thì tạo tài khoản (CANDIDATE / RECRUITER theo trang Đăng ký, không bao giờ ADMIN; mật khẩu ngẫu nhiên, đặt sau bằng Quên mật khẩu).
+- FE: link "Quên mật khẩu?" ở Đăng nhập, trang `/forgot-password` và `/reset-password?token=`; `GoogleSignInButton` (Google Identity Services, tải script khi cần, ẩn khi máy chủ chưa có client ID) ở Đăng nhập và Đăng ký (theo vai trò đang chọn). `apiClient` không thử refresh khi `/auth/google` trả 401.
+- Test: `PasswordResetAndGoogleLoginTest` (token trong email dùng được một lần, chỉ lưu bản băm; email không có tài khoản không gửi gì; token hết hạn / bịa bị từ chối; Google tạo tài khoản, liên kết email có sẵn, chặn ADMIN). `./mvnw test` 385 qua, Skipped 5 (Docker tắt: **V26 chưa chạy trên MySQL**). FE `npm run build` OK, `oxlint` 0.
+- Còn lại / lưu ý: chưa thử với Gmail SMTP và Google thật. `GoogleTokenVerifier` (kiểm tra token thật) chỉ được mock trong test. Google Client ID cần thêm `http://localhost:5173` vào Authorized JavaScript origins. Sổ: tick luôn G95, G96 (ảnh đại diện, làm từ 2026-11-18 nhưng bảng nhóm chưa tick).
+
+### 2026-11-28: G142–G144 = N38 mẫu tin nhắn + N39 lưu việc làm + T1 test nhập CV công khai
+- Thời gian: ước lượng ~90 phút / thực tế ~55 phút
+- T1: `ScreeningImportAccessTest.importsOpenToRecruitersResume_onlyWhenReady` (CV công khai READY nhập được, CV công khai đang xử lý bị từ chối).
+- N39: V24 `saved_jobs` (user + tin, duy nhất, xóa theo tin / tài khoản). `GET /api/jds/saved` (mới lưu trước, gồm cả tin đã đóng / hết hạn), `PUT` / `DELETE /api/jds/{id}/saved` (lưu phải xem được tin; lưu lại không lỗi). Xóa tin thì xóa luôn dòng đã lưu. FE trang Việc làm (ứng viên): nút "Lưu tin" (`aria-pressed`, đổi biểu tượng) trên thẻ, tab "Việc đã lưu" (lấy từ API riêng nên tin đã đóng vẫn hiện, kèm nhãn Đã đóng / Hết hạn nhận hồ sơ, nút ứng tuyển tắt).
+- N38: V25 `message_templates` (chủ mẫu, loại INTERVIEW / OFFER / REJECTION, tên, nội dung; tối đa 50 mẫu / người) + `job_applications.rejection_message`. API `/api/message-templates` (GET, POST, PUT, DELETE; RECRUITER / ADMIN, chỉ chủ mẫu). Chuyển sang Đã loại nhận thêm `message` (lời nhắn cho ứng viên, rời Đã loại thì xóa); `JobApplicationResponse.rejectionMessage`. FE: mục Cài đặt → "Mẫu tin nhắn" (thêm / sửa / xóa có xác nhận, giải thích chỗ điền), `MessageTemplatePicker` (mẫu có sẵn theo ngôn ngữ + mẫu đã lưu) ở form lịch phỏng vấn, gửi offer và phần loại trong ngăn kéo thẻ (lời nhắn khi loại chỉ hiện với thẻ có tài khoản ứng viên). Chọn mẫu thì điền `{ten}`, `{vi_tri}`, `{cong_ty}` (thiếu giá trị thì giữ nguyên chỗ điền), vẫn sửa được trước khi gửi. Ứng viên thấy "Lời nhắn từ nhà tuyển dụng" ở trang Đơn ứng tuyển.
+- Test: `PipelineBoardTest.savedJobs_IdempotentAndKeepClosedJobs`, `.messageTemplates_OwnerOnly`, `.rejectionMessage_ShownWhileRejected_ClearedWhenMovedBack`. `./mvnw test` 382 qua (Skipped 0: V24, V25 chạy trên MySQL 8.4). FE `npm run build` OK, `oxlint` 0.
+- Còn lại / lưu ý: lời nhắn khi loại chưa đi kèm trong thông báo chuông (chỉ hiện ở trang Đơn ứng tuyển). Loại hàng loạt khi đóng tin (N32) không có lời nhắn. `fillTemplate` chưa có test (FE chưa có bộ test).
+
+### 2026-11-28: G136–G138 = N36 form tạo / sửa tin tuyển dụng đầy đủ
+- Thời gian: ước lượng ~135 phút / thực tế ~60 phút
+- G136 (BE): V23 thêm 8 cột vào `job_descriptions` (`company_name`, `location`, `work_mode`, `employment_type`, `job_level`, `salary_min`, `salary_max`, `application_deadline`); enum `WorkMode`, `EmploymentType`, `JobLevel`; DTO `JdPostingDetails` (kèm `headcount`) dùng cho tạo tin (`JdCreateRequest.posting`), sửa tin (`PUT /api/jds/{id}`, `JdUpdateRequest` tiêu đề + thông tin, nội dung JD giữ nguyên nên không gọi AI) và response (`posting`, `expired`). Kiểm tra: từng ô (`@Valid`), lương từ ≤ lương đến, hạn nộp mới không ở quá khứ (giữ nguyên hạn cũ đã qua thì vẫn sửa được), 1–999 người; `/submit` kiểm tra ngay chứ không đợi luồng nền. Quá hạn (giờ VN, tính cả ngày hạn) thì `applyToJob` chặn. `companyName` hiển thị = công ty điền cho tin, không có thì lấy hồ sơ recruiter. Gợi ý việc làm bỏ tin hết hạn, dòng phụ "công ty · địa điểm".
+- G137 (FE): `JobPostingFields` (công ty, địa điểm, hình thức, loại hình, cấp bậc, số lượng, lương từ / đến, hạn nộp) trong hộp tạo tin (tab dán JD; JD mẫu dùng lại bản có sẵn nên không có) và `EditJobDialog` (nút "Sửa thông tin" trên thẻ tin). AI gợi ý: khi ô địa điểm / hình thức còn trống mà AI đọc được trong JD thì hiện "AI thấy trong JD: … [Dùng]"; tạo tin xong mà có gợi ý thì mở luôn hộp sửa.
+- G138 (FE): `JobPostingMeta` (địa điểm, hình thức, lương hoặc "Thỏa thuận", cấp bậc, loại hình, hạn nộp) trên thẻ ở trang Việc làm và Tin tuyển dụng; chi tiết tin thêm ô lương, cấp bậc, loại hình, hạn nộp; nhãn "Hết hạn nhận hồ sơ" và nút ứng tuyển bị tắt. Bộ lọc Việc làm: địa điểm (chữ), hình thức, lương tối thiểu (tin "Thỏa thuận" bị loại khi đặt mức lương); lọc ở trình duyệt vì danh sách đã tải đủ.
+- Test: `PipelineBoardTest.updatePosting_ValidatesAndFallsBackToProfileCompany`, `.expiredPosting_BlocksApply_ButStaysEditable`. `./mvnw test` 378 qua (Skipped 0: V23 chạy trên MySQL 8.4). FE `npm run build` OK, `oxlint` 0.
+- Còn lại / lưu ý: chưa có test cho việc gợi ý việc làm bỏ tin hết hạn. Hình thức làm việc của tin cũ (chỉ có chữ AI đọc) được đoán bằng từ khóa khi lọc. `improvements.md` có nhiều dòng N32–N35 bị lặp (file ~27 nghìn dòng), chưa dọn.
 
 ### 2026-11-28: gọn bảng Tuyển dụng (ẩn Đã loại mặc định) + nhắc điền tên công ty- `PipelineBoard` nhận `showHired` / `showRejected`; trang Tuyển dụng có ô "Hiện đã tuyển (n)" (mặc định bật: ít người, là chỗ thả để ghi nhận tuyển) và "Hiện đã loại (n)" (mặc định tắt). Tab trên mobile cũng ẩn theo. Người đã loại vẫn có trong báo cáo và tìm được khi bật ô.- Trang Tin tuyển dụng: recruiter chưa có tên công ty trong hồ sơ thì hiện nhắc kèm link tới Cài đặt (N29).- Kiểm tra: FE `tsc` sạch, `oxlint` 0, `vite build` OK (không đổi backend).
 ### 2026-11-28: N34 số lượng cần tuyển + N30C đợt lọc trên trang Tuyển dụng + N35 nộp lại sau khi rút đơn- Thời gian: ước lượng ~115 phút / thực tế ~50 phút- N34: V22 `job_descriptions.headcount`; `PUT /api/jds/{id}/headcount?count=` (1–999, bỏ trống = không đặt, chủ tin); `JdResponse.headcount`. FE `JobHiringPanel` trên trang Tuyển dụng: "Đã tuyển x/N", đặt / sửa / bỏ số cần tuyển; đủ thì banner "Đã tuyển đủ… Đóng tin này?" mở `CloseJobDialog` (N32).- N30C: cùng panel, mục thu gọn "Đợt lọc của tin này (n)": tên đợt (mở trang phiên), số CV, số đã shortlist; link "Lọc CV mới cho tin này" (`/screenings/new?jdId=`).- N35: `applyToJob`: đơn trước của ứng viên ở trạng thái Đã loại lý do WITHDRAWN thì dùng lại thẻ (đổi CV, ghi chú, transition về APPLIED, tạo lại Fit Report); đơn khác vẫn báo "đã nộp". `hasApplied` bỏ qua đơn đã tự rút (nút Ứng tuyển hiện lại). Câu xác nhận rút đơn: "Sau này bạn vẫn có thể ứng tuyển lại (khi tin còn mở)".- Test: `PipelineBoardTest.headcount_ValidatedAndClearable`, `OfferServiceTest.candidateCanReapplyAfterWithdrawing`. `./mvnw test` 376 qua (Skipped 0: V22 chạy trên MySQL 8.4). FE `tsc` sạch, `oxlint` 0, `vite build` OK.

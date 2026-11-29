@@ -5,7 +5,19 @@ import com.screenly.auth.enums.Role;
 import com.screenly.auth.repository.UserRepository;
 import com.screenly.common.exception.AppException;
 import com.screenly.common.exception.ErrorCode;
+import com.screenly.jd.dto.JdPostingDetails;
 import com.screenly.jd.dto.JdWeights;
+import com.screenly.jd.dto.request.JdApplyRequest;
+import com.screenly.jd.dto.request.JdUpdateRequest;
+import com.screenly.jd.dto.response.JdResponse;
+import com.screenly.jd.dto.MessageTemplateDto;
+import com.screenly.jd.enums.JdStatus;
+import com.screenly.jd.repository.CvLinkRequestRepository;
+import com.screenly.jd.dto.response.CvLinkRequestResponse;
+import com.screenly.jd.enums.MessageTemplateKind;
+import com.screenly.jd.repository.MessageTemplateRepository;
+import com.screenly.jd.enums.WorkMode;
+import com.screenly.jd.repository.SavedJobRepository;
 import com.screenly.jd.dto.response.AddToPipelineResult;
 import com.screenly.jd.dto.response.AddToPipelineResult.Outcome;
 import com.screenly.jd.dto.response.JobApplicationResponse;
@@ -35,6 +47,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -54,6 +67,11 @@ class PipelineBoardTest {
     @Autowired private UserRepository userRepository;
     @Autowired private NotificationRepository notificationRepository;
     @Autowired private JobDescriptionService jdService;
+    @Autowired private SavedJobRepository savedJobRepository;
+    @Autowired private CvLinkRequestRepository cvLinkRequestRepository;
+    @Autowired private CvLinkService cvLinkService;
+    @Autowired private MessageTemplateService messageTemplateService;
+    @Autowired private MessageTemplateRepository messageTemplateRepository;
 
     private User recruiter;
     private User otherRecruiter;
@@ -173,6 +191,163 @@ class PipelineBoardTest {
         assertThat(jdService.updateHeadcount(jd.getId(), null).getHeadcount()).isNull();
         login(candidate);
         assertThatThrownBy(() -> jdService.updateHeadcount(jd.getId(), 3)).isInstanceOf(AppException.class);
+    }
+
+    /** N36: sửa thông tin tin (chỉ chủ tin), kiểm tra lương / hạn nộp, công ty mặc định lấy từ hồ sơ. */
+    @Test
+    void updatePosting_ValidatesAndFallsBackToProfileCompany() {
+        recruiter.setCompany("Acme");
+        userRepository.save(recruiter);
+        LocalDate deadline = LocalDate.now().plusDays(10);
+        login(recruiter);
+
+        JdResponse updated = jdService.updateJobDescription(jd.getId(), new JdUpdateRequest(" Senior Backend ",
+                new JdPostingDetails(" ", "Hà Nội", WorkMode.HYBRID, null, null, 20_000_000L, 30_000_000L, deadline, 2)));
+
+        assertThat(updated.getTitle()).isEqualTo("Senior Backend");
+        assertThat(updated.getCompanyName()).isEqualTo("Acme");
+        assertThat(updated.getPosting().companyName()).isNull();
+        assertThat(updated.getPosting().workMode()).isEqualTo(WorkMode.HYBRID);
+        assertThat(updated.getHeadcount()).isEqualTo(2);
+        assertThat(updated.isExpired()).isFalse();
+        assertThatThrownBy(() -> jdService.updateJobDescription(jd.getId(), new JdUpdateRequest("X",
+                new JdPostingDetails(null, null, null, null, null, 30L, 20L, null, null)))).isInstanceOf(AppException.class);
+        assertThatThrownBy(() -> jdService.updateJobDescription(jd.getId(), new JdUpdateRequest("X",
+                new JdPostingDetails(null, null, null, null, null, null, null, LocalDate.now().minusDays(3), null))))
+                .isInstanceOf(AppException.class);
+        login(otherRecruiter);
+        assertThatThrownBy(() -> jdService.updateJobDescription(jd.getId(), new JdUpdateRequest("X",
+                new JdPostingDetails(null, null, null, null, null, null, null, null, null)))).isInstanceOf(AppException.class);
+    }
+
+    /** N36: quá hạn nộp thì chặn ứng tuyển; giữ nguyên hạn cũ vẫn sửa được tin. */
+    @Test
+    void expiredPosting_BlocksApply_ButStaysEditable() {
+        LocalDate past = LocalDate.now().minusDays(2);
+        jd.setApplicationDeadline(past);
+        jdRepository.save(jd);
+        login(candidate);
+
+        assertThatThrownBy(() -> jdService.applyToJob(jd.getId(), JdApplyRequest.builder().resumeId(candidateCv.getId()).build()))
+                .isInstanceOf(AppException.class).hasMessageContaining("hết hạn");
+
+        login(recruiter);
+        JdResponse kept = jdService.updateJobDescription(jd.getId(), new JdUpdateRequest("Backend Engineer",
+                new JdPostingDetails(null, "Đà Nẵng", null, null, null, null, null, past, null)));
+        assertThat(kept.isExpired()).isTrue();
+        assertThat(jdService.updateJobDescription(jd.getId(), new JdUpdateRequest("Backend Engineer",
+                new JdPostingDetails(null, null, null, null, null, null, null, LocalDate.now().plusDays(7), null))).isExpired()).isFalse();
+    }
+
+    /** N39: lưu tin (lưu lại không nhân đôi), tin đã đóng vẫn nằm trong danh sách đã lưu, bỏ lưu. */
+    @Test
+    void savedJobs_IdempotentAndKeepClosedJobs() {
+        login(candidate);
+        jdService.saveJob(jd.getId());
+        jdService.saveJob(jd.getId());
+        assertThat(jdService.getSavedJobs()).extracting(JdResponse::getId).containsExactly(jd.getId());
+
+        jd.setStatus(JdStatus.CLOSED);
+        jdRepository.save(jd);
+        assertThat(jdService.getSavedJobs()).singleElement()
+                .satisfies(saved -> assertThat(saved.getStatus()).isEqualTo(JdStatus.CLOSED));
+
+        jdService.unsaveJob(jd.getId());
+        assertThat(jdService.getSavedJobs()).isEmpty();
+        // Tin đã đóng của người khác: ứng viên không xem được nên không lưu được
+        assertThatThrownBy(() -> jdService.saveJob(jd.getId())).isInstanceOf(AppException.class);
+    }
+
+    /** N38: mẫu tin nhắn là của riêng từng recruiter. */
+    @Test
+    void messageTemplates_OwnerOnly() {
+        login(recruiter);
+        MessageTemplateDto created = messageTemplateService.create(
+                new MessageTemplateDto(null, MessageTemplateKind.REJECTION, " Từ chối ", "Chào {ten}, cảm ơn bạn đã ứng tuyển {vi_tri}."));
+        assertThat(created.name()).isEqualTo("Từ chối");
+        assertThat(messageTemplateService.update(created.id(),
+                new MessageTemplateDto(null, MessageTemplateKind.REJECTION, "Từ chối", "Mới")).body()).isEqualTo("Mới");
+
+        login(otherRecruiter);
+        assertThat(messageTemplateService.list()).isEmpty();
+        assertThatThrownBy(() -> messageTemplateService.delete(created.id())).isInstanceOf(AppException.class);
+
+        login(recruiter);
+        messageTemplateService.delete(created.id());
+        assertThat(messageTemplateService.list()).isEmpty();
+    }
+
+    /** N38: lời nhắn khi loại: ứng viên thấy, rời Đã loại thì bị xóa. */
+    @Test
+    void rejectionMessage_ShownWhileRejected_ClearedWhenMovedBack() {
+        JobApplication app = card(saveResume(recruiter.getId(), "r.pdf"), JobApplicationStatus.REVIEWING, Instant.now());
+        login(recruiter);
+
+        JobApplicationResponse rejected = pipelineService.moveStage(app.getId(), JobApplicationStatus.REJECTED,
+                RejectionReason.NOT_FIT, " Cảm ơn bạn ");
+        assertThat(rejected.getRejectionMessage()).isEqualTo("Cảm ơn bạn");
+
+        JobApplicationResponse back = pipelineService.moveStage(app.getId(), JobApplicationStatus.REVIEWING, null);
+        assertThat(back.getRejectionMessage()).isNull();
+        assertThat(jobApplicationRepository.findById(app.getId()).orElseThrow().getRejectionMessage()).isNull();
+    }
+
+    /** N19: CV recruiter tải lên có email của ứng viên: chỉ gắn thẻ khi ứng viên xác nhận. */
+    @Test
+    void uploadedCvWithCandidateEmail_LinksOnlyAfterCandidateAccepts() {
+        Resume uploaded = saveResume(recruiter.getId(), "uploaded.pdf");
+        uploaded.setParsedJson("{\"email\":\"Board_Candidate@example.com\"}");
+        resumeRepository.save(uploaded);
+        login(recruiter);
+
+        Long cardId = pipelineService.addResumes(jd.getId(), List.of(uploaded.getId()), ApplicationSource.TALENT_POOL,
+                JobApplicationStatus.REVIEWING).getFirst().getApplicationId();
+
+        assertThat(jobApplicationRepository.findById(cardId).orElseThrow().getCandidateId()).isNull();
+        assertThat(notificationRepository.findAll()).extracting(Notification::getType)
+                .containsExactly(NotificationType.CV_LINK_REQUESTED);
+
+        login(otherRecruiter);
+        assertThat(cvLinkService.myPending()).isEmpty();
+        login(candidate);
+        List<CvLinkRequestResponse> pending = cvLinkService.myPending();
+        assertThat(pending).singleElement().satisfies(r -> assertThat(r.jdTitle()).isEqualTo("Backend Engineer"));
+
+        cvLinkService.respond(pending.getFirst().id(), true);
+        assertThat(jobApplicationRepository.findById(cardId).orElseThrow().getCandidateId()).isEqualTo(candidate.getId());
+        assertThat(cvLinkService.myPending()).isEmpty();
+        assertThatThrownBy(() -> cvLinkService.respond(pending.getFirst().id(), true)).isInstanceOf(AppException.class);
+    }
+
+    /** N19: ứng viên bảo "không phải tôi" thì thẻ giữ nguyên, không hỏi lại. */
+    @Test
+    void cvLinkDeclined_CardStaysUnlinked() {
+        Resume uploaded = saveResume(recruiter.getId(), "uploaded2.pdf");
+        uploaded.setParsedJson("{\"email\":\"board_candidate@example.com\"}");
+        resumeRepository.save(uploaded);
+        login(recruiter);
+        Long cardId = pipelineService.addResumes(jd.getId(), List.of(uploaded.getId()), ApplicationSource.TALENT_POOL,
+                JobApplicationStatus.REVIEWING).getFirst().getApplicationId();
+
+        login(candidate);
+        cvLinkService.respond(cvLinkService.myPending().getFirst().id(), false);
+
+        assertThat(jobApplicationRepository.findById(cardId).orElseThrow().getCandidateId()).isNull();
+        assertThat(cvLinkService.myPending()).isEmpty();
+    }
+
+    /** Số ứng viên của tin chỉ chủ tin thấy; recruiter khác và ứng viên nhận null. */
+    @Test
+    void applicationsCount_OnlyForJobOwner() {
+        card(saveResume(recruiter.getId(), "c.pdf"), JobApplicationStatus.REVIEWING, Instant.now());
+        login(recruiter);
+        assertThat(jdService.getJobDescription(jd.getId()).getApplicationsCount()).isEqualTo(1L);
+        login(otherRecruiter);
+        assertThat(jdService.getJobDescription(jd.getId()).getApplicationsCount()).isNull();
+        assertThat(jdService.getExploreJobs(null)).filteredOn(j -> j.getId().equals(jd.getId()))
+                .singleElement().satisfies(j -> assertThat(j.getApplicationsCount()).isNull());
+        login(candidate);
+        assertThat(jdService.getJobDescription(jd.getId()).getApplicationsCount()).isNull();
     }
 
     /** N3: trọng số riêng của tin: tổng phải 100, chỉ chủ tin, gửi trống thì về mặc định. */
@@ -297,6 +472,9 @@ class PipelineBoardTest {
     }
 
     private void clean() {
+        savedJobRepository.deleteAll();
+        cvLinkRequestRepository.deleteAll();
+        messageTemplateRepository.deleteAll();
         notificationRepository.deleteAll();
         stageEventRepository.deleteAll();
         jobApplicationRepository.deleteAll();

@@ -8,6 +8,7 @@ import { authService } from '../services';
 import { useAuthStore, useLanguageStore } from '../store';
 import { AuthShell } from '../layouts/AuthShell';
 import { Button, Input, PasswordInput } from '../ui';
+import { GoogleSignInButton } from '../components/Auth';
 
 /** Đăng nhập nhanh bằng tài khoản demo: chỉ có ở `npm run dev`, không lộ ra bản build thật (U4). */
 const DEMO_ACCOUNTS = import.meta.env.DEV
@@ -90,10 +91,15 @@ export const LoginPage: React.FC = () => {
           className="h-11 text-base"
           {...register('password')}
         />
+        <Link to="/forgot-password" className="-mt-3 self-end text-sm font-semibold text-brand-700 hover:text-brand-900 hover:underline">
+          {t.passwordReset.forgotLink}
+        </Link>
 
         <Button type="submit" size="lg" fullWidth loading={isLoading} className="mt-1">
           {isLoading ? t.auth.authenticating : t.auth.signInBtn}
         </Button>
+
+        <GoogleSignInButton />
 
         <p className="text-center text-sm text-muted">
           {t.auth.noAccount}{' '}

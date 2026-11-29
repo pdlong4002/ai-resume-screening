@@ -9,3 +9,5 @@ export * from './RecruitmentReportCard';
 export * from './InterviewFeedbackSection';
 export * from './CandidateRecommendationsCard';
 export * from './JobHiringPanel';
+export * from './MessageTemplatePicker';
+export * from './MessageTemplatesSection';

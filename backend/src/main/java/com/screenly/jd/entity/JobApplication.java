@@ -86,6 +86,10 @@ public class JobApplication extends BaseEntity {
     @Column(name = "interview_message", length = 1000)
     private String interviewMessage;
 
+    /** N38: lời nhắn ứng viên thấy khi bị loại; rời Đã loại thì xóa. */
+    @Column(name = "rejection_message", length = 1000)
+    private String rejectionMessage;
+
     // N25: phiếu đánh giá phỏng vấn (chỉ bên tuyển dụng thấy; NULL = chưa đánh giá)
     @Column(name = "feedback_technical")
     private Integer feedbackTechnical;

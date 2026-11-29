@@ -33,10 +33,11 @@ export const pipelineService = {
     applicationId: number,
     status: JobApplicationStatus,
     rejectionReason?: RejectionReason,
+    message?: string,
   ): Promise<JobApplicationResponse> => {
     const response = await apiClient.patch<ApiResponse<JobApplicationResponse>>(
       API_ENDPOINTS.JDS.APPLICATION_STATUS(applicationId),
-      { status, rejectionReason },
+      { status, rejectionReason, message },
     );
     return response.data.result;
   },

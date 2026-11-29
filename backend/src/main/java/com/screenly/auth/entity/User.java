@@ -32,6 +32,10 @@ public class User extends BaseEntity implements UserDetails {
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
+    /** N7c: "sub" của tài khoản Google đã liên kết; null = chưa liên kết. */
+    @Column(name = "google_sub", unique = true, length = 255)
+    private String googleSub;
+
     @Column(name = "full_name", nullable = false, length = 255)
     private String fullName;
 

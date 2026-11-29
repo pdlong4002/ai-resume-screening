@@ -19,6 +19,42 @@ export interface JdStructuredData {
 
 export type JdStatus = 'OPEN' | 'CLOSED';
 
+/** N19: yêu cầu xác nhận CV nhà tuyển dụng tải lên là của mình */
+export interface CvLinkRequest {
+  id: number;
+  jdId: number;
+  jdTitle: string;
+  company?: string | null;
+  resumeFilename?: string | null;
+  createdAt: string;
+}
+
+/** N38: mẫu tin nhắn của recruiter */
+export type MessageTemplateKind = 'INTERVIEW' | 'OFFER' | 'REJECTION';
+export interface MessageTemplate {
+  id: number;
+  kind: MessageTemplateKind;
+  name: string;
+  body: string;
+}
+
+export type WorkMode = 'ONSITE' | 'HYBRID' | 'REMOTE';
+export type EmploymentType = 'FULL_TIME' | 'PART_TIME' | 'INTERNSHIP' | 'CONTRACT';
+export type JobLevel = 'INTERN' | 'FRESHER' | 'JUNIOR' | 'MIDDLE' | 'SENIOR' | 'LEAD';
+
+/** N36: thông tin tin do recruiter điền (mirror JdPostingDetails). Lương VND / tháng, null = thỏa thuận; hạn nộp `YYYY-MM-DD`. */
+export interface JdPostingDetails {
+  companyName?: string | null;
+  location?: string | null;
+  workMode?: WorkMode | null;
+  employmentType?: EmploymentType | null;
+  jobLevel?: JobLevel | null;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  applicationDeadline?: string | null;
+  headcount?: number | null;
+}
+
 /** N5: INTERVIEW, OFFER (G83); N18: HIRED (G103). Thứ tự = các bước pipeline; REJECTED đặt được ở bất kỳ bước nào. */
 export type JobApplicationStatus = 'APPLIED' | 'REVIEWING' | 'SHORTLISTED' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED';
 
@@ -54,7 +90,11 @@ export interface JdResponse {
   minYears?: number;
   educationLevel?: string;
   status?: JdStatus;
-  /** N29: công ty trong hồ sơ của recruiter đăng tin */
+  /** N36: giá trị recruiter đã điền cho tin */
+  posting?: JdPostingDetails | null;
+  /** N36: quá hạn nộp hồ sơ */
+  expired?: boolean;
+  /** N29/N36: công ty hiển thị (điền cho tin, không có thì lấy hồ sơ recruiter) */
   companyName?: string | null;
   /** N34: số người cần tuyển; null nếu chưa đặt */
   headcount?: number | null;
@@ -95,6 +135,8 @@ export interface JobApplicationResponse {
   /** N18: chỉ có ở góc nhìn recruiter */
   source?: ApplicationSource | null;
   rejectionReason?: RejectionReason | null;
+  /** N38: lời nhắn khi loại (ứng viên thấy) */
+  rejectionMessage?: string | null;
   recruiterNote?: string | null;
   /** F25: thẻ do nhà tuyển dụng đưa vào (từ Kho / phiên lọc), không phải ứng viên tự nộp */
   invitedByRecruiter?: boolean;
@@ -138,6 +180,13 @@ export interface JdCreateRequest {
   text?: string;
   sampleId?: number;
   title?: string;
+  posting?: JdPostingDetails;
+}
+
+/** N36: PUT /api/jds/{id} */
+export interface JdUpdateRequest {
+  title: string;
+  posting: JdPostingDetails;
 }
 
 /** P3a: JD đang được phân tích ở nền (POST /api/jds/submit). Khi task DONE, refId của task là id JD. */

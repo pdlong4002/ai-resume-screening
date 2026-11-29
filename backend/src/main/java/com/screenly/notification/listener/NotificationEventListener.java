@@ -1,6 +1,7 @@
 package com.screenly.notification.listener;
 
 import com.screenly.jd.event.ApplicationInvitedEvent;
+import com.screenly.jd.event.CvLinkRequestedEvent;
 import com.screenly.jd.event.InterviewScheduledEvent;
 import com.screenly.jd.event.JobApplicationStatusChangedEvent;
 import com.screenly.jd.event.OfferRespondedEvent;
@@ -38,6 +39,15 @@ public class NotificationEventListener {
         metadata.put("to", event.to().name());
         notificationService.notify(event.candidateId(), NotificationType.APPLICATION_STATUS_CHANGED,
                 event.applicationId(), metadata);
+    }
+
+    @EventListener
+    public void onCvLinkRequested(CvLinkRequestedEvent event) {
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("jdId", event.jdId());
+        metadata.put("jdTitle", event.jdTitle());
+        metadata.put("company", event.company());
+        notificationService.notify(event.candidateId(), NotificationType.CV_LINK_REQUESTED, event.requestId(), metadata);
     }
 
     @EventListener

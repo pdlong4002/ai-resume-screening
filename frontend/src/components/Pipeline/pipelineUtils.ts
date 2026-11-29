@@ -71,13 +71,13 @@ function moveInBoard(board: PipelineBoardResponse, applicationId: number, target
 export function usePipelineMove(jdId: number) {
   const queryClient = useQueryClient();
   return useCallback(
-    async (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason) => {
+    async (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason, message?: string) => {
       const key = pipelineKey(jdId);
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<PipelineBoardResponse>(key);
       if (previous) queryClient.setQueryData(key, moveInBoard(previous, applicationId, target));
       try {
-        await pipelineService.moveStage(applicationId, target, reason);
+        await pipelineService.moveStage(applicationId, target, reason, message);
       } catch (err) {
         if (previous) queryClient.setQueryData(key, previous);
         throw err;
@@ -108,4 +108,11 @@ export function wantsOfferForm(card: JobApplicationResponse, target: JobApplicat
 /** F24: thẻ ở cột Offer nhưng chưa gửi offer nào đang chờ / đã nhận. */
 export function offerMissing(card: JobApplicationResponse): boolean {
   return card.status === 'OFFER' && !hasPendingOffer(card) && card.offer?.status !== 'ACCEPTED';
+}
+
+export const MESSAGE_TEMPLATES_KEY = ['messageTemplates'];
+
+/** N38: thay chỗ điền; giá trị trống thì giữ nguyên chỗ điền để người gửi tự sửa. */
+export function fillTemplate(body: string, vars: Record<'ten' | 'vi_tri' | 'cong_ty', string | null | undefined>) {
+  return body.replace(/\{(ten|vi_tri|cong_ty)\}/g, (all, key: keyof typeof vars) => vars[key]?.trim() || all);
 }

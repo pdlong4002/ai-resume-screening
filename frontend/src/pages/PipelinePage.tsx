@@ -101,8 +101,8 @@ export const PipelinePage: React.FC = () => {
 
   // Ngăn kéo tự báo lỗi tại chỗ: ném lỗi lên cho nó
   const moveFromDrawer = useCallback(
-    async (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason) => {
-      await move(applicationId, target, reason);
+    async (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason, message?: string) => {
+      await move(applicationId, target, reason, message);
     },
     [move],
   );

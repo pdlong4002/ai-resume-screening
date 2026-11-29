@@ -1,6 +1,8 @@
 package com.screenly.auth.service;
 
 import com.screenly.auth.dto.request.ChangePasswordRequest;
+import com.screenly.auth.dto.request.GoogleLoginRequest;
+import com.screenly.auth.service.GoogleTokenVerifier.GoogleIdentity;
 import com.screenly.auth.dto.request.LoginRequest;
 import com.screenly.auth.dto.request.RefreshTokenRequest;
 import com.screenly.auth.dto.request.RegisterRequest;
@@ -27,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -40,6 +43,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final UserMapper userMapper;
     private final FindAuthenticatedUserImpl securityUtils;
+    private final GoogleTokenVerifier googleTokenVerifier;
 
     @Value("${screenly.jwt.refresh-expiration-ms:604800000}")
     private long refreshTokenDurationMs;
@@ -84,6 +88,36 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
+        return createAuthResponse(user);
+    }
+
+    /**
+     * N7c: tài khoản đã liên kết Google → đăng nhập; email (Google đã xác minh) trùng tài khoản có sẵn → liên kết rồi
+     * đăng nhập; chưa có → tạo tài khoản (CANDIDATE hoặc RECRUITER, không bao giờ ADMIN) với mật khẩu ngẫu nhiên
+     * (đặt mật khẩu sau bằng "Quên mật khẩu").
+     */
+    @Override
+    @Transactional
+    public AuthResponse loginWithGoogle(GoogleLoginRequest request) {
+        GoogleIdentity google = googleTokenVerifier.verify(request.idToken());
+        Role role = request.role() != null ? request.role() : Role.CANDIDATE;
+        if (role == Role.ADMIN) {
+            throw new AppException(ErrorCode.INVALID_INPUT, "Self-registration with ADMIN role is not permitted");
+        }
+        User user = userRepository.findByGoogleSub(google.subject())
+                .or(() -> userRepository.findByEmail(google.email()).map(existing -> {
+                    existing.setGoogleSub(google.subject());
+                    return userRepository.save(existing);
+                }))
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .email(google.email())
+                        .googleSub(google.subject())
+                        .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
+                        .fullName(google.name() != null && !google.name().isBlank()
+                                ? google.name().trim() : google.email().substring(0, google.email().indexOf('@')))
+                        .role(role)
+                        .build()));
+        log.info("Google sign-in for user ID: {}", user.getId());
         return createAuthResponse(user);
     }
 

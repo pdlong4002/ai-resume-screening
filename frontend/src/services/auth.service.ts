@@ -2,10 +2,12 @@ import { apiClient } from './apiClient';
 import { API_ENDPOINTS, STORAGE_KEYS } from '../constants';
 import type {
   ApiResponse,
+  AuthOptions,
   AuthResponse,
   ChangePasswordRequest,
   LoginRequest,
   RegisterRequest,
+  Role,
   UpdateProfileRequest,
   User,
 } from '../types';
@@ -32,6 +34,28 @@ export const authService = {
       API_ENDPOINTS.AUTH.REGISTER,
       data
     );
+    return response.data.result;
+  },
+
+  /** N7: GET /api/auth/options */
+  getOptions: async (): Promise<AuthOptions> => {
+    const response = await apiClient.get<ApiResponse<AuthOptions>>(API_ENDPOINTS.AUTH.OPTIONS);
+    return response.data.result;
+  },
+
+  /** N7a: POST /api/auth/forgot-password (trả lời giống nhau dù email có tài khoản hay không) */
+  forgotPassword: async (email: string): Promise<void> => {
+    await apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email });
+  },
+
+  /** N7a: POST /api/auth/reset-password */
+  resetPassword: async (token: string, newPassword: string): Promise<void> => {
+    await apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, { token, newPassword });
+  },
+
+  /** N7c: POST /api/auth/google (role chỉ dùng khi tạo tài khoản mới) */
+  loginWithGoogle: async (idToken: string, role?: Role): Promise<AuthResponse> => {
+    const response = await apiClient.post<ApiResponse<AuthResponse>>(API_ENDPOINTS.AUTH.GOOGLE, { idToken, role });
     return response.data.result;
   },
 

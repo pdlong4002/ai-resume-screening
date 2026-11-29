@@ -31,6 +31,12 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+/** N7: chức năng đăng nhập đang bật trên máy chủ */
+export interface AuthOptions {
+  passwordResetEnabled: boolean;
+  googleClientId: string | null;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;

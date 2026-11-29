@@ -11,5 +11,7 @@ public enum NotificationType {
     /** Cho ứng viên (N20): có lịch phỏng vấn mới / đổi lịch. metadata: jdId, jdTitle, at (ISO), mode; refId = id hồ sơ ứng tuyển */
     INTERVIEW_SCHEDULED,
     /** Cho recruiter chủ tin. metadata: jdId, jdTitle, offerId, candidateName, accepted; refId = id hồ sơ ứng tuyển */
-    OFFER_RESPONDED
+    OFFER_RESPONDED,
+    /** Cho ứng viên (N19): nhà tuyển dụng có CV mang email của họ, hỏi có phải họ không. metadata: jdId, jdTitle, company; refId = id yêu cầu */
+    CV_LINK_REQUESTED
 }

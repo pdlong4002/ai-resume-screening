@@ -4,6 +4,8 @@ import { taskService } from './task.service';
 import type {
   ApiResponse,
   JdCreateRequest,
+  JdUpdateRequest,
+  CvLinkRequest,
   JdResponse,
   JdSampleResponse,
   JdSubmitResponse,
@@ -93,6 +95,35 @@ export const jdService = {
   fetchFromUrl: async (url: string): Promise<ImportedJdResponse> => {
     const response = await apiClient.post<ApiResponse<ImportedJdResponse>>(API_ENDPOINTS.JDS.FETCH_URL, { url });
     return response.data.result;
+  },
+
+  /** N36: PUT /api/jds/{id}: sửa tiêu đề + thông tin tin (nội dung JD giữ nguyên) */
+  updateJobDescription: async (id: number, request: JdUpdateRequest): Promise<JdResponse> => {
+    const response = await apiClient.put<ApiResponse<JdResponse>>(API_ENDPOINTS.JDS.DETAIL(id), request);
+    return response.data.result;
+  },
+
+  /** N19: GET /api/jds/link-requests (ứng viên) */
+  getLinkRequests: async (): Promise<CvLinkRequest[]> => {
+    const response = await apiClient.get<ApiResponse<CvLinkRequest[]>>(API_ENDPOINTS.JDS.LINK_REQUESTS);
+    return response.data.result || [];
+  },
+
+  /** N19: POST /api/jds/link-requests/{id}/respond?accept= */
+  respondLinkRequest: async (id: number, accept: boolean): Promise<void> => {
+    await apiClient.post(`${API_ENDPOINTS.JDS.LINK_REQUESTS}/${id}/respond`, null, { params: { accept } });
+  },
+
+  /** N39: GET /api/jds/saved (mới lưu trước, gồm cả tin đã đóng / hết hạn) */
+  getSavedJobs: async (): Promise<JdResponse[]> => {
+    const response = await apiClient.get<ApiResponse<JdResponse[]>>(API_ENDPOINTS.JDS.SAVED_LIST);
+    return response.data.result || [];
+  },
+
+  /** N39: PUT / DELETE /api/jds/{id}/saved */
+  setSaved: async (id: number, saved: boolean): Promise<void> => {
+    if (saved) await apiClient.put(API_ENDPOINTS.JDS.SAVED(id));
+    else await apiClient.delete(API_ENDPOINTS.JDS.SAVED(id));
   },
 
   /** N34: PUT /api/jds/{id}/headcount?count= (bỏ trống = không đặt) */

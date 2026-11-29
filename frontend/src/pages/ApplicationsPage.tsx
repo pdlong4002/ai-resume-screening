@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { jdService, pipelineService } from '../services';
 import type { JobApplicationResponse, JobApplicationStatus } from '../types';
 import { APPLICATION_PIPELINE, APPLICATION_STATUS_TONE } from '../utils';
-import { JobDescriptionModal } from '../components/JD';
+import { CvLinkRequestsCard, JobDescriptionModal } from '../components/JD';
 import { useLanguageStore } from '../store';
 import { Badge, Button, Card, cn, ConfirmDialog, EmptyState, Modal, PageHeader, Skeleton, Textarea } from '../ui';
 
@@ -273,6 +273,9 @@ export const ApplicationsPage: React.FC = () => {
         }
       />
 
+      {/* N19: CV nhà tuyển dụng tải lên mang email của mình */}
+      <CvLinkRequestsCard />
+
       {query.isLoading ? (
         <div className="flex flex-col gap-3">
           {[1, 2, 3].map((i) => (
@@ -306,6 +309,12 @@ export const ApplicationsPage: React.FC = () => {
                       </span>
                     </p>
                     <PipelineSteps status={app.status} />
+                    {app.status === 'REJECTED' && app.rejectionMessage && (
+                      <div className="rounded-control bg-surface px-3 py-2 text-sm">
+                        <p className="text-xs font-semibold text-muted">{t.messageTemplates.fromRecruiter}</p>
+                        <p className="whitespace-pre-line text-ink-soft">{app.rejectionMessage}</p>
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button variant="ghost" size="sm" leftIcon={<Eye className="size-4" aria-hidden="true" />} onClick={() => setViewJdId(app.jdId)}>

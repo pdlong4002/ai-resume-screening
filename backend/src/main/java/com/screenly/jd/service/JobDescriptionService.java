@@ -1,6 +1,7 @@
 package com.screenly.jd.service;
 
 import com.screenly.jd.dto.JdWeights;
+import com.screenly.jd.dto.request.JdUpdateRequest;
 import com.screenly.jd.dto.response.JobClosePreview;
 import com.screenly.auth.entity.User;
 import com.screenly.jd.dto.request.JdCreateRequest;
@@ -88,6 +89,18 @@ public interface JobDescriptionService {
      * offer đang chờ tự rút). Sau khi đóng, bảng Tuyển dụng của tin chỉ xem.
      */
     JdResponse closeJob(Long id, boolean rejectRemaining);
+
+    /** N36: sửa tiêu đề + thông tin tin (công ty, địa điểm, lương, hạn nộp…). Chủ tin / ADMIN. */
+    JdResponse updateJobDescription(Long id, JdUpdateRequest request);
+
+    /** N39: tin người dùng đã lưu, mới lưu trước; gồm cả tin đã đóng / hết hạn. */
+    List<JdResponse> getSavedJobs();
+
+    /** N39: lưu tin (phải xem được tin); lưu lại lần nữa không lỗi. */
+    void saveJob(Long id);
+
+    /** N39: bỏ lưu tin (chưa lưu thì không làm gì). */
+    void unsaveJob(Long id);
 
     /** N34: đặt số người cần tuyển (1–999); null = bỏ. Chủ tin / ADMIN. */
     JdResponse updateHeadcount(Long id, Integer headcount);

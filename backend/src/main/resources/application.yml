@@ -6,6 +6,17 @@ server:
 spring:
   application:
     name: screenly-backend
+  # N7: SMTP cho email đặt lại mật khẩu. MAIL_USERNAME trống = tắt chức năng quên mật khẩu.
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
   config:
     # Chỉ dùng MỘT file .env ở thư mục gốc repo. Chạy từ backend/ thì nó là ../.env, chạy từ gốc thì là .env.
     # (Trước đây chạy từ backend/ sẽ đọc backend/.env, dễ lệch với file gốc.)
@@ -95,6 +106,9 @@ management:
   health:
     redis:
       enabled: false
+    # N7: không để /actuator/health thử kết nối SMTP
+    mail:
+      enabled: false
 
 app:
   auth:
@@ -106,6 +120,11 @@ app:
 
 # Custom application configuration
 screenly:
+  # N7: link trong email đặt lại mật khẩu trỏ về đây; GOOGLE_CLIENT_ID trống = tắt đăng nhập Google
+  auth:
+    frontend-url: ${FRONTEND_URL:http://localhost:5173}
+    google-client-id: ${GOOGLE_CLIENT_ID:}
+    reset-token-minutes: 30
   admin:
     # Tài khoản ADMIN được tạo lúc khởi động nếu đặt cả 2 biến (thay cho db/seed/admin.sql)
     email: ${ADMIN_EMAIL:}

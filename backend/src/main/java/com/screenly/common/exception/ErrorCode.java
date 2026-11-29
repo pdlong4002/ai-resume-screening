@@ -32,6 +32,9 @@ public enum ErrorCode {
     RESUME_TEXT_UNREADABLE(1023, "Could not read usable text from the resume file", HttpStatus.UNPROCESSABLE_ENTITY),
     NOTIFICATION_NOT_FOUND(1024, "Notification not found", HttpStatus.NOT_FOUND),
     OFFER_NOT_FOUND(1025, "Offer not found", HttpStatus.NOT_FOUND),
+    // N7
+    RESET_TOKEN_INVALID(1027, "Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.", HttpStatus.BAD_REQUEST),
+    FEATURE_DISABLED(1028, "Chức năng này chưa được cấu hình trên máy chủ.", HttpStatus.SERVICE_UNAVAILABLE),
     /** N22: Gemini báo hết hạn mức gói miễn phí trong ngày (429 RESOURCE_EXHAUSTED, per day). */
     AI_QUOTA_EXHAUSTED(1026, "AI đã hết lượt miễn phí hôm nay. Hạn mức Gemini mở lại sau nửa đêm giờ Mỹ (khoảng 14:00–15:00 giờ Việt Nam).", HttpStatus.TOO_MANY_REQUESTS);
 

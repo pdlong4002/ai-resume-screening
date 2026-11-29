@@ -1,6 +1,8 @@
 package com.screenly.jd.dto.response;
 
+import com.screenly.jd.dto.JdPostingDetails;
 import com.screenly.jd.dto.JdWeights;
+import com.screenly.jd.enums.JdStatus;
 
 import com.screenly.ai.dto.JdStructuredData;
 import com.screenly.jd.enums.JdSourceType;
@@ -25,13 +27,19 @@ public class JdResponse {
     /** N3: trọng số riêng (phần trăm); null = mặc định */
     private JdWeights weights;
 
-    /** N29: công ty trong hồ sơ của recruiter đăng tin; null nếu chưa điền. */
+    /** N36: thông tin recruiter điền cho tin (giá trị đã lưu, companyName có thể null). */
+    private JdPostingDetails posting;
+
+    /** N36: đã quá hạn nộp hồ sơ (hạn nộp trước hôm nay, giờ VN). */
+    private boolean expired;
+
+    /** N29/N36: công ty hiển thị = công ty điền cho tin, không có thì lấy hồ sơ recruiter; null nếu cả hai trống. */
     private String companyName;
 
     /** N34: số người cần tuyển; null nếu chưa đặt. */
     private Integer headcount;
     private String educationLevel;
-    private com.screenly.jd.enums.JdStatus status;
+    private JdStatus status;
     private Long applicationsCount;
     private Boolean hasApplied;
     private JdStructuredData parsedData;

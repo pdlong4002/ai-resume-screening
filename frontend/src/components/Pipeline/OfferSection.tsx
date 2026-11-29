@@ -5,6 +5,7 @@ import type { JobApplicationResponse } from '../../types';
 import { useLanguageStore } from '../../store';
 import { Badge, Button, Input, Textarea } from '../../ui';
 import { historyKey, pipelineKey } from './pipelineUtils';
+import { MessageTemplatePicker } from './MessageTemplatePicker';
 
 export interface OfferSectionProps {
   card: JobApplicationResponse;
@@ -148,7 +149,8 @@ export const OfferSection: React.FC<OfferSectionProps> = ({ card, jdId, focusSig
             <Input type="date" label={tc.expiresAt} value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
           </div>
           <Input label={tc.salary} maxLength={100} value={salary} onChange={(e) => setSalary(e.target.value)} />
-          <Textarea label={tc.message} rows={3} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <MessageTemplatePicker kind="OFFER" candidateName={card.candidateName !== 'N/A' ? card.candidateName : null} jobTitle={card.jdTitle} onPick={setMessage} />
+          <Textarea label={tc.message} rows={4} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} />
           <div className="flex justify-end">
             <Button type="submit" loading={busy}>
               {tc.sendOffer}

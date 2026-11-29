@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Briefcase, Calendar, Clock, GraduationCap, RefreshCw, Search, Sparkles, Users } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Briefcase, RefreshCw, Search, Sparkles, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { jdService, pipelineService } from '../services';
-import type { JdResponse, JobApplicationResponse } from '../types';
-import { CloseJobDialog, JobDescriptionModal, ApplyJobModal, JdApplicantsModal } from '../components/JD';
+import type { JdResponse, JobApplicationResponse, WorkMode } from '../types';
+import { CloseJobDialog, JobDescriptionModal, ApplyJobModal, JdApplicantsModal, JobPostingMeta, topSalary, workModeOf } from '../components/JD';
 import { JobRecommendationsCard } from '../components/Match';
 import { NewMatchDialog } from '../components/Match';
 import { useAuthStore, useLanguageStore } from '../store';
@@ -13,10 +13,11 @@ import { Badge, Button, Card, cn, ConfirmDialog, EmptyState, Input, PageHeader, 
 const POPULAR_SKILL_TAGS = ['Java', 'Spring Boot', 'React', 'TypeScript', 'Python', 'Docker', 'Redis', 'MySQL', 'AWS', 'Node.js'];
 
 type ExpFilter = 'ALL' | 'FRESHER' | 'MID' | 'SENIOR';
-type JobsTab = 'ALL' | 'APPLIED';
+type JobsTab = 'ALL' | 'APPLIED' | 'SAVED';
 
 const JOBS_KEY = ['jobs', 'explore'];
 const APPS_KEY = ['applications', 'me'];
+const SAVED_KEY = ['jobs', 'saved'];
 
 const apiMessage = (err: unknown) =>
   (err as { response?: { data?: { message?: string } } }).response?.data?.message ?? '';
@@ -43,11 +44,16 @@ export const ExploreJobsPage: React.FC = () => {
   const { user } = useAuthStore();
   const { t, lang } = useLanguageStore();
   const isRecruiter = user?.role === 'RECRUITER' || user?.role === 'ADMIN';
+  const canManage = (jd: JdResponse) => user?.role === 'ADMIN' || (user?.id != null && jd.ownerId === user.id);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   const [expFilter, setExpFilter] = useState<ExpFilter>('ALL');
   const [activeTab, setActiveTab] = useState<JobsTab>('ALL');
+  // N36: lọc địa điểm, hình thức, lương tối thiểu (lọc tại chỗ vì danh sách đã tải đủ)
+  const [locationFilter, setLocationFilter] = useState('');
+  const [workModeFilter, setWorkModeFilter] = useState<WorkMode | ''>('');
+  const [minSalary, setMinSalary] = useState('');
 
   const [viewJdId, setViewJdId] = useState<number | null>(null);
   const [applyJd, setApplyJd] = useState<JdResponse | null>(null);
@@ -64,6 +70,25 @@ export const ExploreJobsPage: React.FC = () => {
     enabled: !isRecruiter,
   });
 
+  // N39: việc đã lưu (chỉ ứng viên); gồm cả tin đã đóng nên lấy riêng, không lọc từ danh sách đang mở
+  const savedQuery = useQuery({ queryKey: SAVED_KEY, queryFn: () => jdService.getSavedJobs(), enabled: !isRecruiter });
+  const savedJobs = useMemo(() => savedQuery.data ?? [], [savedQuery.data]);
+  const savedIds = useMemo(() => new Set(savedJobs.map((j) => j.id)), [savedJobs]);
+  const [savingId, setSavingId] = useState<number | null>(null);
+
+  const toggleSaved = async (jd: JdResponse) => {
+    const next = !savedIds.has(jd.id);
+    setSavingId(jd.id);
+    try {
+      await jdService.setSaved(jd.id, next);
+      queryClient.setQueryData<JdResponse[]>(SAVED_KEY, (prev = []) => (next ? [jd, ...prev] : prev.filter((j) => j.id !== jd.id)));
+    } catch (err: unknown) {
+      toast.error(apiMessage(err) || t.savedJobs.failed);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   const jobs = useMemo(() => jobsQuery.data ?? [], [jobsQuery.data]);
   const applications = useMemo(() => appsQuery.data ?? [], [appsQuery.data]);
   const appByJdId = useMemo(() => new Map(applications.map((a) => [a.jdId, a])), [applications]);
@@ -76,31 +101,33 @@ export const ExploreJobsPage: React.FC = () => {
   const filteredJobs = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     const skill = selectedSkill?.toLowerCase();
-    return jobs.filter((jd) => {
+    return (activeTab === 'SAVED' ? savedJobs : jobs).filter((jd) => {
       if (activeTab === 'APPLIED' && !appByJdId.has(jd.id) && !jd.hasApplied) return false;
       if (q && !jd.title.toLowerCase().includes(q) && !jd.rawText.toLowerCase().includes(q)) return false;
       if (skill) {
         const { required, preferred } = jdSkills(jd);
         if (![...required, ...preferred].some((s) => s.toLowerCase() === skill)) return false;
       }
+      const loc = locationFilter.toLowerCase().trim();
+      if (loc && !(jd.posting?.location || jd.parsedData?.location || '').toLowerCase().includes(loc)) return false;
+      if (workModeFilter && workModeOf(jd) !== workModeFilter) return false;
+      // Lương thỏa thuận (không ghi số) bị loại khi có đặt mức tối thiểu
+      if (minSalary && (topSalary(jd) ?? -1) < Number(minSalary)) return false;
       const exp = jd.parsedData?.minYears ?? jd.minYears ?? 0;
       if (expFilter === 'FRESHER') return exp < 1;
       if (expFilter === 'MID') return exp >= 1 && exp < 3;
       if (expFilter === 'SENIOR') return exp >= 3;
       return true;
     });
-  }, [jobs, activeTab, appByJdId, searchQuery, selectedSkill, expFilter]);
+  }, [jobs, savedJobs, activeTab, appByJdId, searchQuery, selectedSkill, expFilter, locationFilter, workModeFilter, minSalary]);
 
-  const formatExperience = (years: number | null | undefined) => {
-    if (years == null) return t.common.notSpecified;
-    if (years === 0) return t.common.fresher;
-    if (lang === 'vi') return `${years} ${t.common.years}`;
-    return `${years} ${years === 1 ? 'Year' : 'Years'}`;
-  };
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: JOBS_KEY });
-    if (!isRecruiter) queryClient.invalidateQueries({ queryKey: APPS_KEY });
+    if (!isRecruiter) {
+      queryClient.invalidateQueries({ queryKey: APPS_KEY });
+      queryClient.invalidateQueries({ queryKey: SAVED_KEY });
+    }
   };
 
   const withdraw = async () => {
@@ -142,7 +169,8 @@ export const ExploreJobsPage: React.FC = () => {
   };
 
   const loading = jobsQuery.isLoading;
-  const hasFilters = searchQuery.trim() !== '' || selectedSkill !== null || expFilter !== 'ALL';
+  const hasFilters =
+    searchQuery.trim() !== '' || selectedSkill !== null || expFilter !== 'ALL' || locationFilter.trim() !== '' || workModeFilter !== '' || minSalary !== '';
 
   return (
     <div className="flex flex-col gap-6">
@@ -197,6 +225,30 @@ export const ExploreJobsPage: React.FC = () => {
             ]}
           />
         </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Input
+            label={t.jobPosting.filterLocation}
+            placeholder={t.jobPosting.filterLocationPlaceholder}
+            value={locationFilter}
+            onChange={(e) => setLocationFilter(e.target.value)}
+          />
+          <Select
+            label={t.jobPosting.filterWorkMode}
+            placeholder={t.jobPosting.any}
+            value={workModeFilter}
+            onChange={(e) => setWorkModeFilter(e.target.value as WorkMode | '')}
+            options={(['ONSITE', 'HYBRID', 'REMOTE'] as const).map((m) => ({ value: m, label: t.jobPosting.workModes[m] }))}
+          />
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1000000}
+            label={t.jobPosting.filterMinSalary}
+            value={minSalary}
+            onChange={(e) => setMinSalary(e.target.value)}
+          />
+        </div>
 
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t.exploreJobsPage.skillFilter}>
           <span className="mr-1 text-xs font-semibold text-muted">{t.exploreJobsPage.skillFilter}</span>
@@ -225,6 +277,9 @@ export const ExploreJobsPage: React.FC = () => {
                 setSearchQuery('');
                 setSelectedSkill(null);
                 setExpFilter('ALL');
+                setLocationFilter('');
+                setWorkModeFilter('');
+                setMinSalary('');
               }}
             >
               {t.exploreJobsPage.clearFilters}
@@ -242,6 +297,7 @@ export const ExploreJobsPage: React.FC = () => {
           items={[
             { id: 'ALL', label: t.exploreJobsPage.allJobs, count: jobs.length },
             { id: 'APPLIED', label: t.exploreJobsPage.myApplications, count: appliedCount },
+            { id: 'SAVED', label: t.savedJobs.tab, count: savedJobs.length },
           ]}
         />
       )}
@@ -257,7 +313,9 @@ export const ExploreJobsPage: React.FC = () => {
               <Skeleton key={i} className="h-56 w-full rounded-card" />
             ))}
           </div>
-        ) : jobsQuery.isError ? (
+        ) : activeTab === 'SAVED' && savedQuery.isLoading ? (
+          <Skeleton className="h-56 w-full rounded-card" />
+        ) : jobsQuery.isError || (activeTab === 'SAVED' && savedQuery.isError) ? (
           <EmptyState
             icon={<Briefcase className="size-5" />}
             title={t.exploreJobsPage.loadFailed}
@@ -270,10 +328,22 @@ export const ExploreJobsPage: React.FC = () => {
         ) : filteredJobs.length === 0 ? (
           <EmptyState
             icon={<Briefcase className="size-5" />}
-            title={activeTab === 'APPLIED' ? t.exploreJobsPage.noApplicationsYet : t.exploreJobsPage.noJobsFound}
-            description={activeTab === 'APPLIED' ? t.exploreJobsPage.noApplicationsYetDesc : t.exploreJobsPage.noJobsFoundDesc}
+            title={
+              activeTab === 'APPLIED'
+                ? t.exploreJobsPage.noApplicationsYet
+                : activeTab === 'SAVED' && savedJobs.length === 0
+                  ? t.savedJobs.emptyTitle
+                  : t.exploreJobsPage.noJobsFound
+            }
+            description={
+              activeTab === 'APPLIED'
+                ? t.exploreJobsPage.noApplicationsYetDesc
+                : activeTab === 'SAVED' && savedJobs.length === 0
+                  ? t.savedJobs.emptyDesc
+                  : t.exploreJobsPage.noJobsFoundDesc
+            }
             action={
-              activeTab === 'APPLIED' ? (
+              activeTab !== 'ALL' ? (
                 <Button variant="secondary" onClick={() => setActiveTab('ALL')}>
                   {t.exploreJobsPage.allJobs}
                 </Button>
@@ -284,11 +354,10 @@ export const ExploreJobsPage: React.FC = () => {
           <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {filteredJobs.map((jd) => {
               const { required, preferred } = jdSkills(jd);
-              const minYears = jd.parsedData?.minYears ?? jd.minYears;
-              const educationLevel = jd.parsedData?.educationLevel ?? jd.educationLevel;
               const applied = isApplied(jd);
               const app = appByJdId.get(jd.id);
               const isClosed = jd.status === 'CLOSED';
+              const cannotApply = isClosed || !!jd.expired;
               return (
                 <li key={jd.id}>
                   <Card className="flex h-full flex-col gap-4 p-5">
@@ -296,26 +365,36 @@ export const ExploreJobsPage: React.FC = () => {
                       <div className="min-w-0">
                         <h2 className="text-base font-bold text-ink">{jd.title}</h2>
                         <p className="text-sm text-ink-soft">{jd.companyName || t.exploreJobsPage.noCompany}</p>
-                        <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                          <li className="inline-flex items-center gap-1">
-                            <Clock className="size-3.5" aria-hidden="true" />
-                            {formatExperience(minYears)}
-                          </li>
-                          <li className="inline-flex items-center gap-1">
-                            <GraduationCap className="size-3.5" aria-hidden="true" />
-                            {educationLevel || t.common.notSpecified}
-                          </li>
-                          <li className="inline-flex items-center gap-1">
-                            <Calendar className="size-3.5" aria-hidden="true" />
-                            {new Date(jd.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}
-                          </li>
-                        </ul>
+                        <p className="mt-1 text-xs text-muted">
+                          {t.exploreJobsPage.postedOn.replace('{date}', new Date(jd.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US'))}
+                        </p>
+                        <JobPostingMeta jd={jd} className="mt-3" />
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
                         <Badge tone={isClosed ? 'neutral' : 'success'} dot={!isClosed}>
                           {isClosed ? t.exploreJobsPage.closedHiring : t.exploreJobsPage.activeHiring}
                         </Badge>
+                        {jd.expired && !isClosed && <Badge tone="danger">{t.jobPosting.expired}</Badge>}
                         {applied && <Badge tone="brand">{t.exploreJobsPage.applied}</Badge>}
+                        {!isRecruiter && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-pressed={savedIds.has(jd.id)}
+                            aria-label={t.savedJobs.saveLabel.replace('{title}', jd.title)}
+                            loading={savingId === jd.id}
+                            onClick={() => toggleSaved(jd)}
+                            leftIcon={
+                              savedIds.has(jd.id) ? (
+                                <BookmarkCheck className="size-4" aria-hidden="true" />
+                              ) : (
+                                <Bookmark className="size-4" aria-hidden="true" />
+                              )
+                            }
+                          >
+                            {t.savedJobs.save}
+                          </Button>
+                        )}
                       </div>
                     </div>
 
@@ -358,7 +437,8 @@ export const ExploreJobsPage: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-4">
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-3 border-t border-line pt-4">
+                      <div className="flex flex-wrap items-center gap-1">
                       <Button variant="ghost" size="sm" onClick={() => setViewJdId(jd.id)}>
                         {t.exploreJobsPage.viewDetails}
                       </Button>
@@ -371,8 +451,11 @@ export const ExploreJobsPage: React.FC = () => {
                         {t.exploreJobsPage.quickMatch}
                       </Button>
 
-                      <div className="ml-auto flex flex-wrap items-center gap-2">
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                         {isRecruiter ? (
+                          // Chỉ chủ tin / ADMIN quản lý tin: xem ứng viên, đóng / mở tuyển (backend cũng chặn)
+                          canManage(jd) && (
                           <>
                             <Button
                               variant="secondary"
@@ -386,6 +469,7 @@ export const ExploreJobsPage: React.FC = () => {
                               {isClosed ? t.exploreJobsPage.reopenHiring : t.exploreJobsPage.closeHiring}
                             </Button>
                           </>
+                          )
                         ) : applied ? (
                           app && app.status !== 'HIRED' && app.status !== 'REJECTED' && (
                             <Button variant="secondary" size="sm" onClick={() => setWithdrawApp(app)}>
@@ -393,8 +477,8 @@ export const ExploreJobsPage: React.FC = () => {
                             </Button>
                           )
                         ) : (
-                          <Button size="sm" disabled={isClosed} onClick={() => setApplyJd(jd)}>
-                            {isClosed ? t.exploreJobsPage.closedHiring : t.exploreJobsPage.applyNow}
+                          <Button size="sm" disabled={cannotApply} onClick={() => setApplyJd(jd)}>
+                            {isClosed ? t.exploreJobsPage.closedHiring : jd.expired ? t.jobPosting.expired : t.exploreJobsPage.applyNow}
                           </Button>
                         )}
                       </div>

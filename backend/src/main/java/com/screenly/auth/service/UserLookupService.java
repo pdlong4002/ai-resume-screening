@@ -14,5 +14,8 @@ public interface UserLookupService {
 
     Optional<User> findById(Long id);
 
+    /** N19: email viết thường. */
+    Optional<User> findByEmail(String email);
+
     List<User> findAllById(Collection<Long> ids);
 }

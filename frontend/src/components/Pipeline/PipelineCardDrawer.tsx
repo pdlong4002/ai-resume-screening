@@ -10,6 +10,7 @@ import { ResumePdfPreviewModal } from '../Resume';
 import { OfferSection } from './OfferSection';
 import { InterviewSection } from './InterviewSection';
 import { InterviewFeedbackSection } from './InterviewFeedbackSection';
+import { MessageTemplatePicker } from './MessageTemplatePicker';
 import { canMoveTo, hiredLockedFor, historyKey, MOVE_TARGETS, pipelineKey, REJECTION_REASONS, wantsOfferForm } from './pipelineUtils';
 
 export type DrawerIntent = 'reject' | 'offer' | null;
@@ -19,7 +20,7 @@ export interface PipelineCardDrawerProps {
   card: JobApplicationResponse | null;
   jdId: number;
   onClose: () => void;
-  onMove: (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason) => Promise<void>;
+  onMove: (applicationId: number, target: JobApplicationStatus, reason?: RejectionReason, message?: string) => Promise<void>;
   /** Mở ngăn kéo cho một việc cụ thể: "reject" mở sẵn phần chọn lý do, "offer" cuộn tới form gửi offer (F23, F24) */
   intent?: DrawerIntent;
 }
@@ -78,6 +79,7 @@ const DrawerBody: React.FC<{
   const [reason, setReason] = useState<RejectionReason>(
     card.rejectionReason ?? (card.status === 'HIRED' ? 'CANCELLED_AFTER_HIRE' : 'NOT_FIT'),
   );
+  const [rejectMessage, setRejectMessage] = useState(card.rejectionMessage ?? '');
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState(false);
   const [note, setNote] = useState(card.recruiterNote ?? '');
@@ -90,11 +92,11 @@ const DrawerBody: React.FC<{
     queryFn: () => pipelineService.getHistory(card.id),
   });
 
-  const move = async (target: JobApplicationStatus, why?: RejectionReason) => {
+  const move = async (target: JobApplicationStatus, why?: RejectionReason, message?: string) => {
     setMoving(true);
     setMoveError(false);
     try {
-      await onMove(card.id, target, why);
+      await onMove(card.id, target, why, message);
       setPendingReject(false);
     } catch {
       setMoveError(true);
@@ -165,22 +167,37 @@ const DrawerBody: React.FC<{
         {card.status === 'HIRED' && !pendingReject && <p className="text-xs text-muted">{tp.hiredOnlyReject}</p>}
 
         {(pendingReject || card.status === 'REJECTED') && (
-          <div className="flex flex-wrap items-end gap-2 rounded-control border border-line p-3">
+          <div className="flex flex-col gap-3 rounded-control border border-line p-3">
             <Select
               label={tc.reason}
-              containerClassName="min-w-52 flex-1"
               value={reason}
               onChange={(e) => setReason(e.target.value as RejectionReason)}
               options={REJECTION_REASONS.map((r) => ({ value: r, label: tp.reasons[r] }))}
             />
-            <Button
-              variant="danger"
-              loading={moving}
-              disabled={card.status === 'REJECTED' && reason === card.rejectionReason}
-              onClick={() => move('REJECTED', reason)}
-            >
-              {tc.rejectConfirm}
-            </Button>
+            {/* N38: lời nhắn ứng viên thấy (chỉ khi thẻ gắn tài khoản ứng viên) */}
+            {card.candidateId != null && (
+              <>
+                <MessageTemplatePicker kind="REJECTION" candidateName={name} jobTitle={card.jdTitle} onPick={setRejectMessage} />
+                <Textarea
+                  label={t.messageTemplates.rejectMessage}
+                  hint={t.messageTemplates.rejectHint}
+                  rows={4}
+                  maxLength={1000}
+                  value={rejectMessage}
+                  onChange={(e) => setRejectMessage(e.target.value)}
+                />
+              </>
+            )}
+            <div className="flex justify-end">
+              <Button
+                variant="danger"
+                loading={moving}
+                disabled={card.status === 'REJECTED' && reason === card.rejectionReason && rejectMessage === (card.rejectionMessage ?? '')}
+                onClick={() => move('REJECTED', reason, rejectMessage.trim() || undefined)}
+              >
+                {tc.rejectConfirm}
+              </Button>
+            </div>
           </div>
         )}
         {moving && (

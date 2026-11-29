@@ -7,7 +7,14 @@ import com.screenly.auth.dto.request.RegisterRequest;
 import com.screenly.auth.dto.request.UpdateProfileRequest;
 import com.screenly.auth.dto.response.AuthResponse;
 import com.screenly.auth.dto.response.UserResponse;
+import com.screenly.auth.dto.request.ForgotPasswordRequest;
+import com.screenly.auth.dto.request.GoogleLoginRequest;
+import com.screenly.auth.dto.request.ResetPasswordRequest;
+import com.screenly.auth.dto.response.AuthOptionsResponse;
 import com.screenly.auth.service.AuthService;
+import com.screenly.auth.service.GoogleTokenVerifier;
+import com.screenly.auth.service.PasswordResetService;
+import com.screenly.common.ratelimit.RateLimit;
 import com.screenly.common.dto.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,6 +31,8 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
+    private final GoogleTokenVerifier googleTokenVerifier;
 
     @PostMapping("/register")
     @Operation(summary = "Register a new user account (CANDIDATE or RECRUITER)")
@@ -38,6 +47,36 @@ public class AuthController {
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(ApiResponse.success("Login successful", response));
+    }
+
+    @GetMapping("/options")
+    @Operation(summary = "N7: chức năng đăng nhập đang bật (quên mật khẩu, client ID Google)")
+    public ResponseEntity<ApiResponse<AuthOptionsResponse>> options() {
+        return ResponseEntity.ok(ApiResponse.success(new AuthOptionsResponse(
+                passwordResetService.enabled(), googleTokenVerifier.enabled() ? googleTokenVerifier.clientId() : null)));
+    }
+
+    @RateLimit(limit = 5, durationInSeconds = 900, key = "auth.forgot-password")
+    @PostMapping("/forgot-password")
+    @Operation(summary = "N7a: gửi link đặt lại mật khẩu (trả lời giống nhau dù email có tài khoản hay không)")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.requestReset(request.email());
+        return ResponseEntity.ok(ApiResponse.success("Nếu email có tài khoản, link đặt lại mật khẩu đã được gửi.", null));
+    }
+
+    @RateLimit(limit = 10, durationInSeconds = 900, key = "auth.reset-password")
+    @PostMapping("/reset-password")
+    @Operation(summary = "N7a: đặt mật khẩu mới bằng token trong email (dùng một lần; đăng xuất mọi phiên cũ)")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.token(), request.newPassword());
+        return ResponseEntity.ok(ApiResponse.success("Đã đặt mật khẩu mới.", null));
+    }
+
+    @RateLimit(limit = 20, durationInSeconds = 60, key = "auth.google")
+    @PostMapping("/google")
+    @Operation(summary = "N7c: đăng nhập / đăng ký bằng Google ID token")
+    public ResponseEntity<ApiResponse<AuthResponse>> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(authService.loginWithGoogle(request)));
     }
 
     @PostMapping("/refresh")
