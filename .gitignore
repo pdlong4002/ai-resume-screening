@@ -46,7 +46,9 @@ redis_data/
 # Personal / Local / Docs (excluded from repo)
 .claude/
 CLAUDE.md
-docs/
+docs/*
+!docs/diagrams/
+!docs/images/
 my-cv/
 cv.pdf
 cv-test.pdf
