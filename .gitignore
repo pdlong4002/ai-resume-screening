@@ -42,3 +42,16 @@ redis_data/
 *.snm
 *.vrb
 *.xdv
+
+# Personal / Local / Docs (excluded from repo)
+.claude/
+CLAUDE.md
+docs/
+my-cv/
+cv.pdf
+cv-test.pdf
+cv_vi.pdf
+description.tex
+test.tex
+info.md
+profile.md
